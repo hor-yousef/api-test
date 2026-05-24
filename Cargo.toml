@@ -1,0 +1,17 @@
+[package]
+name = "api-test"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "api"
+path = "src/lib/lib.rs"
+
+[[bin]]
+name = "api_server"
+path = "src/bin/server/main.rs"
+
+[dependencies]
+password-hash = "0.6.1"
+sqlx = {version = "0.8.6", features = ["runtime-tokio", "postgres", "macros"]}
+thiserror = "2.0.18"

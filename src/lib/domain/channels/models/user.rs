@@ -1,0 +1,137 @@
+use thiserror::Error;
+
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+pub struct EmailAddress(String);
+
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+pub struct Password(String);
+
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+pub struct FirstName(String);
+
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+pub struct LastName(String);
+
+#[derive(Debug, Clone, Error)]
+#[error("First name cannot be empty")]
+pub struct FirstNameError;
+
+#[derive(Debug, Clone, Error)]
+#[error("Email cannot be empty")]
+pub struct EmailAddressError;
+
+#[derive(Debug, Clone, Error)]
+#[error("Password cannot be empty")]
+pub struct PasswordError;
+
+#[derive(Debug, Clone, Error)]
+#[error("Password cannot be empty")]
+pub struct PasswordHashingError;
+
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+pub struct User {
+    id: i64,
+    email: EmailAddress,
+    password: Password,
+    first_name: FirstName,
+    last_name: LastName,
+}
+
+pub struct UserCreateRequest {
+    email: EmailAddress,
+    password: Password,
+    first_name: FirstName,
+    last_name: LastName,
+}
+
+impl UserCreateRequest {
+    pub fn new(
+        email: EmailAddress,
+        password: Password,
+        first_name: FirstName,
+        last_name: LastName,
+    ) -> Self {
+        UserCreateRequest {
+            email,
+            password,
+            first_name,
+            last_name,
+        }
+    }
+    pub fn email(&self) -> &EmailAddress {
+        &self.email
+    }
+    pub fn password(&self) -> &Password {
+        &self.password
+    }
+    pub fn first_name(&self) -> &FirstName {
+        &self.first_name
+    }
+    pub fn last_name(&self) -> &LastName {
+        &self.last_name
+    }
+}
+
+impl EmailAddress {
+    pub fn new(raw: String) -> Result<Self, EmailAddressError> {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            Err(EmailAddressError)
+        } else {
+            Ok(Self(trimmed.to_string()))
+        }
+    }
+}
+
+impl Password {
+    pub fn new(raw: String) -> Result<Self, PasswordError> {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            Err(PasswordError)
+        } else {
+            Ok(Self(trimmed.to_string()))
+        }
+    }
+}
+
+impl FirstName {
+    pub fn new(raw: String) -> Result<Self, FirstNameError> {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            Err(FirstNameError)
+        } else {
+            Ok(Self(trimmed.to_string()))
+        }
+    }
+}
+
+impl std::fmt::Display for FirstName {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+impl std::fmt::Display for LastName {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+impl std::fmt::Display for Password {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+impl std::fmt::Display for EmailAddress {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+#[derive(Debug, Error)]
+pub enum CreateUserError {
+    #[error("duplicated user with email {name}")]
+    Duplicated { name: EmailAddress },
+
+    #[error(transparent)]
+    Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
+}

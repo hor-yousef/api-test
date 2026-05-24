@@ -1,0 +1,33 @@
+use crate::domain::channels::models::user::{
+    CreateUserError, Password, PasswordHashingError, User, UserCreateRequest,
+};
+
+pub trait UserPasswordHasher: Send + Sync + 'static {
+    fn hash(
+        &self,
+        pass: &Password,
+    ) -> impl Future<Output = Result<Password, PasswordHashingError>> + Send;
+    fn verify(
+        &self,
+        pass: Password,
+    ) -> impl Future<Output = Result<bool, PasswordHashingError>> + Send;
+}
+
+pub trait UserService: Clone + Send + Sync + 'static {
+    fn create_user(
+        &self,
+        user: UserCreateRequest,
+    ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
+}
+
+pub trait UserRepository: Clone + Send + Sync + 'static {
+    fn create_user(
+        &self,
+        user: UserCreateRequest,
+    ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
+}
+
+pub trait UserMetrics: Clone + Send + Sync + 'static {
+    fn recorded_user_creation_success(&self) -> impl Future<Output = ()> + Send;
+    fn recorded_user_creation_failure(&self) -> impl Future<Output = ()> + Send;
+}

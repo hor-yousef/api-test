@@ -1,0 +1,44 @@
+use crate::domain::channels::{
+    models::user::{CreateUserError, User, UserCreateRequest},
+    ports::{UserMetrics, UserPasswordHasher, UserRepository},
+};
+
+pub struct Service<R, M, H>
+where
+    R: UserRepository,
+    M: UserMetrics,
+    H: UserPasswordHasher,
+{
+    repo: R,
+    metrics: M,
+    hasher: H,
+}
+
+impl<R, M, H> Service<R, M, H>
+where
+    R: UserRepository,
+    M: UserMetrics,
+    H: UserPasswordHasher,
+{
+    pub fn new(rep: R, metrics: M, hasher: H) -> Self {
+        Self {
+            repo: rep,
+            metrics,
+            hasher,
+        }
+    }
+    pub async fn create_user(&self, req: UserCreateRequest) -> Result<User, CreateUserError> {
+        let pass_result = self.hasher.hash(req.password()).await;
+        if let Err(err) = pass_result {
+            self.metrics.recorded_user_creation_failure().await;
+            return Err(CreateUserError::Unknown(Box::new(err)));
+        }
+        let result = self.repo.create_user(req).await;
+        if result.is_err() {
+            self.metrics.recorded_user_creation_failure().await;
+        } else {
+            self.metrics.recorded_user_creation_success().await;
+        }
+        result
+    }
+}
