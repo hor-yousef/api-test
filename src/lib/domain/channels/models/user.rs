@@ -30,11 +30,23 @@ pub struct PasswordHashingError;
 
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
 pub struct User {
-    id: i64,
+    id: u64,
     email: EmailAddress,
     password: Password,
     first_name: FirstName,
     last_name: LastName,
+}
+
+impl User {
+    pub fn new(user: UserCreateRequest, id: u64) -> User {
+        User {
+            id,
+            email: user.email,
+            password: user.password,
+            first_name: user.first_name,
+            last_name: user.last_name,
+        }
+    }
 }
 
 pub struct UserCreateRequest {
@@ -129,8 +141,8 @@ impl std::fmt::Display for EmailAddress {
 
 #[derive(Debug, Error)]
 pub enum CreateUserError {
-    #[error("duplicated user with email {name}")]
-    Duplicated { name: EmailAddress },
+    #[error("duplicated user with email {email}")]
+    Duplicated { email: EmailAddress },
 
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),

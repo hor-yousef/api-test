@@ -1,15 +1,17 @@
-use std::str::FromStr;
+use std::{str::FromStr, sync::Mutex};
 
 use sqlx::{
-    Connection, Error, Executor, PgConnection, Postgres, Transaction,
+    Connection, Error, Executor, PgConnection, Transaction,
     postgres::{self, PgConnectOptions},
     query,
 };
 
 use crate::domain::channels::{
-    models::user::{EmailAddress, FirstName, LastName, Password},
+    models::user::{CreateUserError, EmailAddress, FirstName, LastName, Password, User},
     ports::UserRepository,
 };
+
+#[derive(Clone)]
 
 pub struct PostgreSQL {
     conn: PgConnection,
@@ -19,7 +21,7 @@ impl PostgreSQL {
     pub async fn new(path: &str) -> Result<PostgreSQL, Error> {
         let opts = PgConnectOptions::from_str(path)?;
         let conn = PgConnection::connect_with(&opts).await?;
-        Ok(PostgreSQL { conn })
+        Ok(PostgreSQL { conn: conn })
     }
 
     pub async fn save_user(
@@ -45,12 +47,47 @@ impl PostgreSQL {
         Ok(result.rows_affected())
     }
 }
-// impl UserRepository for Postgres {
-//     async fn create_user(
-//         &self,
-//         user: crate::domain::channels::models::user::UserCreateRequest,
-//     ) -> Result<crate::domain::channels::models::user::User, crate::domain::channels::models::user::CreateUserError>
-//     {
-//         let mut tx = self.conn.
-//     }
-// }
+impl UserRepository for PostgreSQL {
+    async fn create_user(
+        &self,
+        user: crate::domain::channels::models::user::UserCreateRequest,
+    ) -> Result<
+        crate::domain::channels::models::user::User,
+        crate::domain::channels::models::user::CreateUserError,
+    > {
+        let mut tx = &self
+            .conn
+            .begin()
+            .await
+            .map_err(|err| CreateUserError::Unknown(Box::new(err)))?;
+
+        let user_id = self
+            .save_user(
+                &mut tx,
+                user.first_name().clone(),
+                user.last_name().clone(),
+                user.email().clone(),
+                user.password().clone(),
+            )
+            .await
+            .map_err(|err| {
+                if let Some(db_err) = err.as_database_error() {
+                    if db_err.is_unique_violation() {
+                        CreateUserError::Duplicated {
+                            email: user.email().clone(),
+                        }
+                    } else {
+                        CreateUserError::Unknown(Box::new(err))
+                    }
+                } else {
+                    CreateUserError::Unknown(Box::new(err))
+                }
+            })?;
+
+        tx.commit()
+            .await
+            .map_err(|err| CreateUserError::Unknown(Box::new(err)))?;
+
+        Ok(User::new(user, user_id))
+    }
+}
