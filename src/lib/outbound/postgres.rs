@@ -1,7 +1,7 @@
-use std::{str::FromStr, sync::Mutex};
+use std::str::FromStr;
 
 use sqlx::{
-    Connection, Error, Executor, PgConnection, Transaction,
+    Error, Executor, PgPool, Transaction,
     postgres::{self, PgConnectOptions},
     query,
 };
@@ -12,16 +12,15 @@ use crate::domain::channels::{
 };
 
 #[derive(Clone)]
-
 pub struct PostgreSQL {
-    conn: PgConnection,
+    conn: PgPool,
 }
 
 impl PostgreSQL {
     pub async fn new(path: &str) -> Result<PostgreSQL, Error> {
         let opts = PgConnectOptions::from_str(path)?;
-        let conn = PgConnection::connect_with(&opts).await?;
-        Ok(PostgreSQL { conn: conn })
+        let conn = PgPool::connect_with(opts).await?;
+        Ok(PostgreSQL { conn })
     }
 
     pub async fn save_user(
@@ -55,7 +54,7 @@ impl UserRepository for PostgreSQL {
         crate::domain::channels::models::user::User,
         crate::domain::channels::models::user::CreateUserError,
     > {
-        let mut tx = &self
+        let mut tx = self
             .conn
             .begin()
             .await
