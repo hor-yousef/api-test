@@ -1,7 +1,5 @@
 use std::{net::TcpListener, sync::Arc};
 
-use axum::routing::get;
-
 use crate::domain::channels::ports::UserService;
 
 mod handler;

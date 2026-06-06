@@ -1,6 +1,4 @@
-use std::fmt::format;
-
-use axum::{Error, Form, Json, http::StatusCode, response::IntoResponse};
+use axum::{Error, Json, http::StatusCode, response::IntoResponse};
 use serde::Serialize;
 
 use crate::domain::channels::models::user::CreateUserError;
