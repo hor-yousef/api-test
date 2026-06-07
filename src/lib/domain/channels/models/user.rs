@@ -47,6 +47,9 @@ impl User {
             last_name: user.last_name,
         }
     }
+    pub fn first_name(&self) -> &FirstName {
+        &self.first_name
+    }
 }
 
 pub struct UserCreateRequest {

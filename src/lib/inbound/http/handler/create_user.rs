@@ -1,7 +1,14 @@
-use axum::{Error, Json, http::StatusCode, response::IntoResponse};
-use serde::Serialize;
+use axum::{Error, Form, Json, http::StatusCode, response::IntoResponse};
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
-use crate::domain::channels::models::user::CreateUserError;
+use crate::{
+    domain::channels::models::user::{
+        self, CreateUserError, EmailAddressError, FirstNameError, PasswordError,
+        PasswordHashingError, User,
+    },
+    inbound::http::handler::create_user::ParseCreateUserRequestError::FirstName,
+};
 
 #[derive(Clone, Debug)]
 pub struct ApiSuccess<T: Serialize + PartialEq>(StatusCode, Json<ApiResponseBody<T>>);
@@ -46,6 +53,46 @@ impl<T: Serialize + PartialEq> IntoResponse for ApiSuccess<T> {
 pub enum ApiError {
     InternalServerError(String),
     UnprocessableEntity(String),
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ApiErrorData {
+    pub message: String,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct CreateUserRequestBody {
+    id: String,
+    first_name: String,
+    last_name: Option<String>,
+    email: String,
+    password: String,
+}
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct CreateUserResponseData {
+    first_name: String,
+    last_name: Option<String>,
+    email: String,
+}
+
+// impl From<&User> for CreateUserResponseData {
+//     fn from(value: &User) -> Self {
+//         Self {
+//             first_name: value.first_name().to_string(),
+//             last_name: (),
+//             email: (),
+//         }
+//     }
+// }
+#[derive(Debug, Clone, Error)]
+enum ParseCreateUserRequestError {
+    #[error(transparent)]
+    EmailAddress(#[from] EmailAddressError),
+    #[error(transparent)]
+    FirstName(#[from] FirstNameError),
+    #[error(transparent)]
+    PasswordError(#[from] PasswordError),
+    #[error(transparent)]
+    PasswordHashingError(#[from] PasswordHashingError),
 }
 impl From<Error> for ApiError {
     fn from(e: Error) -> Self {
