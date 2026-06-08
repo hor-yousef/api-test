@@ -1,13 +1,10 @@
-use axum::{Error, Form, Json, http::StatusCode, response::IntoResponse};
+use axum::{Error, Json, http::StatusCode, response::IntoResponse};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{
-    domain::channels::models::user::{
-        self, CreateUserError, EmailAddressError, FirstNameError, PasswordError,
-        PasswordHashingError, User,
-    },
-    inbound::http::handler::create_user::ParseCreateUserRequestError::FirstName,
+use crate::domain::channels::models::user::{
+    CreateUserError, EmailAddress, EmailAddressError, FirstName, FirstNameError, LastName,
+    Password, PasswordError, PasswordHashingError, User, UserCreateRequest,
 };
 
 #[derive(Clone, Debug)]
@@ -44,6 +41,14 @@ impl<T: Serialize + PartialEq> ApiResponseBody<T> {
     }
 }
 
+impl ApiResponseBody<ApiErrorData> {
+    fn new_error(status_code: StatusCode, message: String) -> Self {
+        ApiResponseBody {
+            status_code: status_code.as_u16(),
+            data: ApiErrorData { message },
+        }
+    }
+}
 impl<T: Serialize + PartialEq> IntoResponse for ApiSuccess<T> {
     fn into_response(self) -> axum::response::Response {
         (self.0, self.1).into_response()
@@ -74,15 +79,15 @@ pub struct CreateUserResponseData {
     email: String,
 }
 
-// impl From<&User> for CreateUserResponseData {
-//     fn from(value: &User) -> Self {
-//         Self {
-//             first_name: value.first_name().to_string(),
-//             last_name: (),
-//             email: (),
-//         }
-//     }
-// }
+impl From<&User> for CreateUserResponseData {
+    fn from(value: &User) -> Self {
+        Self {
+            first_name: value.first_name().to_string(),
+            last_name: Some(value.last_name().to_string()),
+            email: value.email().to_string(),
+        }
+    }
+}
 #[derive(Debug, Clone, Error)]
 enum ParseCreateUserRequestError {
     #[error(transparent)]
@@ -110,6 +115,62 @@ impl From<CreateUserError> for ApiError {
                 ApiError::InternalServerError(cause.to_string())
             }
         }
+    }
+}
+
+impl From<ParseCreateUserRequestError> for ApiError {
+    fn from(value: ParseCreateUserRequestError) -> Self {
+        let msg = match &value {
+            ParseCreateUserRequestError::EmailAddress(email) => {
+                format!("email address {} is invalid", email)
+            }
+            ParseCreateUserRequestError::FirstName(_) => "First name can't be empty".to_string(),
+            ParseCreateUserRequestError::PasswordError(_) => "Entered email is invalid".to_string(),
+            ParseCreateUserRequestError::PasswordHashingError(_) => {
+                "failed to hashing password please try again".to_string()
+            }
+        };
+        match value {
+            ParseCreateUserRequestError::PasswordHashingError(_) => Self::InternalServerError(msg),
+            _ => Self::UnprocessableEntity(msg),
+        }
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> axum::response::Response {
+        use ApiError::*;
+        match self {
+            InternalServerError(err) => {
+                tracing::error!("{}", err);
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(ApiResponseBody::new(
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "Internal Server Error",
+                    )),
+                )
+                    .into_response()
+            }
+            UnprocessableEntity(msg) => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(ApiResponseBody::new(StatusCode::UNPROCESSABLE_ENTITY, msg)),
+            )
+                .into_response(),
+        }
+    }
+}
+
+impl CreateUserRequestBody {
+    /// Converts the HTTP request body into a domain request.
+    fn try_into_domain(self) -> Result<UserCreateRequest, ParseCreateUserRequestError> {
+        let first_name = FirstName::new(&self.first_name)?;
+        let email = EmailAddress::new(&self.email)?;
+        let last_name = LastName::new(self.last_name.as_deref());
+        let password = Password::new(&self.password)?;
+        Ok(UserCreateRequest::new(
+            email, password, first_name, last_name,
+        ))
     }
 }
 pub fn create_user() {}

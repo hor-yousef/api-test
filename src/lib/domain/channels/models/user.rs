@@ -50,6 +50,18 @@ impl User {
     pub fn first_name(&self) -> &FirstName {
         &self.first_name
     }
+    pub fn email(&self) -> &EmailAddress {
+        &self.email
+    }
+    pub fn password(&self) -> &Password {
+        &self.password
+    }
+    pub fn last_name(&self) -> &LastName {
+        &self.last_name
+    }
+    pub fn id(&self) -> u64 {
+        self.id
+    }
 }
 
 pub struct UserCreateRequest {
@@ -88,7 +100,7 @@ impl UserCreateRequest {
 }
 
 impl EmailAddress {
-    pub fn new(raw: String) -> Result<Self, EmailAddressError> {
+    pub fn new(raw: &str) -> Result<Self, EmailAddressError> {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
             Err(EmailAddressError)
@@ -99,7 +111,7 @@ impl EmailAddress {
 }
 
 impl Password {
-    pub fn new(raw: String) -> Result<Self, PasswordError> {
+    pub fn new(raw: &str) -> Result<Self, PasswordError> {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
             Err(PasswordError)
@@ -110,12 +122,21 @@ impl Password {
 }
 
 impl FirstName {
-    pub fn new(raw: String) -> Result<Self, FirstNameError> {
+    pub fn new(raw: &str) -> Result<Self, FirstNameError> {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
             Err(FirstNameError)
         } else {
             Ok(Self(trimmed.to_string()))
+        }
+    }
+}
+
+impl LastName {
+    pub fn new(raw: Option<&str>) -> Self {
+        match raw {
+            Some(e) => Self(e.to_string()),
+            None => Self(String::new()),
         }
     }
 }
