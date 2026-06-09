@@ -1,10 +1,16 @@
-use axum::{Error, Json, http::StatusCode, response::IntoResponse};
+use axum::{Error, Json, body::Body, extract::State, http::StatusCode, response::IntoResponse};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::domain::channels::models::user::{
-    CreateUserError, EmailAddress, EmailAddressError, FirstName, FirstNameError, LastName,
-    Password, PasswordError, PasswordHashingError, User, UserCreateRequest,
+use crate::{
+    domain::channels::{
+        models::user::{
+            CreateUserError, EmailAddress, EmailAddressError, FirstName, FirstNameError, LastName,
+            Password, PasswordError, PasswordHashingError, User, UserCreateRequest,
+        },
+        ports::UserService,
+    },
+    inbound::http::AppState,
 };
 
 #[derive(Clone, Debug)]
@@ -173,4 +179,15 @@ impl CreateUserRequestBody {
         ))
     }
 }
-pub fn create_user() {}
+pub async fn create_user<UB: UserService>(
+    State(state): State<AppState<UB>>,
+    Json(body): Json<CreateUserRequestBody>,
+) -> Result<ApiSuccess<CreateUserResponseData>, ApiError> {
+    let domain_req = body.try_into_domain()?;
+    state
+        .user_service
+        .create_user(&domain_req)
+        .await
+        .map_err(ApiError::from)
+        .map(|ref user| ApiSuccess::new(StatusCode::CREATED, user.into()))
+}

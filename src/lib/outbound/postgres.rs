@@ -31,10 +31,10 @@ impl PostgreSQL {
         email: EmailAddress,
         password: Password,
     ) -> Result<u64, Error> {
-        let first_name = first_name.to_string();
-        let last_name = last_name.to_string();
-        let email = email.to_string();
-        let password = password.to_string();
+        let first_name = &first_name.to_string();
+        let last_name = &last_name.to_string();
+        let email = &email.to_string();
+        let password = &password.to_string();
         let q = query!(
             "INSERT INTO USERS(first_name, last_name, email, password) VALUES ($1, $2, $3, $4)",
             first_name,

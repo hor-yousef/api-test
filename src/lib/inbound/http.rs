@@ -1,6 +1,11 @@
 use std::{net::TcpListener, sync::Arc};
+use tokio::net::TcpListener;
 
-use crate::domain::channels::ports::UserService;
+use axum::{Router, routing::post};
+
+use crate::{
+    domain::channels::ports::UserService, inbound::http::handler::create_user::create_user,
+};
 
 mod handler;
 mod response;
@@ -31,7 +36,7 @@ impl HttpServer {
             user_service: Arc::new(user_service),
         };
         let router = axum::Router::new()
-            // .nest("/api", get(async || {}))
+            .nest("/api", api_routes())
             .layer(trace_layers)
             .with_state(state);
         let lis = TcpListener::bind(format!("0.0.0.0:{}", config.port))?;
@@ -40,4 +45,11 @@ impl HttpServer {
             router: router,
         })
     }
+    pub async fn run(self) -> std::io::Result<()> {
+        tracing::debug!("listening on {}", self.listener.local_addr().unwrap());
+        axum::serve(self.listener, self.router).await?
+    }
+}
+fn api_routes<UB: UserService>() -> Router<AppState<UB>> {
+    Router::new().route("users", post(create_user::<UB>))
 }

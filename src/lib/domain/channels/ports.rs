@@ -16,7 +16,7 @@ pub trait UserPasswordHasher: Send + Sync + 'static {
 pub trait UserService: Clone + Send + Sync + 'static {
     fn create_user(
         &self,
-        user: UserCreateRequest,
+        user: &UserCreateRequest,
     ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
 }
 
