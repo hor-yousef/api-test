@@ -2,7 +2,7 @@ use crate::domain::channels::models::user::{
     CreateUserError, Password, PasswordHashingError, User, UserCreateRequest,
 };
 
-pub trait UserPasswordHasher: Send + Sync + 'static {
+pub trait UserPasswordHasher: Clone + Send + Sync + 'static {
     fn hash(
         &self,
         pass: &Password,
@@ -16,14 +16,14 @@ pub trait UserPasswordHasher: Send + Sync + 'static {
 pub trait UserService: Clone + Send + Sync + 'static {
     fn create_user(
         &self,
-        user: &UserCreateRequest,
+        req: &UserCreateRequest,
     ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
     fn create_user(
         &self,
-        user: UserCreateRequest,
+        user: &UserCreateRequest,
     ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
 }
 

@@ -7,7 +7,9 @@ use sqlx::{
 };
 
 use crate::domain::channels::{
-    models::user::{CreateUserError, EmailAddress, FirstName, LastName, Password, User},
+    models::user::{
+        CreateUserError, EmailAddress, FirstName, LastName, Password, User, UserCreateRequest,
+    },
     ports::UserRepository,
 };
 
@@ -47,13 +49,7 @@ impl PostgreSQL {
     }
 }
 impl UserRepository for PostgreSQL {
-    async fn create_user(
-        &self,
-        user: crate::domain::channels::models::user::UserCreateRequest,
-    ) -> Result<
-        crate::domain::channels::models::user::User,
-        crate::domain::channels::models::user::CreateUserError,
-    > {
+    async fn create_user(&self, user: &UserCreateRequest) -> Result<User, CreateUserError> {
         let mut tx = self
             .conn
             .begin()
@@ -86,7 +82,14 @@ impl UserRepository for PostgreSQL {
         tx.commit()
             .await
             .map_err(|err| CreateUserError::Unknown(Box::new(err)))?;
-
-        Ok(User::new(user, user_id))
+        Ok(User::new(
+            UserCreateRequest::new(
+                user.email().clone(),
+                user.password().clone(),
+                user.first_name().clone(),
+                user.last_name().clone(),
+            ),
+            user_id,
+        ))
     }
 }

@@ -3,6 +3,7 @@ use crate::domain::channels::{
     ports::UserPasswordHasher,
 };
 
+#[derive(Clone)]
 pub struct PasswordHash;
 impl PasswordHash {
     pub fn new() -> Self {

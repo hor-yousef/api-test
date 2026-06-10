@@ -1,4 +1,4 @@
-use axum::{Error, Json, body::Body, extract::State, http::StatusCode, response::IntoResponse};
+use axum::{Error, Json, extract::State, http::StatusCode, response::IntoResponse};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 

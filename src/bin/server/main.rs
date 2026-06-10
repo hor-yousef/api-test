@@ -1,6 +1,6 @@
 use api::{
     config::Config,
-    domain::channels::{ports::UserMetrics, services::Service},
+    domain::channels::services::Service,
     inbound::http::{HttpServer, HttpServerConfig},
     outbound::{password_hash::PasswordHash, postgres::PostgreSQL, prometheus::Prometheus},
 };
@@ -16,7 +16,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let http_server_cfg = HttpServerConfig {
         port: &config.server_port,
     };
-    let http_server = HttpServer::new(user_ser, http_server_cfg);
+    let http_server = HttpServer::new(user_ser, http_server_cfg).await?;
     http_server.run().await;
     Ok(())
 }
