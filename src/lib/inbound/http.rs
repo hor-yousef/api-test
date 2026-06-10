@@ -52,5 +52,5 @@ impl HttpServer {
     }
 }
 fn api_routes<UB: UserService>() -> Router<AppState<UB>> {
-    Router::new().route("users", post(create_user::<UB>))
+    Router::new().route("/users", post(create_user::<UB>))
 }

@@ -6,7 +6,8 @@ use crate::{
     domain::channels::{
         models::user::{
             CreateUserError, EmailAddress, EmailAddressError, FirstName, FirstNameError, LastName,
-            Password, PasswordError, PasswordHashingError, User, UserCreateRequest,
+            Password, PasswordError, PasswordHashingError, User, UserCreateRequest, Username,
+            UsernameError,
         },
         ports::UserService,
     },
@@ -72,14 +73,16 @@ pub struct ApiErrorData {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct CreateUserRequestBody {
-    id: String,
     first_name: String,
     last_name: Option<String>,
     email: String,
     password: String,
+    username: String,
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct CreateUserResponseData {
+    id: u64,
+    username: String,
     first_name: String,
     last_name: Option<String>,
     email: String,
@@ -91,6 +94,8 @@ impl From<&User> for CreateUserResponseData {
             first_name: value.first_name().to_string(),
             last_name: Some(value.last_name().to_string()),
             email: value.email().to_string(),
+            id: value.id(),
+            username: value.username().to_string(),
         }
     }
 }
@@ -104,6 +109,8 @@ enum ParseCreateUserRequestError {
     PasswordError(#[from] PasswordError),
     #[error(transparent)]
     PasswordHashingError(#[from] PasswordHashingError),
+    #[error(transparent)]
+    UsernameError(#[from] UsernameError),
 }
 impl From<Error> for ApiError {
     fn from(e: Error) -> Self {
@@ -132,6 +139,7 @@ impl From<ParseCreateUserRequestError> for ApiError {
             }
             ParseCreateUserRequestError::FirstName(_) => "First name can't be empty".to_string(),
             ParseCreateUserRequestError::PasswordError(_) => "Entered email is invalid".to_string(),
+            ParseCreateUserRequestError::UsernameError(_) => "Username can't be empty".to_string(),
             ParseCreateUserRequestError::PasswordHashingError(_) => {
                 "failed to hashing password please try again".to_string()
             }
@@ -174,8 +182,9 @@ impl CreateUserRequestBody {
         let email = EmailAddress::new(&self.email)?;
         let last_name = LastName::new(self.last_name.as_deref());
         let password = Password::new(&self.password)?;
+        let username = Username::new(&self.username)?;
         Ok(UserCreateRequest::new(
-            email, password, first_name, last_name,
+            email, password, first_name, last_name, username,
         ))
     }
 }

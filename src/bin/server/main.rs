@@ -7,6 +7,7 @@ use api::{
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    dotenvy::dotenv().ok();
     let config = Config::from_env()?;
     tracing_subscriber::fmt::init();
     let postgres = PostgreSQL::new(&config.database_url).await?;
@@ -17,6 +18,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         port: &config.server_port,
     };
     let http_server = HttpServer::new(user_ser, http_server_cfg).await?;
-    http_server.run().await;
+    http_server.run().await?;
     Ok(())
 }

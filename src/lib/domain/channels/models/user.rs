@@ -16,6 +16,13 @@ pub struct LastName(String);
 #[error("First name cannot be empty")]
 pub struct FirstNameError;
 
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+pub struct Username(String);
+
+#[derive(Debug, Clone, Error)]
+#[error("Username cannot be empty")]
+pub struct UsernameError;
+
 #[derive(Debug, Clone, Error)]
 #[error("Email cannot be empty")]
 pub struct EmailAddressError;
@@ -35,6 +42,7 @@ pub struct User {
     password: Password,
     first_name: FirstName,
     last_name: LastName,
+    username: Username,
 }
 
 impl User {
@@ -45,6 +53,7 @@ impl User {
             password: user.password,
             first_name: user.first_name,
             last_name: user.last_name,
+            username: user.username,
         }
     }
     pub fn first_name(&self) -> &FirstName {
@@ -62,6 +71,9 @@ impl User {
     pub fn id(&self) -> u64 {
         self.id
     }
+    pub fn username(&self) -> &Username {
+        &self.username
+    }
 }
 
 pub struct UserCreateRequest {
@@ -69,6 +81,7 @@ pub struct UserCreateRequest {
     password: Password,
     first_name: FirstName,
     last_name: LastName,
+    username: Username,
 }
 
 impl UserCreateRequest {
@@ -77,12 +90,14 @@ impl UserCreateRequest {
         password: Password,
         first_name: FirstName,
         last_name: LastName,
+        username: Username,
     ) -> Self {
         UserCreateRequest {
             email,
             password,
             first_name,
             last_name,
+            username,
         }
     }
     pub fn email(&self) -> &EmailAddress {
@@ -96,6 +111,10 @@ impl UserCreateRequest {
     }
     pub fn last_name(&self) -> &LastName {
         &self.last_name
+    }
+
+    pub fn username(&self) -> &Username {
+        &self.username
     }
 }
 
@@ -141,6 +160,17 @@ impl LastName {
     }
 }
 
+impl Username {
+    pub fn new(raw: &str) -> Result<Self, UsernameError> {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            Err(UsernameError)
+        } else {
+            Ok(Self(trimmed.to_string()))
+        }
+    }
+}
+
 impl std::fmt::Display for FirstName {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.0)
@@ -158,6 +188,11 @@ impl std::fmt::Display for Password {
 }
 
 impl std::fmt::Display for EmailAddress {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+impl std::fmt::Display for Username {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.0)
     }

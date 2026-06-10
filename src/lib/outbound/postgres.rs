@@ -9,6 +9,7 @@ use sqlx::{
 use crate::domain::channels::{
     models::user::{
         CreateUserError, EmailAddress, FirstName, LastName, Password, User, UserCreateRequest,
+        Username,
     },
     ports::UserRepository,
 };
@@ -32,17 +33,20 @@ impl PostgreSQL {
         last_name: LastName,
         email: EmailAddress,
         password: Password,
+        username: Username,
     ) -> Result<u64, Error> {
         let first_name = &first_name.to_string();
         let last_name = &last_name.to_string();
         let email = &email.to_string();
         let password = &password.to_string();
+        let username = &username.to_string();
         let q = query!(
-            "INSERT INTO USERS(first_name, last_name, email, password) VALUES ($1, $2, $3, $4)",
+            "INSERT INTO USERS(first_name, last_name, email, password, username) VALUES ($1, $2, $3, $4, $5)",
             first_name,
             last_name,
             email,
-            password
+            password,
+            username
         );
         let result = tx.execute(q).await?;
         Ok(result.rows_affected())
@@ -63,6 +67,7 @@ impl UserRepository for PostgreSQL {
                 user.last_name().clone(),
                 user.email().clone(),
                 user.password().clone(),
+                user.username().clone(),
             )
             .await
             .map_err(|err| {
@@ -88,6 +93,7 @@ impl UserRepository for PostgreSQL {
                 user.password().clone(),
                 user.first_name().clone(),
                 user.last_name().clone(),
+                user.username().clone(),
             ),
             user_id,
         ))
