@@ -120,8 +120,11 @@ impl From<Error> for ApiError {
 impl From<CreateUserError> for ApiError {
     fn from(value: CreateUserError) -> Self {
         match value {
-            CreateUserError::Duplicated { email } => Self::UnprocessableEntity(
+            CreateUserError::DuplicatedEmail { email } => Self::UnprocessableEntity(
                 format!("this mail already register {}", email).to_string(),
+            ),
+            CreateUserError::DuplicatedUsername { username } => Self::UnprocessableEntity(
+                format!("this username already register {}", username).to_string(),
             ),
             CreateUserError::Unknown(cause) => {
                 tracing::error!("{:?}", cause);
@@ -188,6 +191,13 @@ impl CreateUserRequestBody {
         ))
     }
 }
+
+/// Create a new [User].
+///
+/// # Responses
+///
+/// - 201 Created: the [User] was successfully created.
+/// - 422 Unprocessable entity: An [User] with the same name already exists.
 pub async fn create_user<UB: UserService>(
     State(state): State<AppState<UB>>,
     Json(body): Json<CreateUserRequestBody>,
@@ -199,4 +209,42 @@ pub async fn create_user<UB: UserService>(
         .await
         .map_err(ApiError::from)
         .map(|ref user| ApiSuccess::new(StatusCode::CREATED, user.into()))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{mem, sync::{Arc, Mutex}};
+
+    use crate::domain::channels::{
+        models::user::{
+            CreateUserError, EmailAddress, FirstName, Password, User, UserCreateRequest, Username,
+        },
+        ports::UserService,
+    };
+
+    #[derive(Clone)]
+    struct MokeUserService {
+        create_user_result: Arc<std::sync::Mutex<Result<User, CreateUserError>>>,
+    }
+
+    impl UserService for MokeUserService {
+        async fn create_user(&self, req: &UserCreateRequest) -> Result<User, CreateUserError> {
+            let mut guard = self.create_user_result.lock().unwrap();
+            let mut result = Err(CreateUserError::Unknown("substitute error".into()));
+            mem::swap(&mut *guard, &mut result);
+            result
+        }
+    }
+    #[tokio::test(flavor = "multi_thread")]
+    async fn test_create_user_success() {
+        let username = Username::new("Yousef").unwrap();
+        let first_name = FirstName::new("Yousef").unwrap();
+        let email = EmailAddress::new("yousif0180@gmail.com").unwrap();
+        let password = Password::new("A123123").unwrap();
+        let service = MokeUserService{
+            create_user_result: Arc::new(
+                Mutex::new(Ok(User::new(UserCreateRequest::new(email, password, first_name, last_name, username), 1)))
+            )
+        }
+    }
 }

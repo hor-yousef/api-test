@@ -201,7 +201,10 @@ impl std::fmt::Display for Username {
 #[derive(Debug, Error)]
 pub enum CreateUserError {
     #[error("duplicated user with email {email}")]
-    Duplicated { email: EmailAddress },
+    DuplicatedEmail { email: EmailAddress },
+
+    #[error("duplicated user with email {username}")]
+    DuplicatedUsername { username: Username },
 
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),

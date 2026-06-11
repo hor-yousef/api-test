@@ -72,8 +72,13 @@ impl UserRepository for PostgreSQL {
             .await
             .map_err(|err| {
                 if let Some(db_err) = err.as_database_error() {
-                    if db_err.is_unique_violation() {
-                        CreateUserError::Duplicated {
+                    tracing::debug!("database error is {}", db_err);
+                    if db_err.constraint().unwrap_or("") == "users_username_key" {
+                        CreateUserError::DuplicatedUsername {
+                            username: user.username().clone(),
+                        }
+                    } else if db_err.is_unique_violation() {
+                        CreateUserError::DuplicatedEmail {
                             email: user.email().clone(),
                         }
                     } else {
