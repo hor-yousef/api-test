@@ -53,7 +53,7 @@ impl PostgreSQL {
     }
 }
 impl UserRepository for PostgreSQL {
-    async fn create_user(&self, user: &UserCreateRequest) -> Result<User, CreateUserError> {
+    async fn create_user<'a>(&self, user: &UserCreateRequest<'a>) -> Result<User, CreateUserError> {
         let mut tx = self
             .conn
             .begin()
@@ -94,11 +94,11 @@ impl UserRepository for PostgreSQL {
             .map_err(|err| CreateUserError::Unknown(Box::new(err)))?;
         Ok(User::new(
             UserCreateRequest::new(
-                user.email().clone(),
-                user.password().clone(),
-                user.first_name().clone(),
-                user.last_name().clone(),
-                user.username().clone(),
+                user.email(),
+                user.password(),
+                user.first_name(),
+                user.last_name(),
+                user.username(),
             ),
             user_id,
         ))

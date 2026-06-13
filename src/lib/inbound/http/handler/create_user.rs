@@ -180,14 +180,18 @@ impl IntoResponse for ApiError {
 
 impl CreateUserRequestBody {
     /// Converts the HTTP request body into a domain request.
-    fn try_into_domain(self) -> Result<UserCreateRequest, ParseCreateUserRequestError> {
+    fn try_into_domain(&self) -> Result<UserCreateRequest<'_>, ParseCreateUserRequestError> {
         let first_name = FirstName::new(&self.first_name)?;
         let email = EmailAddress::new(&self.email)?;
         let last_name = LastName::new(self.last_name.as_deref());
         let password = Password::new(&self.password)?;
         let username = Username::new(&self.username)?;
         Ok(UserCreateRequest::new(
-            email, password, first_name, last_name, username,
+            &email,
+            &password,
+            &first_name,
+            &last_name,
+            &username,
         ))
     }
 }
@@ -213,13 +217,27 @@ pub async fn create_user<UB: UserService>(
 
 #[cfg(test)]
 mod tests {
-    use std::{mem, sync::{Arc, Mutex}};
+    use std::{
+        mem,
+        sync::{Arc, Mutex},
+    };
 
-    use crate::domain::channels::{
-        models::user::{
-            CreateUserError, EmailAddress, FirstName, Password, User, UserCreateRequest, Username,
+    use axum::{Json, http::StatusCode};
+
+    use crate::{
+        domain::channels::{
+            models::user::{
+                CreateUserError, EmailAddress, FirstName, LastName, Password, User,
+                UserCreateRequest, Username,
+            },
+            ports::UserService,
         },
-        ports::UserService,
+        inbound::http::{
+            AppState,
+            handler::create_user::{
+                ApiSuccess, CreateUserRequestBody, CreateUserResponseData, create_user,
+            },
+        },
     };
 
     #[derive(Clone)]
@@ -228,7 +246,10 @@ mod tests {
     }
 
     impl UserService for MokeUserService {
-        async fn create_user(&self, req: &UserCreateRequest) -> Result<User, CreateUserError> {
+        async fn create_user<'a>(
+            &self,
+            req: &UserCreateRequest<'a>,
+        ) -> Result<User, CreateUserError> {
             let mut guard = self.create_user_result.lock().unwrap();
             let mut result = Err(CreateUserError::Unknown("substitute error".into()));
             mem::swap(&mut *guard, &mut result);
@@ -240,11 +261,35 @@ mod tests {
         let username = Username::new("Yousef").unwrap();
         let first_name = FirstName::new("Yousef").unwrap();
         let email = EmailAddress::new("yousif0180@gmail.com").unwrap();
+        let last_name = LastName::new(None);
         let password = Password::new("A123123").unwrap();
-        let service = MokeUserService{
-            create_user_result: Arc::new(
-                Mutex::new(Ok(User::new(UserCreateRequest::new(email, password, first_name, last_name, username), 1)))
-            )
-        }
+        let service = MokeUserService {
+            create_user_result: Arc::new(Mutex::new(Ok(User::new(
+                UserCreateRequest::new(&email, &password, &first_name, &last_name, &username),
+                1,
+            )))),
+        };
+        let state = axum::extract::State(AppState {
+            user_service: Arc::new(service),
+        });
+        let body = Json(CreateUserRequestBody {
+            email: email.to_string(),
+            first_name: first_name.to_string(),
+            last_name: None,
+            password: password.to_string(),
+            username: username.to_string(),
+        });
+        let excepted = ApiSuccess::new(
+            StatusCode::CREATED,
+            CreateUserResponseData {
+                id: 1,
+                username: username.to_string(),
+                first_name: first_name.to_string(),
+                last_name: None,
+                email: email.to_string(),
+            },
+        );
+        let actual = create_user(state, body).await.unwrap();
+        assert_eq!(actual, excepted);
     }
 }

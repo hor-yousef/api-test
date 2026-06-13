@@ -46,14 +46,14 @@ pub struct User {
 }
 
 impl User {
-    pub fn new(user: UserCreateRequest, id: u64) -> User {
+    pub fn new<'a>(user: UserCreateRequest<'a>, id: u64) -> User {
         User {
             id,
-            email: user.email,
-            password: user.password,
-            first_name: user.first_name,
-            last_name: user.last_name,
-            username: user.username,
+            email: user.email.clone(),
+            password: user.password.clone(),
+            first_name: user.first_name.clone(),
+            last_name: user.last_name.clone(),
+            username: user.username.clone(),
         }
     }
     pub fn first_name(&self) -> &FirstName {
@@ -76,21 +76,21 @@ impl User {
     }
 }
 
-pub struct UserCreateRequest {
-    email: EmailAddress,
-    password: Password,
-    first_name: FirstName,
-    last_name: LastName,
-    username: Username,
+pub struct UserCreateRequest<'a> {
+    email: &'a EmailAddress,
+    password: &'a Password,
+    first_name: &'a FirstName,
+    last_name: &'a LastName,
+    username: &'a Username,
 }
 
-impl UserCreateRequest {
+impl<'a> UserCreateRequest<'a> {
     pub fn new(
-        email: EmailAddress,
-        password: Password,
-        first_name: FirstName,
-        last_name: LastName,
-        username: Username,
+        email: &'a EmailAddress,
+        password: &'a Password,
+        first_name: &'a FirstName,
+        last_name: &'a LastName,
+        username: &'a Username,
     ) -> Self {
         UserCreateRequest {
             email,
