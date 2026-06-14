@@ -11,7 +11,7 @@ use crate::{
         },
         ports::UserService,
     },
-    inbound::http::AppState,
+    inbound::http::{AppState, response::ApiResponseBody},
 };
 
 #[derive(Clone, Debug)]
@@ -32,30 +32,6 @@ impl<T: Serialize + PartialEq> ApiSuccess<T> {
     }
 }
 
-/// Generic response structure shared by all API responses.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct ApiResponseBody<T: Serialize + PartialEq> {
-    status_code: u16,
-    data: T,
-}
-
-impl<T: Serialize + PartialEq> ApiResponseBody<T> {
-    pub fn new(status_code: StatusCode, data: T) -> Self {
-        Self {
-            status_code: status_code.as_u16(),
-            data,
-        }
-    }
-}
-
-impl ApiResponseBody<ApiErrorData> {
-    fn new_error(status_code: StatusCode, message: String) -> Self {
-        ApiResponseBody {
-            status_code: status_code.as_u16(),
-            data: ApiErrorData { message },
-        }
-    }
-}
 impl<T: Serialize + PartialEq> IntoResponse for ApiSuccess<T> {
     fn into_response(self) -> axum::response::Response {
         (self.0, self.1).into_response()
@@ -65,10 +41,6 @@ impl<T: Serialize + PartialEq> IntoResponse for ApiSuccess<T> {
 pub enum ApiError {
     InternalServerError(String),
     UnprocessableEntity(String),
-}
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct ApiErrorData {
-    pub message: String,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
@@ -162,16 +134,19 @@ impl IntoResponse for ApiError {
                 tracing::error!("{}", err);
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(ApiResponseBody::new(
+                    Json(ApiResponseBody::new_error(
                         StatusCode::INTERNAL_SERVER_ERROR,
-                        "Internal Server Error",
+                        "Internal Server Error".to_string(),
                     )),
                 )
                     .into_response()
             }
             UnprocessableEntity(msg) => (
                 StatusCode::UNPROCESSABLE_ENTITY,
-                Json(ApiResponseBody::new(StatusCode::UNPROCESSABLE_ENTITY, msg)),
+                Json(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    msg,
+                )),
             )
                 .into_response(),
         }
@@ -180,18 +155,14 @@ impl IntoResponse for ApiError {
 
 impl CreateUserRequestBody {
     /// Converts the HTTP request body into a domain request.
-    fn try_into_domain(&self) -> Result<UserCreateRequest<'_>, ParseCreateUserRequestError> {
+    fn try_into_domain(&self) -> Result<UserCreateRequest, ParseCreateUserRequestError> {
         let first_name = FirstName::new(&self.first_name)?;
         let email = EmailAddress::new(&self.email)?;
         let last_name = LastName::new(self.last_name.as_deref());
         let password = Password::new(&self.password)?;
         let username = Username::new(&self.username)?;
         Ok(UserCreateRequest::new(
-            &email,
-            &password,
-            &first_name,
-            &last_name,
-            &username,
+            email, password, first_name, last_name, username,
         ))
     }
 }
@@ -246,10 +217,7 @@ mod tests {
     }
 
     impl UserService for MokeUserService {
-        async fn create_user<'a>(
-            &self,
-            req: &UserCreateRequest<'a>,
-        ) -> Result<User, CreateUserError> {
+        async fn create_user(&self, _: &UserCreateRequest) -> Result<User, CreateUserError> {
             let mut guard = self.create_user_result.lock().unwrap();
             let mut result = Err(CreateUserError::Unknown("substitute error".into()));
             mem::swap(&mut *guard, &mut result);
@@ -265,7 +233,13 @@ mod tests {
         let password = Password::new("A123123").unwrap();
         let service = MokeUserService {
             create_user_result: Arc::new(Mutex::new(Ok(User::new(
-                UserCreateRequest::new(&email, &password, &first_name, &last_name, &username),
+                &UserCreateRequest::new(
+                    email.clone(),
+                    password.clone(),
+                    first_name.clone(),
+                    last_name.clone(),
+                    username.clone(),
+                ),
                 1,
             )))),
         };
@@ -279,17 +253,28 @@ mod tests {
             password: password.to_string(),
             username: username.to_string(),
         });
-        let excepted = ApiSuccess::new(
+        let expected = ApiSuccess::new(
             StatusCode::CREATED,
             CreateUserResponseData {
                 id: 1,
                 username: username.to_string(),
                 first_name: first_name.to_string(),
-                last_name: None,
+                last_name: Some("".to_string()),
                 email: email.to_string(),
             },
         );
-        let actual = create_user(state, body).await.unwrap();
-        assert_eq!(actual, excepted);
+        let actual = create_user(state, body).await;
+        assert!(
+            actual.is_ok(),
+            "expected create_user to succeed, but got {:?}",
+            actual
+        );
+
+        let actual = actual.unwrap();
+        assert_eq!(
+            actual, expected,
+            "expected ApiSuccess {:?}, but got {:?}",
+            expected, actual
+        )
     }
 }

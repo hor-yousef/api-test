@@ -1,11 +1,29 @@
+use axum::http::StatusCode;
 use serde::Serialize;
-
-#[derive(Clone, PartialEq, Debug, Eq, Serialize)]
-pub struct ResponseBody<T: Serialize> {
+/// Generic response structure shared by all API responses.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ApiResponseBody<T: Serialize + PartialEq> {
     status_code: u16,
     data: T,
 }
-#[derive(Clone, PartialEq, Debug, Eq, Serialize)]
-pub struct ResponseError {
-    message: String,
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ApiErrorData {
+    pub message: String,
+}
+impl<T: Serialize + PartialEq> ApiResponseBody<T> {
+    pub fn new(status_code: StatusCode, data: T) -> Self {
+        Self {
+            status_code: status_code.as_u16(),
+            data,
+        }
+    }
+}
+
+impl ApiResponseBody<ApiErrorData> {
+    pub fn new_error(status_code: StatusCode, message: String) -> Self {
+        ApiResponseBody {
+            status_code: status_code.as_u16(),
+            data: ApiErrorData { message },
+        }
+    }
 }

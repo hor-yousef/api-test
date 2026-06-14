@@ -15,7 +15,7 @@ impl UserPasswordHasher for PasswordHash {
     async fn hash(&self, pass: &Password) -> Result<Password, PasswordHashingError> {
         Ok(pass.clone())
     }
-    async fn verify(&self, pass: Password) -> Result<bool, PasswordHashingError> {
+    async fn verify(&self, _: Password) -> Result<bool, PasswordHashingError> {
         Ok(true)
     }
 }

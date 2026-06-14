@@ -35,11 +35,11 @@ impl PostgreSQL {
         password: Password,
         username: Username,
     ) -> Result<u64, Error> {
-        let first_name = &first_name.to_string();
-        let last_name = &last_name.to_string();
-        let email = &email.to_string();
-        let password = &password.to_string();
-        let username = &username.to_string();
+        let first_name = first_name.to_string();
+        let last_name = last_name.to_string();
+        let email = email.to_string();
+        let password = password.to_string();
+        let username = username.to_string();
         let q = query!(
             "INSERT INTO USERS(first_name, last_name, email, password, username) VALUES ($1, $2, $3, $4, $5)",
             first_name,
@@ -53,7 +53,7 @@ impl PostgreSQL {
     }
 }
 impl UserRepository for PostgreSQL {
-    async fn create_user<'a>(&self, user: &UserCreateRequest<'a>) -> Result<User, CreateUserError> {
+    async fn create_user(&self, user: &UserCreateRequest) -> Result<User, CreateUserError> {
         let mut tx = self
             .conn
             .begin()
@@ -93,12 +93,12 @@ impl UserRepository for PostgreSQL {
             .await
             .map_err(|err| CreateUserError::Unknown(Box::new(err)))?;
         Ok(User::new(
-            UserCreateRequest::new(
-                user.email(),
-                user.password(),
-                user.first_name(),
-                user.last_name(),
-                user.username(),
+            &UserCreateRequest::new(
+                user.email().clone(),
+                user.password().clone(),
+                user.first_name().clone(),
+                user.last_name().clone(),
+                user.username().clone(),
             ),
             user_id,
         ))
