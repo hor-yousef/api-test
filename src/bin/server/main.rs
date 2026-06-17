@@ -12,7 +12,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt::init();
     let postgres = PostgreSQL::new(&config.database_url).await?;
     let prometheus = Prometheus::new();
-    let pass_hash = PasswordHash::new();
+    let pass_hash = PasswordHash::new(config.password_salt);
     let user_ser = Service::new(postgres, prometheus, pass_hash);
     let http_server_cfg = HttpServerConfig {
         port: &config.server_port,

@@ -18,9 +18,20 @@ impl PasswordHash {
 impl UserPasswordHasher for PasswordHash {
     async fn hash(&self, pass: &Password) -> Result<Password, PasswordHashingError> {
         let argon2 = Argon2::default();
-        let salt = SaltString::new(&self.salt_str).unwrap();
-        argon2.hash_password(pass.as_ref(), &salt).unwrap();
-        Ok(pass.clone())
+        let salt = SaltString::from_b64(&self.salt_str).map_err(|err| {
+            tracing::debug!("error while creating salt {}", err);
+            PasswordHashingError
+        })?;
+        let hash_password = argon2
+            .hash_password(pass.to_string().as_bytes(), &salt)
+            .map_err(|err| {
+                tracing::debug!("error while encrypt password {}", err);
+                PasswordHashingError
+            })?;
+
+        tracing::debug!("PWD ID {}", &hash_password);
+        let pwd = Password::new(&hash_password.to_string()).map_err(|_| PasswordHashingError)?;
+        Ok(pwd)
     }
     async fn verify(&self, _: Password) -> Result<bool, PasswordHashingError> {
         Ok(true)

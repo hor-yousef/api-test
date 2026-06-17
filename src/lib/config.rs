@@ -3,19 +3,23 @@ use std::env;
 
 const DATABASE_URL_KEY: &str = "DATABASE_URL";
 const SERVER_PORT_KEY: &str = "SERVER_PORT";
+const PASSWORD_SALT_KEY: &str = "PASSWORD_SALT";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
     pub server_port: String,
     pub database_url: String,
+    pub password_salt: String,
 }
 impl Config {
     pub fn from_env() -> Result<Config, Box<dyn error::Error>> {
         let server_port = load_env(SERVER_PORT_KEY)?;
         let database_url = load_env(DATABASE_URL_KEY)?;
+        let password_salt = load_env(PASSWORD_SALT_KEY)?;
         Ok(Config {
             server_port,
             database_url,
+            password_salt,
         })
     }
 }
