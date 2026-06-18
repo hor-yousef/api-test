@@ -53,7 +53,11 @@ impl PostgreSQL {
     }
 }
 impl UserRepository for PostgreSQL {
-    async fn create_user(&self, user: &UserCreateRequest) -> Result<User, CreateUserError> {
+    async fn create_user(
+        &self,
+        user: &UserCreateRequest,
+        encrypted_password: Password,
+    ) -> Result<User, CreateUserError> {
         let mut tx = self
             .conn
             .begin()
@@ -66,7 +70,7 @@ impl UserRepository for PostgreSQL {
                 user.first_name().clone(),
                 user.last_name().clone(),
                 user.email().clone(),
-                user.password().clone(),
+                encrypted_password.clone(),
                 user.username().clone(),
             )
             .await
@@ -95,7 +99,7 @@ impl UserRepository for PostgreSQL {
         Ok(User::new(
             &UserCreateRequest::new(
                 user.email().clone(),
-                user.password().clone(),
+                encrypted_password.clone(),
                 user.first_name().clone(),
                 user.last_name().clone(),
                 user.username().clone(),

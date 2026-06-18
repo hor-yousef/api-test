@@ -2,8 +2,8 @@ use crate::domain::channels::{
     models::user::{Password, PasswordHashingError},
     ports::UserPasswordHasher,
 };
-use argon2::password_hash::SaltString;
-use argon2::{Argon2, PasswordHasher};
+use argon2::password_hash::{PasswordHash as Argon2PasswordHash, SaltString};
+use argon2::{Argon2, PasswordHasher, PasswordVerifier};
 
 #[derive(Clone)]
 pub struct PasswordHash {
@@ -29,11 +29,24 @@ impl UserPasswordHasher for PasswordHash {
                 PasswordHashingError
             })?;
 
-        tracing::debug!("PWD ID {}", &hash_password);
         let pwd = Password::new(&hash_password.to_string()).map_err(|_| PasswordHashingError)?;
+        tracing::debug!("hashed password generated");
         Ok(pwd)
     }
-    async fn verify(&self, _: Password) -> Result<bool, PasswordHashingError> {
-        Ok(true)
+    async fn verify(&self, pass: Password, hash: Password) -> Result<bool, PasswordHashingError> {
+        let argon2 = Argon2::default();
+        let tmp = hash.to_string();
+        let parsed_hash = Argon2PasswordHash::new(&tmp).map_err(|err| {
+            tracing::debug!("error while parsing hashed password {}", err);
+            PasswordHashingError
+        })?;
+
+        argon2
+            .verify_password(&pass.to_string().as_bytes(), &parsed_hash)
+            .map(|_| true)
+            .map_err(|err| {
+                tracing::debug!("error while verifying password {}", err);
+                PasswordHashingError
+            })
     }
 }

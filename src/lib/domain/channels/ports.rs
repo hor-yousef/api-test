@@ -10,6 +10,7 @@ pub trait UserPasswordHasher: Clone + Send + Sync + 'static {
     fn verify(
         &self,
         pass: Password,
+        hash: Password,
     ) -> impl Future<Output = Result<bool, PasswordHashingError>> + Send;
 }
 
@@ -24,6 +25,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     fn create_user(
         &self,
         user: &UserCreateRequest,
+        encrypted_password: Password,
     ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
 }
 

@@ -58,6 +58,7 @@ pub struct CreateUserResponseData {
     first_name: String,
     last_name: Option<String>,
     email: String,
+    password: String,
 }
 
 impl From<&User> for CreateUserResponseData {
@@ -68,6 +69,7 @@ impl From<&User> for CreateUserResponseData {
             email: value.email().to_string(),
             id: value.id(),
             username: value.username().to_string(),
+            password: value.password().to_string(),
         }
     }
 }
@@ -183,7 +185,10 @@ pub async fn create_user<UB: UserService>(
         .create_user(&domain_req)
         .await
         .map_err(ApiError::from)
-        .map(|ref user| ApiSuccess::new(StatusCode::CREATED, user.into()))
+        .map(|ref user| {
+            // let data = CreateUserRequestBody
+            ApiSuccess::new(StatusCode::CREATED, user.into())
+        })
 }
 
 #[cfg(test)]
@@ -261,6 +266,7 @@ mod tests {
                 first_name: first_name.to_string(),
                 last_name: Some("".to_string()),
                 email: email.to_string(),
+                password: password.to_string(),
             },
         );
         let actual = create_user(state, body).await;

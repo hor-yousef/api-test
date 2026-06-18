@@ -41,7 +41,8 @@ where
             self.metrics.recorded_user_creation_failure().await;
             return Err(CreateUserError::Unknown(Box::new(err)));
         }
-        let result = self.repo.create_user(&req).await;
+
+        let result = self.repo.create_user(&req, pass_result.unwrap()).await;
         if result.is_err() {
             self.metrics.recorded_user_creation_failure().await;
         } else {
