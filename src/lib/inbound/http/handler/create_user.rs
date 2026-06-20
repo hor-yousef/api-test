@@ -61,6 +61,15 @@ pub struct CreateUserResponseData {
     password: String,
 }
 
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct UserResponseData {
+    id: u64,
+    username: String,
+    first_name: String,
+    last_name: Option<String>,
+    email: String,
+}
+
 impl From<&User> for CreateUserResponseData {
     fn from(value: &User) -> Self {
         Self {
@@ -203,8 +212,8 @@ mod tests {
     use crate::{
         domain::channels::{
             models::user::{
-                CreateUserError, EmailAddress, FirstName, LastName, Password, User,
-                UserCreateRequest, Username,
+                CreateUserError, EmailAddress, FirstName, GetUserError, LastName, Password, User,
+                UserCreateRequest, Username, ViewUserDate,
             },
             ports::UserService,
         },
@@ -227,6 +236,9 @@ mod tests {
             let mut result = Err(CreateUserError::Unknown("substitute error".into()));
             mem::swap(&mut *guard, &mut result);
             result
+        }
+        async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUserError> {
+            Ok(vec![])
         }
     }
     #[tokio::test(flavor = "multi_thread")]

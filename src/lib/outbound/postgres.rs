@@ -8,8 +8,8 @@ use sqlx::{
 
 use crate::domain::channels::{
     models::user::{
-        CreateUserError, EmailAddress, FirstName, LastName, Password, User, UserCreateRequest,
-        Username,
+        CreateUserError, EmailAddress, FirstName, GetUserError, LastName, Password, User,
+        UserCreateRequest, Username, ViewUserDate,
     },
     ports::UserRepository,
 };
@@ -53,6 +53,22 @@ impl PostgreSQL {
     }
 }
 impl UserRepository for PostgreSQL {
+    async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUserError> {
+        let rows: Vec<(String, String, String, String)> =
+            sqlx::query_as("SELECT first_name, last_name, email, username FROM users")
+                .fetch_all(&self.conn)
+                .await
+                .map_err(|err| GetUserError::Unknown(Box::new(err)))?;
+
+        let users = rows
+            .into_iter()
+            .map(|(first_name, last_name, email, username)| {
+                ViewUserDate::new(email, first_name, last_name, username)
+            })
+            .collect();
+
+        Ok(users)
+    }
     async fn create_user(
         &self,
         user: &UserCreateRequest,

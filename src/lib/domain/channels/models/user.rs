@@ -84,6 +84,45 @@ pub struct UserCreateRequest {
     username: Username,
 }
 
+pub struct ViewUserDate {
+    email: EmailAddress,
+    first_name: FirstName,
+    last_name: LastName,
+    username: Username,
+}
+
+impl ViewUserDate {
+    pub fn from_entry(user: &User) -> ViewUserDate {
+        ViewUserDate {
+            email: user.email().clone(),
+            first_name: user.first_name().clone(),
+            last_name: user.last_name().clone(),
+            username: user.username().clone(),
+        }
+    }
+    pub fn new(email: String, first_name: String, last_name: String, username: String) -> Self {
+        ViewUserDate {
+            email: EmailAddress(email),
+            first_name: FirstName(first_name),
+            last_name: LastName(last_name),
+            username: Username(username),
+        }
+    }
+    pub fn email(&self) -> &EmailAddress {
+        &self.email
+    }
+
+    pub fn first_name(&self) -> &FirstName {
+        &self.first_name
+    }
+    pub fn last_name(&self) -> &LastName {
+        &self.last_name
+    }
+
+    pub fn username(&self) -> &Username {
+        &self.username
+    }
+}
 impl UserCreateRequest {
     pub fn new(
         email: EmailAddress,
@@ -205,6 +244,15 @@ pub enum CreateUserError {
 
     #[error("duplicated user with email {username}")]
     DuplicatedUsername { username: Username },
+
+    #[error(transparent)]
+    Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
+}
+
+#[derive(Debug, Error)]
+pub enum GetUserError {
+    #[error("not allowed to access this resource")]
+    NotAllowed,
 
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),

@@ -1,5 +1,5 @@
 use crate::domain::channels::{
-    models::user::{CreateUserError, User, UserCreateRequest},
+    models::user::{CreateUserError, GetUserError, User, UserCreateRequest, ViewUserDate},
     ports::{UserMetrics, UserPasswordHasher, UserRepository, UserService},
 };
 #[derive(Clone)]
@@ -49,5 +49,9 @@ where
             self.metrics.recorded_user_creation_success().await;
         }
         result
+    }
+    async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUserError> {
+        let users = self.repo.get_all_user().await?;
+        Ok(users)
     }
 }
