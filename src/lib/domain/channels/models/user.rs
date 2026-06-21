@@ -85,6 +85,7 @@ pub struct UserCreateRequest {
 }
 
 pub struct ViewUserDate {
+    id: u64,
     email: EmailAddress,
     first_name: FirstName,
     last_name: LastName,
@@ -94,14 +95,22 @@ pub struct ViewUserDate {
 impl ViewUserDate {
     pub fn from_entry(user: &User) -> ViewUserDate {
         ViewUserDate {
+            id: user.id,
             email: user.email().clone(),
             first_name: user.first_name().clone(),
             last_name: user.last_name().clone(),
             username: user.username().clone(),
         }
     }
-    pub fn new(email: String, first_name: String, last_name: String, username: String) -> Self {
+    pub fn new(
+        email: String,
+        first_name: String,
+        last_name: String,
+        username: String,
+        id: u64,
+    ) -> Self {
         ViewUserDate {
+            id: id,
             email: EmailAddress(email),
             first_name: FirstName(first_name),
             last_name: LastName(last_name),
@@ -121,6 +130,9 @@ impl ViewUserDate {
 
     pub fn username(&self) -> &Username {
         &self.username
+    }
+    pub fn id(&self) -> &u64 {
+        &self.id
     }
 }
 impl UserCreateRequest {

@@ -1,10 +1,14 @@
 use std::sync::Arc;
 
-use axum::{Router, routing::post};
+use axum::{
+    Router,
+    routing::{get, post},
+};
 use tokio::net::TcpListener;
 
 use crate::{
-    domain::channels::ports::UserService, inbound::http::handler::create_user::create_user,
+    domain::channels::ports::UserService,
+    inbound::http::handler::create_user::{create_user, get_users},
 };
 
 mod handler;
@@ -52,5 +56,7 @@ impl HttpServer {
     }
 }
 fn api_routes<UB: UserService>() -> Router<AppState<UB>> {
-    Router::new().route("/users", post(create_user::<UB>))
+    Router::new()
+        .route("/register", post(create_user::<UB>))
+        .route("/users", get(get_users::<UB>))
 }
