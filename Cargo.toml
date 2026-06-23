@@ -14,7 +14,9 @@ path = "src/bin/server/main.rs"
 [dependencies]
 argon2 = "0.5.3"
 axum = "0.8.9"
+chrono = "0.4.45"
 dotenvy = "0.15.7"
+jsonwebtoken = "10.4.0"
 password-hash = "0.6.1"
 serde = "1.0.228"
 sqlx = {version = "0.8.6", features = ["runtime-tokio", "postgres", "macros"]}

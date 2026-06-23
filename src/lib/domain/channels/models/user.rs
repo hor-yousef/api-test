@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use thiserror::Error;
 
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
@@ -34,7 +35,11 @@ pub struct PasswordError;
 #[derive(Debug, Clone, Error)]
 #[error("Password cannot be empty")]
 pub struct PasswordHashingError;
+pub struct SessionToken(String);
 
+#[derive(Debug, Clone, Error)]
+#[error("Session Token cannot be empty")]
+pub struct SessionTokenError;
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
 pub struct User {
     id: u64,
@@ -45,6 +50,27 @@ pub struct User {
     username: Username,
 }
 
+pub struct Session {
+    user_id: u64,
+    session_token: SessionToken,
+    created_at: DateTime<Utc>,
+    expires_at: DateTime<Utc>,
+}
+
+impl Session {
+    pub fn user_id(&self) -> &u64 {
+        &self.user_id
+    }
+    pub fn session_token(&self) -> &SessionToken {
+        &self.session_token
+    }
+    pub fn created_at(&self) -> &DateTime<Utc> {
+        &self.created_at
+    }
+    pub fn expires_at(&self) -> &DateTime<Utc> {
+        &self.expires_at
+    }
+}
 impl User {
     pub fn new(user: &UserCreateRequest, id: u64) -> User {
         User {
