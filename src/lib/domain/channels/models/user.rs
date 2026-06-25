@@ -35,6 +35,8 @@ pub struct PasswordError;
 #[derive(Debug, Clone, Error)]
 #[error("Password cannot be empty")]
 pub struct PasswordHashingError;
+
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
 pub struct SessionToken(String);
 
 #[derive(Debug, Clone, Error)]
@@ -51,13 +53,32 @@ pub struct User {
 }
 
 pub struct Session {
+    id: u64,
     user_id: u64,
     session_token: SessionToken,
     created_at: DateTime<Utc>,
     expires_at: DateTime<Utc>,
 }
 
+pub struct SessionCreateRequest {
+    user_id: u64,
+    session_token: SessionToken,
+    created_at: DateTime<Utc>,
+    expires_at: DateTime<Utc>,
+}
 impl Session {
+    pub fn new(user_session: &SessionCreateRequest, id: u64) -> Session {
+        Session {
+            id,
+            user_id: user_session.user_id,
+            session_token: user_session.session_token.clone(),
+            created_at: user_session.created_at,
+            expires_at: user_session.expires_at,
+        }
+    }
+    pub fn id(&self) -> &u64 {
+        &self.id
+    }
     pub fn user_id(&self) -> &u64 {
         &self.user_id
     }
@@ -108,6 +129,11 @@ pub struct UserCreateRequest {
     first_name: FirstName,
     last_name: LastName,
     username: Username,
+}
+
+pub struct UserLoginRequest {
+    email: EmailAddress,
+    password: Password,
 }
 
 pub struct ViewUserDate {
@@ -283,6 +309,21 @@ pub enum CreateUserError {
     #[error("duplicated user with email {username}")]
     DuplicatedUsername { username: Username },
 
+    #[error(transparent)]
+    Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
+}
+
+#[derive(Debug, Error)]
+pub enum LoginUserError {
+    #[error("email or password is not correct")]
+    EmailOrPasswordNotValid,
+
+    #[error(transparent)]
+    Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
+}
+
+#[derive(Debug, Error)]
+pub enum CreateUserSessionError {
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }

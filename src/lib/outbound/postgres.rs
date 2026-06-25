@@ -8,8 +8,8 @@ use sqlx::{
 
 use crate::domain::channels::{
     models::user::{
-        CreateUserError, EmailAddress, FirstName, GetUserError, LastName, Password, User,
-        UserCreateRequest, Username, ViewUserDate,
+        CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUserError, LastName,
+        Password, Session, SessionCreateRequest, User, UserCreateRequest, Username, ViewUserDate,
     },
     ports::UserRepository,
 };
@@ -130,5 +130,12 @@ impl UserRepository for PostgreSQL {
             ),
             user_id,
         ))
+    }
+    async fn create_session(
+        &self,
+        user_session: &SessionCreateRequest,
+    ) -> Result<Session, CreateUserSessionError> {
+        //ToDo: implement create session
+        Err(CreateUserSessionError::Unknown("ERROR".into()))
     }
 }

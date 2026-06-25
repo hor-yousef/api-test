@@ -260,8 +260,8 @@ mod tests {
     use crate::{
         domain::channels::{
             models::user::{
-                CreateUserError, EmailAddress, FirstName, GetUserError, LastName, Password, User,
-                UserCreateRequest, Username, ViewUserDate,
+                CreateUserError, EmailAddress, FirstName, GetUserError, LastName, LoginUserError,
+                Password, User, UserCreateRequest, UserLoginRequest, Username, ViewUserDate,
             },
             ports::UserService,
         },
@@ -287,6 +287,10 @@ mod tests {
         }
         async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUserError> {
             Ok(vec![])
+        }
+        async fn login(&self, req: &UserLoginRequest) -> Result<User, LoginUserError> {
+            // ToDo: Write test
+            Err(LoginUserError::EmailOrPasswordNotValid)
         }
     }
     #[tokio::test(flavor = "multi_thread")]
