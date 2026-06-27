@@ -42,6 +42,12 @@ pub struct SessionToken(String);
 #[derive(Debug, Clone, Error)]
 #[error("Session Token cannot be empty")]
 pub struct SessionTokenError;
+
+pub struct Token(String);
+
+#[derive(Debug, Clone, Error)]
+#[error("Token cannot be empty")]
+pub struct TokenError;
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
 pub struct User {
     id: u64,
@@ -274,6 +280,17 @@ impl Username {
     }
 }
 
+impl Token {
+    pub fn new(raw: &str) -> Result<Self, TokenError> {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            Err(TokenError)
+        } else {
+            Ok(Self(trimmed.to_string()))
+        }
+    }
+}
+
 impl std::fmt::Display for FirstName {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.0)
@@ -318,6 +335,11 @@ pub enum LoginUserError {
     #[error("email or password is not correct")]
     EmailOrPasswordNotValid,
 
+    #[error(transparent)]
+    Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
+}
+#[derive(Debug, Error)]
+pub enum AuthenticationTokenError {
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }
