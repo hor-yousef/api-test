@@ -1,21 +1,55 @@
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use chrono::{Duration, Utc};
+use jsonwebtoken::{EncodingKey, Header, encode};
+use rand::Rng;
+use serde::{Deserialize, Serialize};
+
 use crate::domain::channels::{
     models::user::{AuthenticationTokenError, Token, User},
     ports::AuthenticationToken,
 };
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Claims {
+    pub sub: String, // user id
+    pub exp: usize,
+    pub iat: usize,
+}
 #[derive(Clone)]
-pub struct JWTTokenAuthentication {}
+pub struct JWTTokenAuthentication {
+    secret_str: String,
+}
+
+impl JWTTokenAuthentication {
+    pub fn new(sec: String) -> Self {
+        Self { secret_str: sec }
+    }
+}
+
 impl AuthenticationToken for JWTTokenAuthentication {
-    async fn generate_access_token(&self, user: &User) -> Result<Token, AuthenticationTokenError> {
-        Ok(Token::new("").unwrap())
-    }
-    async fn generate_refresh_token(&self, user: &User) -> Result<Token, AuthenticationTokenError> {
-        Ok(Token::new("").unwrap())
-    }
-    async fn validate_refresh_token(
+    async fn generate_access_token(
         &self,
-        token: &Token,
-    ) -> Result<User, AuthenticationTokenError> {
-        todo!()
+        user_id: &str,
+    ) -> Result<Token, AuthenticationTokenError> {
+        let now = Utc::now();
+        let claims = Claims {
+            exp: (now + Duration::minutes(15)).timestamp() as usize,
+            iat: now.timestamp() as usize,
+            sub: user_id.into(),
+        };
+        let token = encode(
+            &Header::default(),
+            &claims,
+            &EncodingKey::from_secret(self.secret_str.as_bytes()),
+        )
+        .map_err(|err| AuthenticationTokenError::Unknown(Box::new(err)))?;
+        Token::new(&token).map_err(|err| AuthenticationTokenError::Unknown(Box::new(err)))
+    }
+
+    async fn generate_refresh_token(&self) -> Result<Token, AuthenticationTokenError> {
+        let mut bytes = [0u8; 32];
+        rand::rng().fill_bytes(&mut bytes);
+        Token::new(&URL_SAFE_NO_PAD.encode(bytes))
+            .map_err(|err| AuthenticationTokenError::Unknown(Box::new(err)))
     }
 }

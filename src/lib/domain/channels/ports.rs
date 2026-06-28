@@ -50,15 +50,10 @@ pub trait UserMetrics: Clone + Send + Sync + 'static {
 pub trait AuthenticationToken: Clone + Send + Sync + 'static {
     fn generate_access_token(
         &self,
-        user: &User,
+        user_id: &str,
     ) -> impl Future<Output = Result<Token, AuthenticationTokenError>> + Send;
 
     fn generate_refresh_token(
         &self,
-        user: &User,
     ) -> impl Future<Output = Result<Token, AuthenticationTokenError>> + Send;
-    fn validate_refresh_token(
-        &self,
-        token: &Token,
-    ) -> impl Future<Output = Result<User, AuthenticationTokenError>> + Send;
 }
