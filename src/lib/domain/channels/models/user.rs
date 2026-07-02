@@ -67,19 +67,25 @@ pub struct Session {
 }
 
 pub struct SessionCreateRequest {
-    user_id: u64,
-    session_token: SessionToken,
-    created_at: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    pub user_id: u64,
+    pub session_token: SessionToken,
+    pub created_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
 }
 impl Session {
-    pub fn new(user_session: &SessionCreateRequest, id: u64) -> Session {
+    pub fn new(
+        user_id: u64,
+        session_token: SessionToken,
+        created_at: DateTime<Utc>,
+        expired_at: DateTime<Utc>,
+        id: u64,
+    ) -> Session {
         Session {
             id,
-            user_id: user_session.user_id,
-            session_token: user_session.session_token.clone(),
-            created_at: user_session.created_at,
-            expires_at: user_session.expires_at,
+            user_id: user_id,
+            session_token: session_token.clone(),
+            created_at: created_at,
+            expires_at: expired_at,
         }
     }
     pub fn id(&self) -> &u64 {
@@ -128,7 +134,11 @@ impl User {
         &self.username
     }
 }
-
+impl SessionToken {
+    pub fn as_token(&self) -> Token {
+        Token(self.0.clone())
+    }
+}
 pub struct UserCreateRequest {
     email: EmailAddress,
     password: Password,
@@ -289,6 +299,9 @@ impl Token {
             Ok(Self(trimmed.to_string()))
         }
     }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 impl std::fmt::Display for FirstName {
@@ -318,6 +331,11 @@ impl std::fmt::Display for Username {
     }
 }
 
+impl std::fmt::Display for SessionToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
 #[derive(Debug, Error)]
 pub enum CreateUserError {
     #[error("duplicated user with email {email}")]

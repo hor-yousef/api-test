@@ -1,7 +1,7 @@
 use crate::domain::channels::models::user::{
-    AuthenticationTokenError, CreateUserError, CreateUserSessionError, GetUserError,
+    AuthenticationTokenError, CreateUserError, CreateUserSessionError, EmailAddress, GetUserError,
     LoginUserError, Password, PasswordHashingError, Session, SessionCreateRequest, Token, User,
-    UserCreateRequest, UserLoginRequest, ViewUserDate,
+    UserCreateRequest, UserLoginRequest, Username, ViewUserDate,
 };
 
 pub trait UserPasswordHasher: Clone + Send + Sync + 'static {
@@ -40,6 +40,16 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         user_session: &SessionCreateRequest,
     ) -> impl Future<Output = Result<Session, CreateUserSessionError>> + Send;
+    fn get_session(
+        &self,
+        refresh_toke: &Token,
+    ) -> impl Future<Output = Result<Session, AuthenticationTokenError>> + Send;
+    fn get_user_by_identifier(
+        &self,
+        username: Option<&Username>,
+        email: Option<&EmailAddress>,
+        password: &Password,
+    ) -> impl Future<Output = Result<User, AuthenticationTokenError>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {
@@ -56,4 +66,9 @@ pub trait AuthenticationToken: Clone + Send + Sync + 'static {
     fn generate_refresh_token(
         &self,
     ) -> impl Future<Output = Result<Token, AuthenticationTokenError>> + Send;
+
+    fn verify_access_token(
+        &self,
+        token: &Token,
+    ) -> impl Future<Output = Result<bool, AuthenticationTokenError>> + Send;
 }

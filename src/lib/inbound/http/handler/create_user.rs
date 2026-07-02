@@ -289,8 +289,7 @@ mod tests {
             Ok(vec![])
         }
         async fn login(&self, req: &UserLoginRequest) -> Result<User, LoginUserError> {
-            // ToDo: Write test
-            Err(LoginUserError::EmailOrPasswordNotValid)
+            todo!()
         }
     }
     #[tokio::test(flavor = "multi_thread")]

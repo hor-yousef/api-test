@@ -5,7 +5,7 @@ use rand::Rng;
 use serde::{Deserialize, Serialize};
 
 use crate::domain::channels::{
-    models::user::{AuthenticationTokenError, Token, User},
+    models::user::{AuthenticationTokenError, Token},
     ports::AuthenticationToken,
 };
 
@@ -51,5 +51,17 @@ impl AuthenticationToken for JWTTokenAuthentication {
         rand::rng().fill_bytes(&mut bytes);
         Token::new(&URL_SAFE_NO_PAD.encode(bytes))
             .map_err(|err| AuthenticationTokenError::Unknown(Box::new(err)))
+    }
+    async fn verify_access_token(&self, token: &Token) -> Result<bool, AuthenticationTokenError> {
+        let validation = jsonwebtoken::Validation::default();
+        let decoded = jsonwebtoken::decode::<Claims>(
+            token.as_str(),
+            &jsonwebtoken::DecodingKey::from_secret(self.secret_str.as_bytes()),
+            &validation,
+        );
+        match decoded {
+            Ok(_) => Ok(true),
+            Err(err) => Err(AuthenticationTokenError::Unknown(Box::new(err))),
+        }
     }
 }

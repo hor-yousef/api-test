@@ -3,40 +3,45 @@ use crate::domain::channels::{
         CreateUserError, GetUserError, LoginUserError, User, UserCreateRequest, UserLoginRequest,
         ViewUserDate,
     },
-    ports::{UserMetrics, UserPasswordHasher, UserRepository, UserService},
+    ports::{AuthenticationToken, UserMetrics, UserPasswordHasher, UserRepository, UserService},
 };
 #[derive(Clone)]
-pub struct Service<R, M, H>
+pub struct Service<R, M, H, A>
 where
     R: UserRepository,
     M: UserMetrics,
     H: UserPasswordHasher,
+    A: AuthenticationToken,
 {
     repo: R,
     metrics: M,
     hasher: H,
+    auth_token: A,
 }
 
-impl<R, M, H> Service<R, M, H>
+impl<R, M, H, A> Service<R, M, H, A>
 where
     R: UserRepository,
     M: UserMetrics,
     H: UserPasswordHasher,
+    A: AuthenticationToken,
 {
-    pub fn new(rep: R, metrics: M, hasher: H) -> Self {
+    pub fn new(rep: R, metrics: M, hasher: H, auth_token: A) -> Self {
         Self {
             repo: rep,
             metrics,
             hasher,
+            auth_token,
         }
     }
 }
 
-impl<R, M, H> UserService for Service<R, M, H>
+impl<R, M, H, A> UserService for Service<R, M, H, A>
 where
     R: UserRepository,
     M: UserMetrics,
     H: UserPasswordHasher,
+    A: AuthenticationToken,
 {
     async fn create_user(&self, req: &UserCreateRequest) -> Result<User, CreateUserError> {
         let pass_result = self.hasher.hash(req.password()).await;
@@ -58,7 +63,6 @@ where
         Ok(users)
     }
     async fn login(&self, req: &UserLoginRequest) -> Result<User, LoginUserError> {
-        //TODO: Implement
-        Err(LoginUserError::EmailOrPasswordNotValid)
+        todo!()
     }
 }

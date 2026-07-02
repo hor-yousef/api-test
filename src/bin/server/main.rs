@@ -2,7 +2,10 @@ use api::{
     config::Config,
     domain::channels::services::Service,
     inbound::http::{HttpServer, HttpServerConfig},
-    outbound::{password_hash::PasswordHash, postgres::PostgreSQL, prometheus::Prometheus},
+    outbound::{
+        jwt_token::JWTTokenAuthentication, password_hash::PasswordHash, postgres::PostgreSQL,
+        prometheus::Prometheus,
+    },
 };
 
 #[tokio::main]
@@ -13,7 +16,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let postgres = PostgreSQL::new(&config.database_url).await?;
     let prometheus = Prometheus::new();
     let pass_hash = PasswordHash::new(config.password_salt);
-    let user_ser = Service::new(postgres, prometheus, pass_hash);
+    let jwt_auth = JWTTokenAuthentication::new(config.jwt_token_secret);
+    let user_ser = Service::new(postgres, prometheus, pass_hash, jwt_auth);
     let http_server_cfg = HttpServerConfig {
         port: &config.server_port,
     };
