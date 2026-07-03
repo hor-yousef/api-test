@@ -6,7 +6,7 @@ use crate::{
     domain::channels::{
         models::user::{
             CreateUserError, EmailAddress, EmailAddressError, FirstName, FirstNameError,
-            GetUserError, LastName, Password, PasswordError, PasswordHashingError, User,
+            GetUsersError, LastName, Password, PasswordError, PasswordHashingError, User,
             UserCreateRequest, Username, UsernameError, ViewUserDate,
         },
         ports::UserService,
@@ -128,14 +128,14 @@ impl From<CreateUserError> for ApiError {
         }
     }
 }
-impl From<GetUserError> for ApiError {
-    fn from(value: GetUserError) -> Self {
+impl From<GetUsersError> for ApiError {
+    fn from(value: GetUsersError) -> Self {
         match value {
-            GetUserError::NotAllowed => {
+            GetUsersError::NotAllowed => {
                 Self::UnprocessableEntity(format!("not allow access this resource").to_string())
             }
 
-            GetUserError::Unknown(cause) => {
+            GetUsersError::Unknown(cause) => {
                 tracing::error!("{:?}", cause);
                 ApiError::InternalServerError(cause.to_string())
             }
@@ -260,8 +260,8 @@ mod tests {
     use crate::{
         domain::channels::{
             models::user::{
-                CreateUserError, EmailAddress, FirstName, GetUserError, LastName, LoginUserError,
-                Password, User, UserCreateRequest, UserLoginRequest, Username, ViewUserDate,
+                CreateUserError, EmailAddress, FirstName, GetUserError, GetUserRequest,
+                GetUsersError, LastName, Password, User, UserCreateRequest, Username, ViewUserDate,
             },
             ports::UserService,
         },
@@ -285,10 +285,19 @@ mod tests {
             mem::swap(&mut *guard, &mut result);
             result
         }
-        async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUserError> {
+        async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUsersError> {
             Ok(vec![])
         }
-        async fn login(&self, req: &UserLoginRequest) -> Result<User, LoginUserError> {
+        async fn get_user(&self, req: &GetUserRequest) -> Result<User, GetUserError> {
+            todo!()
+        }
+        async fn create_session(
+            &self,
+            session: &crate::domain::channels::models::user::SessionCreateRequest,
+        ) -> Result<
+            crate::domain::channels::models::user::Session,
+            crate::domain::channels::models::user::CreateUserSessionError,
+        > {
             todo!()
         }
     }

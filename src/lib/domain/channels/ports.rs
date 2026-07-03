@@ -1,7 +1,7 @@
 use crate::domain::channels::models::user::{
-    AuthenticationTokenError, CreateUserError, CreateUserSessionError, EmailAddress, GetUserError,
-    LoginUserError, Password, PasswordHashingError, Session, SessionCreateRequest, Token, User,
-    UserCreateRequest, UserLoginRequest, Username, ViewUserDate,
+    AuthenticationTokenError, CreateUserError, CreateUserSessionError, GetUsersError,
+    GetUserError, Password, PasswordHashingError, Session, SessionCreateRequest, Token, User,
+    UserCreateRequest, GetUserRequest, ViewUserDate,
 };
 
 pub trait UserPasswordHasher: Clone + Send + Sync + 'static {
@@ -21,11 +21,15 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         req: &UserCreateRequest,
     ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
-    fn get_all_user(&self) -> impl Future<Output = Result<Vec<ViewUserDate>, GetUserError>> + Send;
-    fn login(
+    fn get_all_user(&self) -> impl Future<Output = Result<Vec<ViewUserDate>, GetUsersError>> + Send;
+    fn get_user(
         &self,
-        req: &UserLoginRequest,
-    ) -> impl Future<Output = Result<User, LoginUserError>> + Send;
+        req: &GetUserRequest,
+    ) -> impl Future<Output = Result<User, GetUserError>> + Send;
+    fn create_session(
+        &self,
+        session: &SessionCreateRequest,
+    ) -> impl Future<Output = Result<Session, CreateUserSessionError>>;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -35,7 +39,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         encrypted_password: Password,
     ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
 
-    fn get_all_user(&self) -> impl Future<Output = Result<Vec<ViewUserDate>, GetUserError>> + Send;
+    fn get_all_user(&self) -> impl Future<Output = Result<Vec<ViewUserDate>, GetUsersError>> + Send;
     fn create_session(
         &self,
         user_session: &SessionCreateRequest,
@@ -46,10 +50,8 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<Session, AuthenticationTokenError>> + Send;
     fn get_user_by_identifier(
         &self,
-        username: Option<&Username>,
-        email: Option<&EmailAddress>,
-        password: &Password,
-    ) -> impl Future<Output = Result<User, AuthenticationTokenError>> + Send;
+        login_request: &GetUserRequest,
+    ) -> impl Future<Output = Result<User, GetUserError>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {

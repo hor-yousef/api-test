@@ -9,11 +9,8 @@ use sqlx::{
 
 use crate::domain::channels::{
     models::user::{
-        self, AuthenticationTokenError, CreateUserError, CreateUserSessionError, EmailAddress,
-        FirstName, GetUserError, LastName, Password, Session, SessionCreateRequest, Token, User,
-        UserCreateRequest, Username, ViewUserDate,
-    },
-    ports::UserRepository,
+        AuthenticationTokenError, CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUsersError, LastName, GetUserError, Password, Session, SessionCreateRequest, Token, User, UserCreateRequest, GetUserRequest, Username, ViewUserDate,
+    }, ports::UserRepository,
 };
 
 #[derive(Clone)]
@@ -78,14 +75,14 @@ impl PostgreSQL {
     }
 }
 impl UserRepository for PostgreSQL {
-    async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUserError> {
+    async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUsersError> {
         let rows: Vec<(String, String, String, String, i64)> =
             sqlx::query_as::<_, (String, String, String, String, i64)>(
                 "SELECT first_name, last_name, email, username, id FROM users",
             )
             .fetch_all(&self.conn)
             .await
-            .map_err(|err| GetUserError::Unknown(Box::new(err)))?;
+            .map_err(|err| GetUsersError::Unknown(Box::new(err)))?;
 
         let users = rows
             .into_iter()
@@ -183,35 +180,55 @@ impl UserRepository for PostgreSQL {
         tx.commit()
             .await
             .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
-        Ok(Session::new(user_session, session_id))
+        Ok(Session::new(
+            user_session.user_id,
+            user_session.session_token.clone(),
+            user_session.created_at,
+            user_session.expires_at,
+            session_id,
+        ))
     }
     async fn get_session(&self, refresh_toke: &Token) -> Result<Session, AuthenticationTokenError> {
-        let row: (String, DateTime<Utc>, DateTime<Utc>, i64, i64) =
-            sqlx::query_as::<_, (String, DateTime<Utc>, DateTime<Utc>, i64, i64)>(
-                "SELECT session_token, expires_at, created_at, user_id, id FROM users",
-            )
+        let row =
+            query!(
+                "SELECT session_token, expires_at, created_at, user_id, id FROM sessions WHERE session_token = $1",
+                refresh_toke.as_str())
             .fetch_one(&self.conn)
             .await
             .map_err(|err| AuthenticationTokenError::Unknown(Box::new(err)))?;
+        let created_at = DateTime::from_naive_utc_and_offset(row.created_at.unwrap(), Utc);
+        let expires_at = DateTime::from_naive_utc_and_offset(row.expires_at, Utc);
         let session = Session::new(
-            &SessionCreateRequest::new(
-                row.3.try_into().unwrap(),
-                Token::new(&row.0)
-                    .map_err(|err| AuthenticationTokenError::Unknown(Box::new(err)))?,
-                row.2,
-                row.1,
-            ),
-            row.4.try_into().unwrap(),
+            row.user_id.try_into().unwrap(),
+            Token::new(&row.session_token).unwrap(),
+            created_at,
+            expires_at,
+            row.id.try_into().unwrap(),
         );
 
         Ok(session)
     }
     async fn get_user_by_identifier(
         &self,
-        username: Option<&Username>,
-        email: Option<&EmailAddress>,
-        password: &Password,
-    ) -> Result<User, crate::domain::channels::models::user::AuthenticationTokenError> {
-        todo!()
+        login_request: &GetUserRequest
+    ) -> Result<User, GetUserError> {
+        query!(
+            "select username,email, password, first_name, last_name,id from users where (email = $1 or username = $2) and password = $3",
+            login_request.email().clone().unwrap_or(EmailAddress::new(&"").unwrap()).to_string(),
+            login_request.username().clone().unwrap_or(Username::new(&"").unwrap()).to_string(),
+            login_request.password().clone().to_string()
+        ).fetch_one(&self.conn).await.map_err(|_| {
+           GetUserError::NotFound 
+        }).and_then(|value|{
+            Ok(User::ne(
+                EmailAddress::new(&value.email.unwrap_or("".to_string())).unwrap(),
+                Password::new(&&value.password).unwrap(),
+                FirstName::new(&value.first_name).unwrap(),
+                LastName::new(value.last_name.as_deref()),
+                Username::new(&value.username).unwrap(),
+                value.id.try_into().unwrap()
+            ))
+        })
+        
     }
 }

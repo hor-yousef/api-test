@@ -37,18 +37,12 @@ pub struct PasswordError;
 pub struct PasswordHashingError;
 
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
-pub struct SessionToken(String);
-
-#[derive(Debug, Clone, Error)]
-#[error("Session Token cannot be empty")]
-pub struct SessionTokenError;
-
 pub struct Token(String);
 
 #[derive(Debug, Clone, Error)]
-#[error("Token cannot be empty")]
+#[error("Session Token cannot be empty")]
 pub struct TokenError;
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+
 pub struct User {
     id: u64,
     email: EmailAddress,
@@ -61,21 +55,21 @@ pub struct User {
 pub struct Session {
     id: u64,
     user_id: u64,
-    session_token: SessionToken,
+    session_token: Token,
     created_at: DateTime<Utc>,
     expires_at: DateTime<Utc>,
 }
 
 pub struct SessionCreateRequest {
     pub user_id: u64,
-    pub session_token: SessionToken,
+    pub session_token: Token,
     pub created_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
 }
 impl Session {
     pub fn new(
         user_id: u64,
-        session_token: SessionToken,
+        session_token: Token,
         created_at: DateTime<Utc>,
         expired_at: DateTime<Utc>,
         id: u64,
@@ -94,7 +88,7 @@ impl Session {
     pub fn user_id(&self) -> &u64 {
         &self.user_id
     }
-    pub fn session_token(&self) -> &SessionToken {
+    pub fn session_token(&self) -> &Token {
         &self.session_token
     }
     pub fn created_at(&self) -> &DateTime<Utc> {
@@ -113,6 +107,23 @@ impl User {
             first_name: user.first_name.clone(),
             last_name: user.last_name.clone(),
             username: user.username.clone(),
+        }
+    }
+    pub fn ne(
+        email: EmailAddress,
+        password: Password,
+        first_name: FirstName,
+        last_name: LastName,
+        username: Username,
+        id: u64,
+    ) -> User {
+        User {
+            id,
+            email: email.clone(),
+            password: password.clone(),
+            first_name: first_name.clone(),
+            last_name: last_name.clone(),
+            username: username.clone(),
         }
     }
     pub fn first_name(&self) -> &FirstName {
@@ -134,7 +145,7 @@ impl User {
         &self.username
     }
 }
-impl SessionToken {
+impl Token {
     pub fn as_token(&self) -> Token {
         Token(self.0.clone())
     }
@@ -147,8 +158,9 @@ pub struct UserCreateRequest {
     username: Username,
 }
 
-pub struct UserLoginRequest {
-    email: EmailAddress,
+pub struct GetUserRequest {
+    username: Option<Username>,
+    email: Option<EmailAddress>,
     password: Password,
 }
 
@@ -237,6 +249,24 @@ impl UserCreateRequest {
     }
 }
 
+impl GetUserRequest {
+    pub fn email(&self) -> &Option<EmailAddress> {
+        &self.email
+    }
+    pub fn username(&self) -> &Option<Username> {
+        &self.username
+    }
+    pub fn password(&self) -> &Password {
+        &self.password
+    }
+    pub fn set_hashing_password(&self, hash_password: Password) -> Self {
+        Self {
+            username: self.username.clone(),
+            email: self.email.clone(),
+            password: hash_password,
+        }
+    }
+}
 impl EmailAddress {
     pub fn new(raw: &str) -> Result<Self, EmailAddressError> {
         let trimmed = raw.trim();
@@ -331,7 +361,7 @@ impl std::fmt::Display for Username {
     }
 }
 
-impl std::fmt::Display for SessionToken {
+impl std::fmt::Display for Token {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.0)
     }
@@ -349,13 +379,14 @@ pub enum CreateUserError {
 }
 
 #[derive(Debug, Error)]
-pub enum LoginUserError {
-    #[error("email or password is not correct")]
-    EmailOrPasswordNotValid,
+pub enum GetUserError {
+    #[error("email or password invalid")]
+    NotFound,
 
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }
+
 #[derive(Debug, Error)]
 pub enum AuthenticationTokenError {
     #[error(transparent)]
@@ -369,7 +400,7 @@ pub enum CreateUserSessionError {
 }
 
 #[derive(Debug, Error)]
-pub enum GetUserError {
+pub enum GetUsersError {
     #[error("not allowed to access this resource")]
     NotAllowed,
 

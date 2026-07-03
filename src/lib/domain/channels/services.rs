@@ -1,7 +1,7 @@
 use crate::domain::channels::{
     models::user::{
-        CreateUserError, GetUserError, LoginUserError, User, UserCreateRequest, UserLoginRequest,
-        ViewUserDate,
+        CreateUserError, CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError,
+        Session, SessionCreateRequest, User, UserCreateRequest, ViewUserDate,
     },
     ports::{AuthenticationToken, UserMetrics, UserPasswordHasher, UserRepository, UserService},
 };
@@ -58,11 +58,35 @@ where
         }
         result
     }
-    async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUserError> {
+    async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUsersError> {
         let users = self.repo.get_all_user().await?;
         Ok(users)
     }
-    async fn login(&self, req: &UserLoginRequest) -> Result<User, LoginUserError> {
-        todo!()
+    async fn create_session(
+        &self,
+        session: &SessionCreateRequest,
+    ) -> Result<Session, CreateUserSessionError> {
+        // attempt to create session, propagate as login error on failure
+        self.repo.create_session(session).await
+    }
+    async fn get_user(&self, req: &GetUserRequest) -> Result<User, GetUserError> {
+        let pass_result = self.hasher.hash(req.password()).await;
+        if let Err(err) = pass_result {
+            self.metrics.recorded_user_creation_failure().await;
+            return Err(GetUserError::Unknown(Box::new(err)));
+        }
+        let hashed: super::models::user::Password = pass_result.unwrap();
+        let n_request = req.set_hashing_password(hashed);
+        let user = self.repo.get_user_by_identifier(&n_request).await?;
+
+        // convert id to string slice for token generation and propagate errors
+        let id_str = user.id().to_string();
+        let _access_token = self
+            .auth_token
+            .generate_access_token(&id_str)
+            .await
+            .map_err(|err| GetUserError::Unknown(Box::new(err)))?;
+
+        Ok(user)
     }
 }
