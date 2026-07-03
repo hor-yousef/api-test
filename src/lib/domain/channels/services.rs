@@ -67,7 +67,12 @@ where
         session: &SessionCreateRequest,
     ) -> Result<Session, CreateUserSessionError> {
         // attempt to create session, propagate as login error on failure
-        self.repo.create_session(session).await
+        let refresh_token = self
+            .auth_token
+            .generate_refresh_token()
+            .await
+            .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
+        self.repo.create_session(session, &refresh_token).await
     }
     async fn get_user(&self, req: &GetUserRequest) -> Result<User, GetUserError> {
         let pass_result = self.hasher.hash(req.password()).await;

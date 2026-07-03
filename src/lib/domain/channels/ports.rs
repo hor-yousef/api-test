@@ -1,7 +1,7 @@
 use crate::domain::channels::models::user::{
-    AuthenticationTokenError, CreateUserError, CreateUserSessionError, GetUsersError,
-    GetUserError, Password, PasswordHashingError, Session, SessionCreateRequest, Token, User,
-    UserCreateRequest, GetUserRequest, ViewUserDate,
+    AuthenticationTokenError, CreateUserError, CreateUserSessionError, GetUserError,
+    GetUserRequest, GetUsersError, Password, PasswordHashingError, Session, SessionCreateRequest,
+    Token, User, UserCreateRequest, ViewUserDate,
 };
 
 pub trait UserPasswordHasher: Clone + Send + Sync + 'static {
@@ -21,7 +21,8 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         req: &UserCreateRequest,
     ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
-    fn get_all_user(&self) -> impl Future<Output = Result<Vec<ViewUserDate>, GetUsersError>> + Send;
+    fn get_all_user(&self)
+    -> impl Future<Output = Result<Vec<ViewUserDate>, GetUsersError>> + Send;
     fn get_user(
         &self,
         req: &GetUserRequest,
@@ -39,10 +40,12 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         encrypted_password: Password,
     ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
 
-    fn get_all_user(&self) -> impl Future<Output = Result<Vec<ViewUserDate>, GetUsersError>> + Send;
+    fn get_all_user(&self)
+    -> impl Future<Output = Result<Vec<ViewUserDate>, GetUsersError>> + Send;
     fn create_session(
         &self,
         user_session: &SessionCreateRequest,
+        refresh_token: &Token,
     ) -> impl Future<Output = Result<Session, CreateUserSessionError>> + Send;
     fn get_session(
         &self,

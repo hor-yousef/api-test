@@ -156,6 +156,7 @@ impl UserRepository for PostgreSQL {
     async fn create_session(
         &self,
         user_session: &SessionCreateRequest,
+        refresh_toke: &Token
     ) -> Result<Session, CreateUserSessionError> {
         let mut tx = self
             .conn
@@ -167,7 +168,7 @@ impl UserRepository for PostgreSQL {
             .save_session(
                 &mut tx,
                 user_session.user_id.clone(),
-                user_session.session_token.as_token(),
+                refresh_toke.clone(),
                 user_session.created_at.clone(),
                 user_session.expires_at.clone(),
             )
