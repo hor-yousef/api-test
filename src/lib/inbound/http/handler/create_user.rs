@@ -1,13 +1,15 @@
-use axum::{Error, Json, extract::State, http::StatusCode, response::IntoResponse};
+use axum::{Error, Form, Json, extract::State, http::StatusCode, response::IntoResponse};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::{
     domain::channels::{
         models::user::{
-            CreateUserError, EmailAddress, EmailAddressError, FirstName, FirstNameError,
-            GetUsersError, LastName, Password, PasswordError, PasswordHashingError, User,
-            UserCreateRequest, Username, UsernameError, ViewUserDate,
+            CreateUserError, CreateUserSessionError, EmailAddress, EmailAddressError, FirstName,
+            FirstNameError, GetUserError, GetUserRequest, GetUsersError, LastName, Password,
+            PasswordError, PasswordHashingError, Session, SessionCreateRequest, Token, TokenError,
+            User, UserCreateRequest, Username, UsernameError, ViewUserDate,
         },
         ports::UserService,
     },
@@ -70,6 +72,36 @@ pub struct UserResponseData {
     email: String,
 }
 
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct SessionResponseData {
+    id: u64,
+    user_id: u64,
+    session_token: String,
+    created_at: String,
+    expires_at: String,
+}
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct LoginUserRequest {
+    username: Option<String>,
+    email: Option<String>,
+    password: String,
+}
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct LoginUserResponseData {
+    user_info: UserResponseData,
+    session: SessionResponseData,
+}
+impl From<&Session> for SessionResponseData {
+    fn from(val: &Session) -> Self {
+        Self {
+            created_at: val.created_at().to_rfc2822(),
+            expires_at: val.expires_at().to_rfc2822(),
+            id: *val.id(),
+            session_token: val.session_token().to_string(),
+            user_id: *val.user_id(),
+        }
+    }
+}
 impl From<&User> for CreateUserResponseData {
     fn from(value: &User) -> Self {
         Self {
@@ -106,6 +138,16 @@ enum ParseCreateUserRequestError {
     PasswordHashingError(#[from] PasswordHashingError),
     #[error(transparent)]
     UsernameError(#[from] UsernameError),
+}
+
+#[derive(Debug, Clone, Error)]
+enum ParseLoginUserRequestError {
+    #[error(transparent)]
+    EmailAddress(#[from] EmailAddressError),
+    #[error(transparent)]
+    UsernameError(#[from] UsernameError),
+    #[error(transparent)]
+    PasswordError(#[from] PasswordError),
 }
 impl From<Error> for ApiError {
     fn from(e: Error) -> Self {
@@ -162,6 +204,28 @@ impl From<ParseCreateUserRequestError> for ApiError {
         }
     }
 }
+impl From<GetUserError> for ApiError {
+    fn from(value: GetUserError) -> Self {
+        let msg = match &value {
+            GetUserError::NotFound => "User not found".to_string(),
+            GetUserError::Unknown(v) => v.to_string(),
+        };
+        match value {
+            _ => Self::UnprocessableEntity(msg),
+        }
+    }
+}
+impl From<CreateUserSessionError> for ApiError {
+    fn from(value: CreateUserSessionError) -> Self {
+        let msg = match &value {
+            CreateUserSessionError::NotFound => "User not found".to_string(),
+            CreateUserSessionError::Unknown(v) => v.to_string(),
+        };
+        match value {
+            _ => Self::UnprocessableEntity(msg),
+        }
+    }
+}
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> axum::response::Response {
@@ -203,6 +267,25 @@ impl CreateUserRequestBody {
         ))
     }
 }
+impl LoginUserRequest {
+    /// Converts the HTTP request body into a domain request.
+    fn try_into_domain(&self) -> Result<GetUserRequest, ParseLoginUserRequestError> {
+        let email: Option<EmailAddress> = self
+            .email
+            .as_ref()
+            .map(|email| EmailAddress::new(email))
+            .transpose()?;
+
+        let username = self
+            .username
+            .as_ref()
+            .map(|username| Username::new(username))
+            .transpose()?;
+
+        let password = Password::new(&self.password)?;
+        Ok(GetUserRequest::new(email, username, password))
+    }
+}
 
 /// Create a new [User].
 ///
@@ -224,6 +307,42 @@ pub async fn create_user<UB: UserService>(
             // let data = CreateUserRequestBody
             ApiSuccess::new(StatusCode::CREATED, user.into())
         })
+}
+
+/// Login [User] and Create new [Session].
+///
+/// # Responses
+///
+/// - 400 Ok: the [User] was successfully Login.
+/// - 422 Unprocessable entity: An [User] with the same name already exists.
+/// - 422 Unprocessable entity: An [User] with the same name already exists.
+pub async fn login_user<UB: UserService>(
+    State(_state): State<AppState<UB>>,
+    Json(body): Json<LoginUserRequest>,
+) -> Result<ApiSuccess<LoginUserResponseData>, ApiError> {
+    let _domain_req = body.try_into_domain()?;
+    let user = _state
+        .user_service
+        .get_user(&_domain_req)
+        .await
+        .map_err(ApiError::from)?;
+    let session = _state
+        .user_service
+        .create_session(&SessionCreateRequest::new(
+            user.id(),
+            Token::new("session_token").unwrap(),
+            DateTime::from(Utc::now()),
+            DateTime::from(Utc::now()),
+        ))
+        .await
+        .map_err(ApiError::from)?;
+    Ok(ApiSuccess::new(
+        StatusCode::CREATED,
+        LoginUserResponseData {
+            user_info: user.into(),
+            session: SessionResponseData::from(user.session()),
+        },
+    ))
 }
 
 /// Gel All [User]s.

@@ -250,6 +250,17 @@ impl UserCreateRequest {
 }
 
 impl GetUserRequest {
+    pub fn new(
+        email: Option<EmailAddress>,
+        username: Option<Username>,
+        password: Password,
+    ) -> Self {
+        GetUserRequest {
+            email,
+            username,
+            password,
+        }
+    }
     pub fn email(&self) -> &Option<EmailAddress> {
         &self.email
     }
