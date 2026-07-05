@@ -26,7 +26,7 @@ pub trait UserService: Clone + Send + Sync + 'static {
     fn get_user(
         &self,
         req: &GetUserRequest,
-    ) -> impl Future<Output = Result<User, GetUserError>> + Send;
+    ) -> impl Future<Output = Result<ViewUserDate, GetUserError>> + Send;
     fn create_session(
         &self,
         session: &SessionCreateRequest,
@@ -54,7 +54,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     fn get_user_by_identifier(
         &self,
         login_request: &GetUserRequest,
-    ) -> impl Future<Output = Result<User, GetUserError>> + Send;
+    ) -> impl Future<Output = Result<ViewUserDate, GetUserError>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {

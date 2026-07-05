@@ -66,6 +66,21 @@ pub struct SessionCreateRequest {
     pub created_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
 }
+impl SessionCreateRequest {
+    pub fn new(
+        user_id: u64,
+        session_token: Token,
+        created_at: DateTime<Utc>,
+        expires_at: DateTime<Utc>,
+    ) -> Self {
+        SessionCreateRequest {
+            user_id,
+            session_token,
+            created_at,
+            expires_at,
+        }
+    }
+}
 impl Session {
     pub fn new(
         user_id: u64,

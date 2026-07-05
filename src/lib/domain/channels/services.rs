@@ -74,7 +74,7 @@ where
             .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
         self.repo.create_session(session, &refresh_token).await
     }
-    async fn get_user(&self, req: &GetUserRequest) -> Result<User, GetUserError> {
+    async fn get_user(&self, req: &GetUserRequest) -> Result<ViewUserDate, GetUserError> {
         let pass_result = self.hasher.hash(req.password()).await;
         if let Err(err) = pass_result {
             self.metrics.recorded_user_creation_failure().await;

@@ -8,7 +8,7 @@ use tokio::net::TcpListener;
 
 use crate::{
     domain::channels::ports::UserService,
-    inbound::http::handler::create_user::{create_user, get_users},
+    inbound::http::handler::create_user::{create_user, get_users, login_user},
 };
 
 mod handler;
@@ -58,5 +58,6 @@ impl HttpServer {
 fn api_routes<UB: UserService>() -> Router<AppState<UB>> {
     Router::new()
         .route("/register", post(create_user::<UB>))
+        .route("/login", post(login_user::<UB>))
         .route("/users", get(get_users::<UB>))
 }

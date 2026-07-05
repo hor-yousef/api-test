@@ -212,7 +212,7 @@ impl UserRepository for PostgreSQL {
     async fn get_user_by_identifier(
         &self,
         login_request: &GetUserRequest
-    ) -> Result<User, GetUserError> {
+    ) -> Result<ViewUserDate, GetUserError> {
         query!(
             "select username,email, password, first_name, last_name,id from users where (email = $1 or username = $2) and password = $3",
             login_request.email().clone().unwrap_or(EmailAddress::new(&"").unwrap()).to_string(),
@@ -221,13 +221,20 @@ impl UserRepository for PostgreSQL {
         ).fetch_one(&self.conn).await.map_err(|_| {
            GetUserError::NotFound 
         }).and_then(|value|{
-            Ok(User::ne(
-                EmailAddress::new(&value.email.unwrap_or("".to_string())).unwrap(),
-                Password::new(&&value.password).unwrap(),
-                FirstName::new(&value.first_name).unwrap(),
-                LastName::new(value.last_name.as_deref()),
-                Username::new(&value.username).unwrap(),
-                value.id.try_into().unwrap()
+            // Ok(User::ne(
+            //     EmailAddress::new(&value.email.unwrap_or("".to_string())).unwrap(),
+            //     Password::new(&&value.password).unwrap(),
+            //     FirstName::new(&value.first_name).unwrap(),
+            //     LastName::new(value.last_name.as_deref()),
+            //     Username::new(&value.username).unwrap(),
+            //     value.id.try_into().unwrap()
+            // ))
+            Ok(ViewUserDate::new(
+                value.email.unwrap_or("".to_string()).to_string(),
+                value.first_name,
+                value.last_name.unwrap_or("".to_string()).to_string(),
+                value.username,
+                 value.id.try_into().unwrap()
             ))
         })
         

@@ -1,4 +1,4 @@
-use axum::{Error, Form, Json, extract::State, http::StatusCode, response::IntoResponse};
+use axum::{Error, Json, extract::State, http::StatusCode, response::IntoResponse};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -8,8 +8,8 @@ use crate::{
         models::user::{
             CreateUserError, CreateUserSessionError, EmailAddress, EmailAddressError, FirstName,
             FirstNameError, GetUserError, GetUserRequest, GetUsersError, LastName, Password,
-            PasswordError, PasswordHashingError, Session, SessionCreateRequest, Token, TokenError,
-            User, UserCreateRequest, Username, UsernameError, ViewUserDate,
+            PasswordError, PasswordHashingError, Session, SessionCreateRequest, Token, User,
+            UserCreateRequest, Username, UsernameError, ViewUserDate,
         },
         ports::UserService,
     },
@@ -80,7 +80,7 @@ pub struct SessionResponseData {
     created_at: String,
     expires_at: String,
 }
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct LoginUserRequest {
     username: Option<String>,
     email: Option<String>,
@@ -204,6 +204,18 @@ impl From<ParseCreateUserRequestError> for ApiError {
         }
     }
 }
+impl From<ParseLoginUserRequestError> for ApiError {
+    fn from(value: ParseLoginUserRequestError) -> Self {
+        let msg = match &value {
+            ParseLoginUserRequestError::EmailAddress(email) => {
+                format!("email address {} is invalid", email)
+            }
+            ParseLoginUserRequestError::UsernameError(_) => "Username can't be empty".to_string(),
+            ParseLoginUserRequestError::PasswordError(_) => "Password is invalid".to_string(),
+        };
+        Self::UnprocessableEntity(msg)
+    }
+}
 impl From<GetUserError> for ApiError {
     fn from(value: GetUserError) -> Self {
         let msg = match &value {
@@ -218,7 +230,6 @@ impl From<GetUserError> for ApiError {
 impl From<CreateUserSessionError> for ApiError {
     fn from(value: CreateUserSessionError) -> Self {
         let msg = match &value {
-            CreateUserSessionError::NotFound => "User not found".to_string(),
             CreateUserSessionError::Unknown(v) => v.to_string(),
         };
         match value {
@@ -317,19 +328,19 @@ pub async fn create_user<UB: UserService>(
 /// - 422 Unprocessable entity: An [User] with the same name already exists.
 /// - 422 Unprocessable entity: An [User] with the same name already exists.
 pub async fn login_user<UB: UserService>(
-    State(_state): State<AppState<UB>>,
+    State(state): State<AppState<UB>>,
     Json(body): Json<LoginUserRequest>,
 ) -> Result<ApiSuccess<LoginUserResponseData>, ApiError> {
-    let _domain_req = body.try_into_domain()?;
-    let user = _state
+    let domain_req = body.try_into_domain()?;
+    let user = state
         .user_service
-        .get_user(&_domain_req)
+        .get_user(&domain_req)
         .await
         .map_err(ApiError::from)?;
-    let session = _state
+    let session = state
         .user_service
         .create_session(&SessionCreateRequest::new(
-            user.id(),
+            *user.id(),
             Token::new("session_token").unwrap(),
             DateTime::from(Utc::now()),
             DateTime::from(Utc::now()),
@@ -339,8 +350,8 @@ pub async fn login_user<UB: UserService>(
     Ok(ApiSuccess::new(
         StatusCode::CREATED,
         LoginUserResponseData {
-            user_info: user.into(),
-            session: SessionResponseData::from(user.session()),
+            user_info: UserResponseData::from(&user),
+            session: SessionResponseData::from(&session),
         },
     ))
 }
@@ -379,8 +390,9 @@ mod tests {
     use crate::{
         domain::channels::{
             models::user::{
-                CreateUserError, EmailAddress, FirstName, GetUserError, GetUserRequest,
-                GetUsersError, LastName, Password, User, UserCreateRequest, Username, ViewUserDate,
+                CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUserError,
+                GetUserRequest, GetUsersError, LastName, Password, Session, SessionCreateRequest,
+                User, UserCreateRequest, Username, ViewUserDate,
             },
             ports::UserService,
         },
@@ -407,16 +419,13 @@ mod tests {
         async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUsersError> {
             Ok(vec![])
         }
-        async fn get_user(&self, req: &GetUserRequest) -> Result<User, GetUserError> {
+        async fn get_user(&self, _: &GetUserRequest) -> Result<ViewUserDate, GetUserError> {
             todo!()
         }
         async fn create_session(
             &self,
-            session: &crate::domain::channels::models::user::SessionCreateRequest,
-        ) -> Result<
-            crate::domain::channels::models::user::Session,
-            crate::domain::channels::models::user::CreateUserSessionError,
-        > {
+            _: &SessionCreateRequest,
+        ) -> Result<Session, CreateUserSessionError> {
             todo!()
         }
     }
