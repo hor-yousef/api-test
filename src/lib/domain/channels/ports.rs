@@ -30,7 +30,7 @@ pub trait UserService: Clone + Send + Sync + 'static {
     fn create_session(
         &self,
         session: &SessionCreateRequest,
-    ) -> impl Future<Output = Result<Session, CreateUserSessionError>>;
+    ) -> impl Future<Output = Result<Session, CreateUserSessionError>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {

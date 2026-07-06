@@ -81,7 +81,7 @@ pub struct SessionResponseData {
     expires_at: String,
 }
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
-pub struct LoginUserRequest {
+pub struct LoginUserRequestBody {
     username: Option<String>,
     email: Option<String>,
     password: String,
@@ -278,7 +278,7 @@ impl CreateUserRequestBody {
         ))
     }
 }
-impl LoginUserRequest {
+impl LoginUserRequestBody {
     /// Converts the HTTP request body into a domain request.
     fn try_into_domain(&self) -> Result<GetUserRequest, ParseLoginUserRequestError> {
         let email: Option<EmailAddress> = self
@@ -329,7 +329,7 @@ pub async fn create_user<UB: UserService>(
 /// - 422 Unprocessable entity: An [User] with the same name already exists.
 pub async fn login_user<UB: UserService>(
     State(state): State<AppState<UB>>,
-    Json(body): Json<LoginUserRequest>,
+    Json(body): Json<LoginUserRequestBody>,
 ) -> Result<ApiSuccess<LoginUserResponseData>, ApiError> {
     let domain_req = body.try_into_domain()?;
     let user = state
@@ -348,7 +348,7 @@ pub async fn login_user<UB: UserService>(
         .await
         .map_err(ApiError::from)?;
     Ok(ApiSuccess::new(
-        StatusCode::CREATED,
+        StatusCode::OK,
         LoginUserResponseData {
             user_info: UserResponseData::from(&user),
             session: SessionResponseData::from(&session),
