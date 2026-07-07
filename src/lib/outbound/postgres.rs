@@ -183,7 +183,7 @@ impl UserRepository for PostgreSQL {
             .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
         Ok(Session::new(
             user_session.user_id,
-            user_session.session_token.clone(),
+            refresh_toke.clone(),
             user_session.created_at,
             user_session.expires_at,
             session_id,
@@ -213,10 +213,10 @@ impl UserRepository for PostgreSQL {
         &self,
         login_request: &GetUserRequest
     ) -> Result<ViewUserDate, GetUserError> {
+        tracing::debug!("database para request is {:?}", login_request);
         query!(
-            "select username,email, password, first_name, last_name,id from users where (email = $1 or username = $2) and password = $3",
-            login_request.email().clone().unwrap_or(EmailAddress::new(&"").unwrap()).to_string(),
-            login_request.username().clone().unwrap_or(Username::new(&"").unwrap()).to_string(),
+            "select username,email, password, first_name, last_name,id from users where (email = $1 or username = $1) and password = $2",
+            login_request.email_or_username().clone(),
             login_request.password().clone().to_string()
         ).fetch_one(&self.conn).await.map_err(|_| {
            GetUserError::NotFound 

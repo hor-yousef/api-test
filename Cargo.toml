@@ -17,7 +17,7 @@ axum = { "version" = "0.8.9", features = ["macros"] }
 base64 = "0.22.1"
 chrono = "0.4.45"
 dotenvy = "0.15.7"
-jsonwebtoken = "10.4.0"
+jsonwebtoken = { version = "10.4.0", features = ["rust_crypto"]}
 password-hash = "0.6.1"
 rand = "0.10.1"
 serde = "1.0.228"

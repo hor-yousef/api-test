@@ -172,10 +172,9 @@ pub struct UserCreateRequest {
     last_name: LastName,
     username: Username,
 }
-
+#[derive(Debug)]
 pub struct GetUserRequest {
-    username: Option<Username>,
-    email: Option<EmailAddress>,
+    email_or_username: String,
     password: Password,
 }
 
@@ -265,30 +264,22 @@ impl UserCreateRequest {
 }
 
 impl GetUserRequest {
-    pub fn new(
-        email: Option<EmailAddress>,
-        username: Option<Username>,
-        password: Password,
-    ) -> Self {
+    pub fn new(email_or_username: String, password: Password) -> Self {
         GetUserRequest {
-            email,
-            username,
+            email_or_username,
             password,
         }
     }
-    pub fn email(&self) -> &Option<EmailAddress> {
-        &self.email
+    pub fn email_or_username(&self) -> &String {
+        &self.email_or_username
     }
-    pub fn username(&self) -> &Option<Username> {
-        &self.username
-    }
+
     pub fn password(&self) -> &Password {
         &self.password
     }
     pub fn set_hashing_password(&self, hash_password: Password) -> Self {
         Self {
-            username: self.username.clone(),
-            email: self.email.clone(),
+            email_or_username: self.email_or_username.clone(),
             password: hash_password,
         }
     }

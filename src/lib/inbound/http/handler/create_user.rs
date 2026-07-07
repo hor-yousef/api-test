@@ -82,8 +82,7 @@ pub struct SessionResponseData {
 }
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct LoginUserRequestBody {
-    username: Option<String>,
-    email: Option<String>,
+    email: String,
     password: String,
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
@@ -281,20 +280,8 @@ impl CreateUserRequestBody {
 impl LoginUserRequestBody {
     /// Converts the HTTP request body into a domain request.
     fn try_into_domain(&self) -> Result<GetUserRequest, ParseLoginUserRequestError> {
-        let email: Option<EmailAddress> = self
-            .email
-            .as_ref()
-            .map(|email| EmailAddress::new(email))
-            .transpose()?;
-
-        let username = self
-            .username
-            .as_ref()
-            .map(|username| Username::new(username))
-            .transpose()?;
-
         let password = Password::new(&self.password)?;
-        Ok(GetUserRequest::new(email, username, password))
+        Ok(GetUserRequest::new(self.email.clone(), password))
     }
 }
 
