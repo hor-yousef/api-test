@@ -1,7 +1,19 @@
 use crate::domain::channels::models::user::{
-    AuthenticationTokenError, CreateUserError, CreateUserSessionError, GetUserError,
-    GetUserRequest, GetUsersError, Password, PasswordHashingError, Session, SessionCreateRequest,
-    Token, User, UserCreateRequest, ViewUserDate,
+    AuthenticationTokenError,
+    // Channel, ChannelErrorRequest, CreateChannelRequest,
+    CreateUserError,
+    CreateUserSessionError,
+    GetUserError,
+    GetUserRequest,
+    GetUsersError,
+    Password,
+    PasswordHashingError,
+    Session,
+    SessionCreateRequest,
+    Token,
+    User,
+    UserCreateRequest,
+    ViewUserDate,
 };
 
 pub trait UserPasswordHasher: Clone + Send + Sync + 'static {
@@ -55,6 +67,10 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         login_request: &GetUserRequest,
     ) -> impl Future<Output = Result<ViewUserDate, GetUserError>> + Send;
+    // fn create_channel(
+    //     &self,
+    //     channel_request: &CreateChannelRequest,
+    // ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {

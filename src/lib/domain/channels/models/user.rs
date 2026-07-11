@@ -1,23 +1,25 @@
+use std::fmt::Display;
+
 use chrono::{DateTime, Utc};
 use thiserror::Error;
 
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
 pub struct EmailAddress(String);
 
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
 pub struct Password(String);
 
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
 pub struct FirstName(String);
 
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
 pub struct LastName(String);
 
 #[derive(Debug, Clone, Error)]
 #[error("First name cannot be empty")]
 pub struct FirstNameError;
 
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
 pub struct Username(String);
 
 #[derive(Debug, Clone, Error)]
@@ -423,4 +425,59 @@ pub enum GetUsersError {
 
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
+}
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
+pub struct ChannelTitle(String);
+
+impl Display for ChannelTitle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+pub struct Channel {
+    id: u64,
+    title: ChannelTitle,
+    disabled: bool,
+    user_id: u64,
+}
+
+pub struct CreateChannelRequest {
+    pub title: ChannelTitle,
+    pub disabled: bool,
+    pub user_id: u64,
+}
+#[derive(Debug, Error)]
+pub enum ChannelErrorRequest {
+    #[error("not allowed to access this resource")]
+    NotAllowed,
+
+    #[error(transparent)]
+    Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
+}
+impl CreateChannelRequest {
+    pub fn new(title: ChannelTitle, disabled: bool, user_id: u64) -> Self {
+        Self {
+            title,
+            disabled,
+            user_id,
+        }
+    }
+}
+impl Channel {
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    pub fn title(&self) -> &ChannelTitle {
+        &self.title
+    }
+
+    pub fn disabled(&self) -> bool {
+        self.disabled
+    }
+
+    pub fn user_id(&self) -> u64 {
+        self.user_id
+    }
 }

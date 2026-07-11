@@ -9,8 +9,11 @@ use sqlx::{
 
 use crate::domain::channels::{
     models::user::{
-        AuthenticationTokenError, CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUsersError, LastName, GetUserError, Password, Session, SessionCreateRequest, Token, User, UserCreateRequest, GetUserRequest, Username, ViewUserDate,
-    }, ports::UserRepository,
+        AuthenticationTokenError, CreateUserError, CreateUserSessionError, EmailAddress, FirstName,
+        GetUserError, GetUserRequest, GetUsersError, LastName, Password, Session,
+        SessionCreateRequest, Token, User, UserCreateRequest, Username, ViewUserDate,
+    },
+    ports::UserRepository,
 };
 
 #[derive(Clone)]
@@ -64,7 +67,7 @@ impl PostgreSQL {
         let expired_at = expires_at.naive_utc();
 
         let q = query!(
-            "INSERT INTO SESSIONS(user_id, session_token, created_at, expires_at) VALUES ($1, $2, $3, $4)",
+            "INSERT INTO SESSION(user_id, session_token, created_at, expires_at) VALUES ($1, $2, $3, $4)",
             user_id,
             session_token,
             created_at,
@@ -156,7 +159,7 @@ impl UserRepository for PostgreSQL {
     async fn create_session(
         &self,
         user_session: &SessionCreateRequest,
-        refresh_toke: &Token
+        refresh_toke: &Token,
     ) -> Result<Session, CreateUserSessionError> {
         let mut tx = self
             .conn
@@ -192,7 +195,7 @@ impl UserRepository for PostgreSQL {
     async fn get_session(&self, refresh_toke: &Token) -> Result<Session, AuthenticationTokenError> {
         let row =
             query!(
-                "SELECT session_token, expires_at, created_at, user_id, id FROM sessions WHERE session_token = $1",
+                "SELECT session_token, expires_at, created_at, user_id, id FROM session WHERE session_token = $1",
                 refresh_toke.as_str())
             .fetch_one(&self.conn)
             .await
@@ -211,7 +214,7 @@ impl UserRepository for PostgreSQL {
     }
     async fn get_user_by_identifier(
         &self,
-        login_request: &GetUserRequest
+        login_request: &GetUserRequest,
     ) -> Result<ViewUserDate, GetUserError> {
         tracing::debug!("database para request is {:?}", login_request);
         query!(
@@ -219,7 +222,7 @@ impl UserRepository for PostgreSQL {
             login_request.email_or_username().clone(),
             login_request.password().clone().to_string()
         ).fetch_one(&self.conn).await.map_err(|_| {
-           GetUserError::NotFound 
+           GetUserError::NotFound
         }).and_then(|value|{
             // Ok(User::ne(
             //     EmailAddress::new(&value.email.unwrap_or("".to_string())).unwrap(),
@@ -237,6 +240,5 @@ impl UserRepository for PostgreSQL {
                  value.id.try_into().unwrap()
             ))
         })
-        
     }
 }
