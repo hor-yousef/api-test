@@ -377,9 +377,10 @@ mod tests {
     use crate::{
         domain::channels::{
             models::user::{
-                CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUserError,
-                GetUserRequest, GetUsersError, LastName, Password, Session, SessionCreateRequest,
-                User, UserCreateRequest, Username, ViewUserDate,
+                Channel, ChannelErrorRequest, CreateChannelRequest, CreateUserError,
+                CreateUserSessionError, EmailAddress, FirstName, GetUserError, GetUserRequest,
+                GetUsersError, LastName, Password, Session, SessionCreateRequest, User,
+                UserCreateRequest, Username, ViewUserDate,
             },
             ports::UserService,
         },
@@ -413,6 +414,12 @@ mod tests {
             &self,
             _: &SessionCreateRequest,
         ) -> Result<Session, CreateUserSessionError> {
+            todo!()
+        }
+        async fn create_channel(
+            &self,
+            _: &CreateChannelRequest,
+        ) -> Result<Channel, ChannelErrorRequest> {
             todo!()
         }
     }

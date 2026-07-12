@@ -480,4 +480,12 @@ impl Channel {
     pub fn user_id(&self) -> u64 {
         self.user_id
     }
+    pub fn new_from_request(request: &CreateChannelRequest, id: u64) -> Self {
+        Self {
+            disabled: request.disabled,
+            title: request.title.clone(),
+            user_id: request.user_id,
+            id,
+        }
+    }
 }

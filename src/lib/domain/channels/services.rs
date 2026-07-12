@@ -1,7 +1,8 @@
 use crate::domain::channels::{
     models::user::{
-        CreateUserError, CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError,
-        Session, SessionCreateRequest, User, UserCreateRequest, ViewUserDate,
+        Channel, ChannelErrorRequest, CreateChannelRequest, CreateUserError,
+        CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError, Session,
+        SessionCreateRequest, User, UserCreateRequest, ViewUserDate,
     },
     ports::{AuthenticationToken, UserMetrics, UserPasswordHasher, UserRepository, UserService},
 };
@@ -93,5 +94,11 @@ where
             .map_err(|err| GetUserError::Unknown(Box::new(err)))?;
 
         Ok(user)
+    }
+    async fn create_channel(
+        &self,
+        channel_request: &CreateChannelRequest,
+    ) -> Result<Channel, ChannelErrorRequest> {
+        self.repo.create_channel(&channel_request).await
     }
 }

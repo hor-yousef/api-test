@@ -1,18 +1,7 @@
 use crate::domain::channels::models::user::{
-    AuthenticationTokenError,
-    // Channel, ChannelErrorRequest, CreateChannelRequest,
-    CreateUserError,
-    CreateUserSessionError,
-    GetUserError,
-    GetUserRequest,
-    GetUsersError,
-    Password,
-    PasswordHashingError,
-    Session,
-    SessionCreateRequest,
-    Token,
-    User,
-    UserCreateRequest,
+    AuthenticationTokenError, Channel, ChannelErrorRequest, CreateChannelRequest, CreateUserError,
+    CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError, Password,
+    PasswordHashingError, Session, SessionCreateRequest, Token, User, UserCreateRequest,
     ViewUserDate,
 };
 
@@ -43,6 +32,10 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         session: &SessionCreateRequest,
     ) -> impl Future<Output = Result<Session, CreateUserSessionError>> + Send;
+    fn create_channel(
+        &self,
+        channel_request: &CreateChannelRequest,
+    ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -67,10 +60,10 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         login_request: &GetUserRequest,
     ) -> impl Future<Output = Result<ViewUserDate, GetUserError>> + Send;
-    // fn create_channel(
-    //     &self,
-    //     channel_request: &CreateChannelRequest,
-    // ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
+    fn create_channel(
+        &self,
+        channel_request: &CreateChannelRequest,
+    ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {

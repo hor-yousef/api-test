@@ -9,9 +9,10 @@ use sqlx::{
 
 use crate::domain::channels::{
     models::user::{
-        AuthenticationTokenError, CreateUserError, CreateUserSessionError, EmailAddress, FirstName,
-        GetUserError, GetUserRequest, GetUsersError, LastName, Password, Session,
-        SessionCreateRequest, Token, User, UserCreateRequest, Username, ViewUserDate,
+        AuthenticationTokenError, Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest,
+        CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUserError,
+        GetUserRequest, GetUsersError, LastName, Password, Session, SessionCreateRequest, Token,
+        User, UserCreateRequest, Username, ViewUserDate,
     },
     ports::UserRepository,
 };
@@ -49,6 +50,23 @@ impl PostgreSQL {
             email,
             password,
             username
+        );
+        let result = tx.execute(q).await?;
+        Ok(result.rows_affected())
+    }
+    pub async fn save_channel(
+        &self,
+        tx: &mut Transaction<'_, postgres::Postgres>,
+        title: &ChannelTitle,
+        disabled: bool,
+        user_id: u64,
+    ) -> Result<u64, Error> {
+        let title = title.to_string();
+        let q = query!(
+            "INSERT INTO CHANNEL(user_id, title, disabled)VALUES($1, $2, $3)",
+            user_id as i32,
+            title,
+            disabled,
         );
         let result = tx.execute(q).await?;
         Ok(result.rows_affected())
@@ -211,6 +229,27 @@ impl UserRepository for PostgreSQL {
         );
 
         Ok(session)
+    }
+    async fn create_channel(
+        &self,
+        channel_request: &CreateChannelRequest,
+    ) -> Result<Channel, ChannelErrorRequest> {
+        let mut tx = self
+            .conn
+            .begin()
+            .await
+            .map_err(|err| ChannelErrorRequest::Unknown(Box::new(err)))?;
+
+        let id = self
+            .save_channel(
+                &mut tx,
+                &channel_request.title,
+                channel_request.disabled,
+                channel_request.user_id,
+            )
+            .await
+            .map_err(|err| ChannelErrorRequest::Unknown(Box::new(err)))?;
+        Ok(Channel::new_from_request(&channel_request, id))
     }
     async fn get_user_by_identifier(
         &self,
