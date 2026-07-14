@@ -6,6 +6,7 @@ use thiserror::Error;
 use crate::{
     domain::channels::{
         models::user::{
+            Channel, ChannelErrorRequest, ChannelTitle, ChannelTitleError, CreateChannelRequest,
             CreateUserError, CreateUserSessionError, EmailAddress, EmailAddressError, FirstName,
             FirstNameError, GetUserError, GetUserRequest, GetUsersError, LastName, Password,
             PasswordError, PasswordHashingError, Session, SessionCreateRequest, Token, User,
@@ -85,10 +86,47 @@ pub struct LoginUserRequestBody {
     email: String,
     password: String,
 }
+#[derive(Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct CreateChannelRequestBody {
+    title: String,
+    disabled: bool,
+    user_id: u64,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+pub struct CreateChannelResponse {
+    id: u64,
+    title: String,
+    disabled: bool,
+    user_id: u64,
+}
+impl From<&Channel> for CreateChannelResponse {
+    fn from(value: &Channel) -> Self {
+        Self {
+            id: value.id(),
+            title: value.title().to_string(),
+            disabled: value.disabled(),
+            user_id: value.user_id(),
+        }
+    }
+}
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct LoginUserResponseData {
     user_info: UserResponseData,
     session: SessionResponseData,
+}
+
+impl CreateChannelRequestBody {
+    /// Converts the HTTP request body into a domain request.
+    fn try_into_domain(&self) -> Result<CreateChannelRequest, ParseCreateChannelRequestError> {
+        let title = ChannelTitle::new(self.title.to_string())?;
+
+        Ok(CreateChannelRequest::new(
+            title,
+            self.disabled,
+            self.user_id,
+        ))
+    }
 }
 impl From<&Session> for SessionResponseData {
     fn from(val: &Session) -> Self {
@@ -148,6 +186,12 @@ enum ParseLoginUserRequestError {
     #[error(transparent)]
     PasswordError(#[from] PasswordError),
 }
+
+#[derive(Debug, Clone, Error)]
+enum ParseCreateChannelRequestError {
+    #[error(transparent)]
+    ChannelTitle(#[from] ChannelTitleError),
+}
 impl From<Error> for ApiError {
     fn from(e: Error) -> Self {
         Self::InternalServerError(e.to_string())
@@ -163,6 +207,19 @@ impl From<CreateUserError> for ApiError {
                 format!("this username already register {}", username).to_string(),
             ),
             CreateUserError::Unknown(cause) => {
+                tracing::error!("{:?}", cause);
+                ApiError::InternalServerError(cause.to_string())
+            }
+        }
+    }
+}
+impl From<ChannelErrorRequest> for ApiError {
+    fn from(value: ChannelErrorRequest) -> Self {
+        match value {
+            ChannelErrorRequest::NotAllowed => {
+                Self::UnprocessableEntity(format!("not allow to access this resource").to_string())
+            }
+            ChannelErrorRequest::Unknown(cause) => {
                 tracing::error!("{:?}", cause);
                 ApiError::InternalServerError(cause.to_string())
             }
@@ -211,6 +268,16 @@ impl From<ParseLoginUserRequestError> for ApiError {
             }
             ParseLoginUserRequestError::UsernameError(_) => "Username can't be empty".to_string(),
             ParseLoginUserRequestError::PasswordError(_) => "Password is invalid".to_string(),
+        };
+        Self::UnprocessableEntity(msg)
+    }
+}
+impl From<ParseCreateChannelRequestError> for ApiError {
+    fn from(value: ParseCreateChannelRequestError) -> Self {
+        let msg = match &value {
+            ParseCreateChannelRequestError::ChannelTitle(title) => {
+                format!("channel title {} is invalid", title)
+            }
         };
         Self::UnprocessableEntity(msg)
     }
@@ -363,6 +430,25 @@ pub async fn get_users<UB: UserService>(
                 users.iter().map(|user| user.into()).collect(),
             )
         })
+}
+
+/// Create a new [Channel].
+///
+/// # Responses
+///
+/// - 201 Created: the [Channel] was successfully created.
+/// - 422 Unprocessable entity: An [Channel] with the same name already exists.
+pub async fn create_channel<UB: UserService>(
+    State(state): State<AppState<UB>>,
+    Json(body): Json<CreateChannelRequestBody>,
+) -> Result<ApiSuccess<CreateChannelResponse>, ApiError> {
+    let domain_req = body.try_into_domain()?;
+    state
+        .user_service
+        .create_channel(&domain_req)
+        .await
+        .map_err(ApiError::from)
+        .map(|ref channel| ApiSuccess::new(StatusCode::CREATED, channel.into()))
 }
 
 #[cfg(test)]

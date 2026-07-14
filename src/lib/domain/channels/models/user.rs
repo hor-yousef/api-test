@@ -428,7 +428,19 @@ pub enum GetUsersError {
 }
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
 pub struct ChannelTitle(String);
-
+impl ChannelTitle {
+    pub fn new(raw: String) -> Result<ChannelTitle, ChannelTitleError> {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            Err(ChannelTitleError)
+        } else {
+            Ok(Self(trimmed.to_string()))
+        }
+    }
+}
+#[derive(Debug, Clone, Error)]
+#[error("channel title cannot be empty")]
+pub struct ChannelTitleError;
 impl Display for ChannelTitle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.0)
@@ -485,6 +497,14 @@ impl Channel {
             disabled: request.disabled,
             title: request.title.clone(),
             user_id: request.user_id,
+            id,
+        }
+    }
+    pub fn new(title: ChannelTitle, disabled: bool, user_id: u64, id: u64) -> Self {
+        Self {
+            disabled: disabled,
+            title: title.clone(),
+            user_id: user_id,
             id,
         }
     }
