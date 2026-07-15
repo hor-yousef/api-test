@@ -36,11 +36,17 @@ impl HttpServer {
                 tracing::info_span!("http_request", method = ?request.method(), uri = %uri)
             },
         );
+
         let state = AppState {
             user_service: Arc::new(user_service),
         };
         let router = axum::Router::new()
-            .nest("/api", api_routes())
+            .nest(
+                "/api/v1",
+                Router::new()
+                    .nest("/auth", api_auth_routes())
+                    .merge(api_routes()),
+            )
             .layer(trace_layers)
             .with_state(state);
         let lis = TcpListener::bind(format!("0.0.0.0:{}", config.port)).await?;
@@ -55,10 +61,14 @@ impl HttpServer {
         Ok(())
     }
 }
-fn api_routes<UB: UserService>() -> Router<AppState<UB>> {
+fn api_auth_routes<UB: UserService>() -> Router<AppState<UB>> {
     Router::new()
         .route("/register", post(create_user::<UB>))
         .route("/login", post(login_user::<UB>))
+}
+
+fn api_routes<UB: UserService>() -> Router<AppState<UB>> {
+    Router::new()
         .route("/users", get(get_users::<UB>))
         .route("/channel", post(create_channel::<UB>))
 }

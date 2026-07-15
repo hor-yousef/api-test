@@ -36,6 +36,10 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         channel_request: &CreateChannelRequest,
     ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
+    fn verify_identity(
+        &self,
+        token: &Token,
+    ) -> impl Future<Output = Result<bool, AuthenticationTokenError>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {

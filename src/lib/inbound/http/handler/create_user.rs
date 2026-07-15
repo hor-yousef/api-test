@@ -463,10 +463,10 @@ mod tests {
     use crate::{
         domain::channels::{
             models::user::{
-                Channel, ChannelErrorRequest, CreateChannelRequest, CreateUserError,
-                CreateUserSessionError, EmailAddress, FirstName, GetUserError, GetUserRequest,
-                GetUsersError, LastName, Password, Session, SessionCreateRequest, User,
-                UserCreateRequest, Username, ViewUserDate,
+                AuthenticationTokenError, Channel, ChannelErrorRequest, CreateChannelRequest,
+                CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUserError,
+                GetUserRequest, GetUsersError, LastName, Password, Session, SessionCreateRequest,
+                Token, User, UserCreateRequest, Username, ViewUserDate,
             },
             ports::UserService,
         },
@@ -506,6 +506,9 @@ mod tests {
             &self,
             _: &CreateChannelRequest,
         ) -> Result<Channel, ChannelErrorRequest> {
+            todo!()
+        }
+        async fn verify_identity(&self, _: &Token) -> Result<bool, AuthenticationTokenError> {
             todo!()
         }
     }

@@ -1,8 +1,8 @@
 use crate::domain::channels::{
     models::user::{
-        Channel, ChannelErrorRequest, CreateChannelRequest, CreateUserError,
-        CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError, Session,
-        SessionCreateRequest, User, UserCreateRequest, ViewUserDate,
+        AuthenticationTokenError, Channel, ChannelErrorRequest, CreateChannelRequest,
+        CreateUserError, CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError,
+        Session, SessionCreateRequest, Token, User, UserCreateRequest, ViewUserDate,
     },
     ports::{AuthenticationToken, UserMetrics, UserPasswordHasher, UserRepository, UserService},
 };
@@ -100,5 +100,8 @@ where
         channel_request: &CreateChannelRequest,
     ) -> Result<Channel, ChannelErrorRequest> {
         self.repo.create_channel(&channel_request).await
+    }
+    async fn verify_identity(&self, token: &Token) -> Result<bool, AuthenticationTokenError> {
+        self.auth_token.verify_access_token(token).await
     }
 }

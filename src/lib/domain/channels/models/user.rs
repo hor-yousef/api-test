@@ -408,6 +408,9 @@ pub enum GetUserError {
 
 #[derive(Debug, Error)]
 pub enum AuthenticationTokenError {
+    #[error("invalid identity, should pass authentication token")]
+    InvalidIdentity,
+
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }
