@@ -2,17 +2,45 @@ use std::sync::Arc;
 
 use axum::{
     Router,
+    body::Body,
+    http::{Request, StatusCode, header::AUTHORIZATION},
+    middleware::{self, Next},
+    response::Response,
     routing::{get, post},
 };
 use tokio::net::TcpListener;
 
 use crate::{
-    domain::channels::ports::UserService,
+    domain::channels::{models::user::Token, ports::UserService},
     inbound::http::handler::create_user::{create_channel, create_user, get_users, login_user},
 };
 
 mod handler;
 mod response;
+async fn auth(
+    req: Request<Body>,
+    next: Next,
+    user_service: impl UserService,
+) -> Result<Response, StatusCode> {
+    let Some(auth_header) = req
+        .headers()
+        .get(AUTHORIZATION)
+        .and_then(|header| header.to_str().ok())
+    else {
+        return Err(StatusCode::UNAUTHORIZED);
+    };
+
+    let token = Token::new(auth_header).map_err(|_| StatusCode::UNAUTHORIZED)?;
+    if user_service
+        .verify_identity(&token)
+        .await
+        .map_err(|_| StatusCode::UNAUTHORIZED)?
+    {
+        Ok(next.run(req).await)
+    } else {
+        Err(StatusCode::UNAUTHORIZED)
+    }
+}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HttpServerConfig<'a> {
     pub port: &'a str,
@@ -36,7 +64,7 @@ impl HttpServer {
                 tracing::info_span!("http_request", method = ?request.method(), uri = %uri)
             },
         );
-
+        let ser = user_service.clone();
         let state = AppState {
             user_service: Arc::new(user_service),
         };
@@ -45,7 +73,7 @@ impl HttpServer {
                 "/api/v1",
                 Router::new()
                     .nest("/auth", api_auth_routes())
-                    .merge(api_routes()),
+                    .merge(api_routes(ser)),
             )
             .layer(trace_layers)
             .with_state(state);
@@ -67,8 +95,13 @@ fn api_auth_routes<UB: UserService>() -> Router<AppState<UB>> {
         .route("/login", post(login_user::<UB>))
 }
 
-fn api_routes<UB: UserService>() -> Router<AppState<UB>> {
+fn api_routes<UB: UserService>(user_ser: UB) -> Router<AppState<UB>> {
+    let ser = user_ser.clone();
     Router::new()
         .route("/users", get(get_users::<UB>))
         .route("/channel", post(create_channel::<UB>))
+        .layer(middleware::from_fn(move |req: Request<Body>, next| {
+            let ser = ser.clone();
+            auth(req, next, ser)
+        }))
 }

@@ -27,7 +27,7 @@ pub trait UserService: Clone + Send + Sync + 'static {
     fn get_user(
         &self,
         req: &GetUserRequest,
-    ) -> impl Future<Output = Result<ViewUserDate, GetUserError>> + Send;
+    ) -> impl Future<Output = Result<(ViewUserDate, Token), GetUserError>> + Send;
     fn create_session(
         &self,
         session: &SessionCreateRequest,

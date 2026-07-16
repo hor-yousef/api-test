@@ -75,7 +75,7 @@ where
             .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
         self.repo.create_session(session, &refresh_token).await
     }
-    async fn get_user(&self, req: &GetUserRequest) -> Result<ViewUserDate, GetUserError> {
+    async fn get_user(&self, req: &GetUserRequest) -> Result<(ViewUserDate, Token), GetUserError> {
         let pass_result = self.hasher.hash(req.password()).await;
         if let Err(err) = pass_result {
             self.metrics.recorded_user_creation_failure().await;
@@ -87,13 +87,13 @@ where
 
         // convert id to string slice for token generation and propagate errors
         let id_str = user.id().to_string();
-        let _access_token = self
+        let access_token = self
             .auth_token
             .generate_access_token(&id_str)
             .await
             .map_err(|err| GetUserError::Unknown(Box::new(err)))?;
 
-        Ok(user)
+        Ok((user, access_token))
     }
     async fn create_channel(
         &self,

@@ -114,6 +114,7 @@ impl From<&Channel> for CreateChannelResponse {
 pub struct LoginUserResponseData {
     user_info: UserResponseData,
     session: SessionResponseData,
+    access_token: String,
 }
 
 impl CreateChannelRequestBody {
@@ -394,7 +395,7 @@ pub async fn login_user<UB: UserService>(
     let session = state
         .user_service
         .create_session(&SessionCreateRequest::new(
-            *user.id(),
+            *user.0.id(),
             Token::new("session_token").unwrap(),
             DateTime::from(Utc::now()),
             DateTime::from(Utc::now()),
@@ -404,8 +405,9 @@ pub async fn login_user<UB: UserService>(
     Ok(ApiSuccess::new(
         StatusCode::OK,
         LoginUserResponseData {
-            user_info: UserResponseData::from(&user),
+            user_info: UserResponseData::from(&user.0),
             session: SessionResponseData::from(&session),
+            access_token: user.1.to_string(),
         },
     ))
 }
@@ -493,7 +495,10 @@ mod tests {
         async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUsersError> {
             Ok(vec![])
         }
-        async fn get_user(&self, _: &GetUserRequest) -> Result<ViewUserDate, GetUserError> {
+        async fn get_user(
+            &self,
+            _: &GetUserRequest,
+        ) -> Result<(ViewUserDate, Token), GetUserError> {
             todo!()
         }
         async fn create_session(
