@@ -12,7 +12,10 @@ use tokio::net::TcpListener;
 
 use crate::{
     domain::channels::{models::user::Token, ports::UserService},
-    inbound::http::handler::create_user::{create_channel, create_user, get_users, login_user},
+    inbound::http::handler::{
+        create_user::{create_channel, create_user, login_user},
+        get_users::get_users,
+    },
 };
 
 mod handler;

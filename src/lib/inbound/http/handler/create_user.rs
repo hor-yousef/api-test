@@ -1,4 +1,4 @@
-use axum::{Error, Json, extract::State, http::StatusCode, response::IntoResponse};
+use axum::{Json, extract::State, http::StatusCode};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -8,43 +8,18 @@ use crate::{
         models::user::{
             Channel, ChannelErrorRequest, ChannelTitle, ChannelTitleError, CreateChannelRequest,
             CreateUserError, CreateUserSessionError, EmailAddress, EmailAddressError, FirstName,
-            FirstNameError, GetUserError, GetUserRequest, GetUsersError, LastName, Password,
-            PasswordError, PasswordHashingError, Session, SessionCreateRequest, Token, User,
-            UserCreateRequest, Username, UsernameError, ViewUserDate,
+            FirstNameError, GetUserError, GetUserRequest, LastName, Password, PasswordError,
+            PasswordHashingError, Session, SessionCreateRequest, Token, User, UserCreateRequest,
+            Username, UsernameError,
         },
         ports::UserService,
     },
-    inbound::http::{AppState, response::ApiResponseBody},
+    inbound::http::{
+        AppState,
+        handler::get_users::UserResponseData,
+        response::{ApiError, ApiSuccess},
+    },
 };
-
-#[derive(Clone, Debug)]
-pub struct ApiSuccess<T: Serialize + PartialEq>(StatusCode, Json<ApiResponseBody<T>>);
-
-impl<T> PartialEq for ApiSuccess<T>
-where
-    T: Serialize + PartialEq,
-{
-    fn eq(&self, other: &Self) -> bool {
-        self.0 == other.0 && self.1.0 == other.1.0
-    }
-}
-
-impl<T: Serialize + PartialEq> ApiSuccess<T> {
-    fn new(status: StatusCode, data: T) -> Self {
-        ApiSuccess(status, Json(ApiResponseBody::new(status, data)))
-    }
-}
-
-impl<T: Serialize + PartialEq> IntoResponse for ApiSuccess<T> {
-    fn into_response(self) -> axum::response::Response {
-        (self.0, self.1).into_response()
-    }
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ApiError {
-    InternalServerError(String),
-    UnprocessableEntity(String),
-}
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct CreateUserRequestBody {
@@ -62,15 +37,6 @@ pub struct CreateUserResponseData {
     last_name: Option<String>,
     email: String,
     password: String,
-}
-
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
-pub struct UserResponseData {
-    id: u64,
-    username: String,
-    first_name: String,
-    last_name: Option<String>,
-    email: String,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
@@ -153,14 +119,14 @@ impl From<&User> for CreateUserResponseData {
     }
 }
 
-impl From<&ViewUserDate> for UserResponseData {
-    fn from(value: &ViewUserDate) -> Self {
-        Self {
-            first_name: value.first_name().to_string(),
-            last_name: Some(value.last_name().to_string()),
-            email: value.email().to_string(),
-            id: value.id().clone(),
-            username: value.username().to_string(),
+impl From<GetUserError> for ApiError {
+    fn from(value: GetUserError) -> Self {
+        let msg = match &value {
+            GetUserError::NotFound => "User not found".to_string(),
+            GetUserError::Unknown(v) => v.to_string(),
+        };
+        match value {
+            _ => Self::UnprocessableEntity(msg),
         }
     }
 }
@@ -193,11 +159,7 @@ enum ParseCreateChannelRequestError {
     #[error(transparent)]
     ChannelTitle(#[from] ChannelTitleError),
 }
-impl From<Error> for ApiError {
-    fn from(e: Error) -> Self {
-        Self::InternalServerError(e.to_string())
-    }
-}
+
 impl From<CreateUserError> for ApiError {
     fn from(value: CreateUserError) -> Self {
         match value {
@@ -221,20 +183,6 @@ impl From<ChannelErrorRequest> for ApiError {
                 Self::UnprocessableEntity(format!("not allow to access this resource").to_string())
             }
             ChannelErrorRequest::Unknown(cause) => {
-                tracing::error!("{:?}", cause);
-                ApiError::InternalServerError(cause.to_string())
-            }
-        }
-    }
-}
-impl From<GetUsersError> for ApiError {
-    fn from(value: GetUsersError) -> Self {
-        match value {
-            GetUsersError::NotAllowed => {
-                Self::UnprocessableEntity(format!("not allow access this resource").to_string())
-            }
-
-            GetUsersError::Unknown(cause) => {
                 tracing::error!("{:?}", cause);
                 ApiError::InternalServerError(cause.to_string())
             }
@@ -283,17 +231,7 @@ impl From<ParseCreateChannelRequestError> for ApiError {
         Self::UnprocessableEntity(msg)
     }
 }
-impl From<GetUserError> for ApiError {
-    fn from(value: GetUserError) -> Self {
-        let msg = match &value {
-            GetUserError::NotFound => "User not found".to_string(),
-            GetUserError::Unknown(v) => v.to_string(),
-        };
-        match value {
-            _ => Self::UnprocessableEntity(msg),
-        }
-    }
-}
+
 impl From<CreateUserSessionError> for ApiError {
     fn from(value: CreateUserSessionError) -> Self {
         let msg = match &value {
@@ -301,33 +239,6 @@ impl From<CreateUserSessionError> for ApiError {
         };
         match value {
             _ => Self::UnprocessableEntity(msg),
-        }
-    }
-}
-
-impl IntoResponse for ApiError {
-    fn into_response(self) -> axum::response::Response {
-        use ApiError::*;
-        match self {
-            InternalServerError(err) => {
-                tracing::error!("{}", err);
-                (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(ApiResponseBody::new_error(
-                        StatusCode::INTERNAL_SERVER_ERROR,
-                        "Internal Server Error".to_string(),
-                    )),
-                )
-                    .into_response()
-            }
-            UnprocessableEntity(msg) => (
-                StatusCode::UNPROCESSABLE_ENTITY,
-                Json(ApiResponseBody::new_error(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    msg,
-                )),
-            )
-                .into_response(),
         }
     }
 }
@@ -410,28 +321,6 @@ pub async fn login_user<UB: UserService>(
             access_token: user.1.to_string(),
         },
     ))
-}
-
-/// Gel All [User]s.
-///
-/// # Responses
-///
-/// - 200: Successfully Getting all [User].
-/// - 402 Unauthorized: Not allow access resource
-pub async fn get_users<UB: UserService>(
-    State(state): State<AppState<UB>>,
-) -> Result<ApiSuccess<Vec<UserResponseData>>, ApiError> {
-    state
-        .user_service
-        .get_all_user()
-        .await
-        .map_err(ApiError::from)
-        .map(|ref users| {
-            ApiSuccess::new(
-                StatusCode::OK,
-                users.iter().map(|user| user.into()).collect(),
-            )
-        })
 }
 
 /// Create a new [Channel].
