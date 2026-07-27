@@ -101,7 +101,7 @@ pub trait AuthenticationToken: Clone + Send + Sync + 'static {
 pub type MessageStream = Pin<Box<dyn Stream<Item = String> + Send>>;
 
 pub trait ChannelSocket: Send + Sync + Clone {
-    fn publish(&self, message: ChannelMessage) -> Result<(), String>;
+    fn publish(&self, message: &ChannelMessage) -> Result<(), String>;
 
     fn subscribe(&self, channel_name: &str) -> MessageStream;
 }

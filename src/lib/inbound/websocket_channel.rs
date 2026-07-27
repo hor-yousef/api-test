@@ -10,12 +10,17 @@ use tokio::sync::broadcast;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, Debug)]
 pub struct InMemoryChannelBroker {
     channels: Arc<RwLock<HashMap<String, broadcast::Sender<String>>>>,
 }
 
 impl InMemoryChannelBroker {
+    pub fn new() -> Self {
+        Self {
+            channels: Arc::new(RwLock::new(HashMap::new())),
+        }
+    }
     fn get_or_create(&self, channel_name: &str) -> broadcast::Sender<String> {
         if let Ok(guard) = self.channels.read() {
             if let Some(tx) = guard.get(channel_name) {
@@ -35,9 +40,9 @@ impl InMemoryChannelBroker {
 }
 
 impl ChannelSocket for InMemoryChannelBroker {
-    fn publish(&self, message: ChannelMessage) -> Result<(), String> {
+    fn publish(&self, message: &ChannelMessage) -> Result<(), String> {
         let tx = self.get_or_create(&message.channel);
-        let _ = tx.send(message.content);
+        let _ = tx.send(message.content.clone());
         Ok(())
     }
 

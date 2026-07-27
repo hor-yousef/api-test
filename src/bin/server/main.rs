@@ -1,7 +1,10 @@
 use api::{
     config::Config,
     domain::channels::services::Service,
-    inbound::http::{HttpServer, HttpServerConfig},
+    inbound::{
+        http::{HttpServer, HttpServerConfig},
+        websocket_channel::InMemoryChannelBroker,
+    },
     outbound::{
         jwt_token::JWTTokenAuthentication, password_hash::PasswordHash, postgres::PostgreSQL,
         prometheus::Prometheus,
@@ -21,7 +24,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let http_server_cfg = HttpServerConfig {
         port: &config.server_port,
     };
-    let http_server = HttpServer::new(user_ser, http_server_cfg).await?;
+    let ws = InMemoryChannelBroker::new();
+    let http_server = HttpServer::new(user_ser, http_server_cfg, ws).await?;
     http_server.run().await?;
     Ok(())
 }

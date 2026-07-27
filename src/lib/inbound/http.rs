@@ -12,9 +12,13 @@ use tokio::net::TcpListener;
 
 use crate::{
     domain::channels::{models::user::Token, ports::UserService},
-    inbound::http::handler::{
-        create_user::{create_channel, create_user, login_user},
-        get_users::get_users,
+    inbound::{
+        http::handler::{
+            create_user::{create_channel, create_user, login_user},
+            get_users::get_users,
+            ws::{ws_publish, ws_subs},
+        },
+        websocket_channel::InMemoryChannelBroker,
     },
 };
 
@@ -51,6 +55,7 @@ pub struct HttpServerConfig<'a> {
 #[derive(Debug, Clone)]
 struct AppState<US: UserService> {
     user_service: Arc<US>,
+    broker: Arc<InMemoryChannelBroker>,
 }
 pub struct HttpServer {
     router: axum::Router,
@@ -60,6 +65,7 @@ impl HttpServer {
     pub async fn new(
         user_service: impl UserService,
         config: HttpServerConfig<'_>,
+        websocket_channel: InMemoryChannelBroker,
     ) -> Result<Self, std::io::Error> {
         let trace_layers = tower_http::trace::TraceLayer::new_for_http().make_span_with(
             |request: &axum::extract::Request<_>| {
@@ -70,16 +76,19 @@ impl HttpServer {
         let ser = user_service.clone();
         let state = AppState {
             user_service: Arc::new(user_service),
+            broker: Arc::new(websocket_channel),
         };
         let router = axum::Router::new()
             .nest(
                 "/api/v1",
                 Router::new()
                     .nest("/auth", api_auth_routes())
-                    .merge(api_routes(ser)),
+                    .merge(api_routes(ser))
+                    .merge(ws_route()),
             )
             .layer(trace_layers)
             .with_state(state);
+
         let lis = TcpListener::bind(format!("0.0.0.0:{}", config.port)).await?;
         Ok(Self {
             listener: lis,
@@ -107,4 +116,9 @@ fn api_routes<UB: UserService>(user_ser: UB) -> Router<AppState<UB>> {
             let ser = ser.clone();
             auth(req, next, ser)
         }))
+}
+fn ws_route<UB: UserService>() -> Router<AppState<UB>> {
+    Router::new()
+        .route("/ws/{channel}", get(ws_publish::<UB>))
+        .route("/ws/sub/{channel}", get(ws_subs::<UB>))
 }
