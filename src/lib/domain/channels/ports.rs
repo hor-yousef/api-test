@@ -1,15 +1,8 @@
-use std::pin::Pin;
-
-use futures_util::Stream;
-
-use crate::domain::channels::models::{
-    channel::ChannelMessage,
-    user::{
-        AuthenticationTokenError, Channel, ChannelErrorRequest, CreateChannelRequest,
-        CreateUserError, CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError,
-        Password, PasswordHashingError, Session, SessionCreateRequest, Token, User,
-        UserCreateRequest, ViewUserDate,
-    },
+use crate::domain::channels::models::user::{
+    AuthenticationTokenError, Channel, ChannelErrorRequest, CreateChannelRequest, CreateUserError,
+    CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError, Password,
+    PasswordHashingError, Session, SessionCreateRequest, Token, User, UserCreateRequest,
+    ViewUserDate,
 };
 
 pub trait UserPasswordHasher: Clone + Send + Sync + 'static {
@@ -96,12 +89,4 @@ pub trait AuthenticationToken: Clone + Send + Sync + 'static {
         &self,
         token: &Token,
     ) -> impl Future<Output = Result<bool, AuthenticationTokenError>> + Send;
-}
-
-pub type MessageStream = Pin<Box<dyn Stream<Item = String> + Send>>;
-
-pub trait ChannelSocket: Send + Sync + Clone {
-    fn publish(&self, message: &ChannelMessage) -> Result<(), String>;
-
-    fn subscribe(&self, channel_name: &str) -> MessageStream;
 }

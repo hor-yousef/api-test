@@ -1,14 +1,12 @@
-use crate::domain::channels::{
-    models::channel::ChannelMessage,
-    ports::{ChannelSocket, MessageStream},
-};
 use std::{
     collections::HashMap,
     sync::{Arc, RwLock},
 };
+
 use tokio::sync::broadcast;
-use tokio_stream::StreamExt;
-use tokio_stream::wrappers::BroadcastStream;
+use tokio_stream::{StreamExt, wrappers::BroadcastStream};
+
+use crate::domain::channels::models::channel::ChannelMessage;
 
 #[derive(Clone, Default, Debug)]
 pub struct InMemoryChannelBroker {
@@ -21,36 +19,32 @@ impl InMemoryChannelBroker {
             channels: Arc::new(RwLock::new(HashMap::new())),
         }
     }
-    fn get_or_create(&self, channel_name: &str) -> broadcast::Sender<String> {
-        if let Ok(guard) = self.channels.read() {
-            if let Some(tx) = guard.get(channel_name) {
-                return tx.clone();
-            }
+
+    fn get_or_create(&self, channel: &str) -> broadcast::Sender<String> {
+        if let Some(tx) = self.channels.read().unwrap().get(channel) {
+            return tx.clone();
         }
 
-        let mut guard = self.channels.write().unwrap();
-        guard
-            .entry(channel_name.to_string())
+        let mut channels = self.channels.write().unwrap();
+
+        channels
+            .entry(channel.to_owned())
             .or_insert_with(|| {
                 let (tx, _) = broadcast::channel(100);
                 tx
             })
             .clone()
     }
-}
 
-impl ChannelSocket for InMemoryChannelBroker {
-    fn publish(&self, message: &ChannelMessage) -> Result<(), String> {
+    pub fn publish(&self, message: &ChannelMessage) -> Result<(), String> {
         let tx = self.get_or_create(&message.channel);
-        let _ = tx.send(message.content.clone());
-        Ok(())
+        let message = &message.content;
+        tx.send(message.clone())
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     }
 
-    fn subscribe(&self, channel_name: &str) -> MessageStream {
-        let tx = self.get_or_create(channel_name);
-        let rx = tx.subscribe();
-        let stream = BroadcastStream::new(rx).filter_map(|res| res.ok());
-
-        Box::pin(stream)
+    pub fn subscribe(&self, channel: &str) -> impl tokio_stream::Stream<Item = String> {
+        BroadcastStream::new(self.get_or_create(channel).subscribe()).filter_map(|r| r.ok())
     }
 }
