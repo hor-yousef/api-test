@@ -1,8 +1,10 @@
 use std::{
     collections::HashMap,
+    pin::Pin,
     sync::{Arc, RwLock},
 };
 
+use futures_util::Stream;
 use tokio::sync::broadcast;
 use tokio_stream::{StreamExt, wrappers::BroadcastStream};
 
@@ -44,7 +46,9 @@ impl InMemoryChannelBroker {
             .map_err(|e| e.to_string())
     }
 
-    pub fn subscribe(&self, channel: &str) -> impl tokio_stream::Stream<Item = String> {
-        BroadcastStream::new(self.get_or_create(channel).subscribe()).filter_map(|r| r.ok())
+    pub fn subscribe(&self, channel: &str) -> Pin<Box<dyn Stream<Item = String> + Send + 'static>> {
+        Box::pin(
+            BroadcastStream::new(self.get_or_create(channel).subscribe()).filter_map(|r| r.ok()),
+        )
     }
 }

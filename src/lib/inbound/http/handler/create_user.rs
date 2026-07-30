@@ -361,11 +361,14 @@ mod tests {
             },
             ports::UserService,
         },
-        inbound::http::{
-            AppState,
-            handler::create_user::{
-                ApiSuccess, CreateUserRequestBody, CreateUserResponseData, create_user,
+        inbound::{
+            http::{
+                AppState,
+                handler::create_user::{
+                    ApiSuccess, CreateUserRequestBody, CreateUserResponseData, create_user,
+                },
             },
+            websocket_channel::InMemoryChannelBroker,
         },
     };
 
@@ -427,6 +430,7 @@ mod tests {
         };
         let state = axum::extract::State(AppState {
             user_service: Arc::new(service),
+            broker: Arc::new(InMemoryChannelBroker::new()),
         });
         let body = Json(CreateUserRequestBody {
             email: email.to_string(),

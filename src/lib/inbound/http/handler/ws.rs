@@ -1,4 +1,5 @@
 use axum::{
+    Json,
     extract::{
         Path, State, WebSocketUpgrade,
         ws::{Message, WebSocket},
@@ -7,7 +8,7 @@ use axum::{
     response::IntoResponse,
 };
 use futures_util::{SinkExt, StreamExt};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     domain::channels::{models::channel::ChannelMessage, ports::UserService},
@@ -22,6 +23,10 @@ pub struct WSResponseData {
     sender: String,
     content: String,
 }
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct WSMessageContentRequest {
+    message: String,
+}
 
 /// Create a new [User].
 ///
@@ -32,8 +37,9 @@ pub struct WSResponseData {
 pub async fn ws_publish<UB: UserService>(
     State(state): State<AppState<UB>>,
     Path(channel): Path<String>,
+    Json(content): Json<WSMessageContentRequest>,
 ) -> Result<ApiSuccess<WSResponseData>, ApiError> {
-    let content = "Hello".to_string();
+    let content = content.message;
     let msg = ChannelMessage {
         channel: channel.clone(),
         content: content.clone(),
@@ -54,20 +60,6 @@ pub async fn ws_publish<UB: UserService>(
 ///
 /// - 201 Created: the [User] was successfully created.
 /// - 422 Unprocessable entity: An [User] with the same name already exists.
-pub async fn ws_subs<UB: UserService>(
-    State(state): State<AppState<UB>>,
-    Path(channel): Path<String>,
-) -> Result<ApiSuccess<WSResponseData>, ApiError> {
-    let _ = &state.broker.subscribe(&channel);
-    Ok(ApiSuccess::new(
-        StatusCode::SWITCHING_PROTOCOLS,
-        WSResponseData {
-            sender: channel.clone(),
-            content: "DONE".to_string(),
-        },
-    ))
-}
-
 pub async fn ws_handler<UB: UserService>(
     ws: WebSocketUpgrade,
     State(state): State<AppState<UB>>,
@@ -77,8 +69,8 @@ pub async fn ws_handler<UB: UserService>(
 }
 async fn handle_socket<UB: UserService>(socket: WebSocket, state: AppState<UB>, channel: String) {
     let (mut sender, mut receiver) = socket.split();
-
-    let mut broker_stream = Box::pin(state.broker.subscribe(&channel));
+    let local_broker = state.broker.clone();
+    let mut broker_stream = Box::pin(local_broker.subscribe(&channel));
 
     let send_task = tokio::spawn(async move {
         while let Some(msg) = broker_stream.next().await {
@@ -94,7 +86,7 @@ async fn handle_socket<UB: UserService>(socket: WebSocket, state: AppState<UB>, 
     let recv_task = tokio::spawn(async move {
         while let Some(Ok(Message::Text(text))) = receiver.next().await {
             let _ = broker.publish(&ChannelMessage {
-                channel: channel_name.clone(),
+                channel: channel_name.to_string(),
                 content: text.to_string(),
             });
         }

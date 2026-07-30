@@ -16,7 +16,7 @@ use crate::{
         http::handler::{
             create_user::{create_channel, create_user, login_user},
             get_users::get_users,
-            ws::{ws_publish, ws_subs},
+            ws::{ws_handler, ws_publish},
         },
         websocket_channel::InMemoryChannelBroker,
     },
@@ -119,6 +119,6 @@ fn api_routes<UB: UserService>(user_ser: UB) -> Router<AppState<UB>> {
 }
 fn ws_route<UB: UserService>() -> Router<AppState<UB>> {
     Router::new()
-        .route("/ws/{channel}", get(ws_publish::<UB>))
-        .route("/ws/sub/{channel}", get(ws_subs::<UB>))
+        .route("/ws/{channel}", post(ws_publish::<UB>))
+        .route("/ws/sub/{channel}", get(ws_handler::<UB>))
 }
