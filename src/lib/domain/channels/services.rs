@@ -4,45 +4,54 @@ use crate::domain::channels::{
         CreateUserError, CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError,
         Session, SessionCreateRequest, Token, User, UserCreateRequest, ViewUserDate,
     },
-    ports::{AuthenticationToken, UserMetrics, UserPasswordHasher, UserRepository, UserService},
+    ports::{
+        AuthenticationToken, MemoryBrokerCatching, UserMetrics, UserPasswordHasher, UserRepository,
+        UserService,
+    },
 };
 #[derive(Clone)]
-pub struct Service<R, M, H, A>
+pub struct Service<R, M, H, A, I>
 where
     R: UserRepository,
     M: UserMetrics,
     H: UserPasswordHasher,
     A: AuthenticationToken,
+    I: MemoryBrokerCatching,
 {
     repo: R,
     metrics: M,
     hasher: H,
     auth_token: A,
+    broker: I,
 }
 
-impl<R, M, H, A> Service<R, M, H, A>
+impl<R, M, H, A, I> Service<R, M, H, A, I>
 where
     R: UserRepository,
     M: UserMetrics,
     H: UserPasswordHasher,
     A: AuthenticationToken,
+    I: MemoryBrokerCatching,
 {
-    pub fn new(rep: R, metrics: M, hasher: H, auth_token: A) -> Self {
+    pub fn new(rep: R, metrics: M, hasher: H, auth_token: A, broker: I) -> Self {
+        broker.init_broker_channels(&vec![]);
         Self {
             repo: rep,
             metrics,
             hasher,
             auth_token,
+            broker,
         }
     }
 }
 
-impl<R, M, H, A> UserService for Service<R, M, H, A>
+impl<R, M, H, A, I> UserService for Service<R, M, H, A, I>
 where
     R: UserRepository,
     M: UserMetrics,
     H: UserPasswordHasher,
     A: AuthenticationToken,
+    I: MemoryBrokerCatching,
 {
     async fn create_user(&self, req: &UserCreateRequest) -> Result<User, CreateUserError> {
         let pass_result = self.hasher.hash(req.password()).await;

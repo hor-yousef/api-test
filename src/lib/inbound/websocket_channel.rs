@@ -8,7 +8,10 @@ use futures_util::Stream;
 use tokio::sync::broadcast;
 use tokio_stream::{StreamExt, wrappers::BroadcastStream};
 
-use crate::domain::channels::models::channel::ChannelMessage;
+use crate::domain::channels::{
+    models::{channel::ChannelMessage, user::Channel},
+    ports::MemoryBrokerCatching,
+};
 
 #[derive(Clone, Default, Debug)]
 pub struct InMemoryChannelBroker {
@@ -50,5 +53,13 @@ impl InMemoryChannelBroker {
         Box::pin(
             BroadcastStream::new(self.get_or_create(channel).subscribe()).filter_map(|r| r.ok()),
         )
+    }
+}
+
+impl MemoryBrokerCatching for InMemoryChannelBroker {
+    async fn init_broker_channels(&self, channels: &Vec<Channel>) -> () {
+        for channel in channels {
+            self.get_or_create(&channel.title().to_string());
+        }
     }
 }

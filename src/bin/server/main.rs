@@ -19,12 +19,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let postgres = PostgreSQL::new(&config.database_url).await?;
     let prometheus = Prometheus::new();
     let pass_hash = PasswordHash::new(config.password_salt);
+    let ws = InMemoryChannelBroker::new();
     let jwt_auth = JWTTokenAuthentication::new(config.jwt_token_secret);
-    let user_ser = Service::new(postgres, prometheus, pass_hash, jwt_auth);
+    let user_ser = Service::new(postgres, prometheus, pass_hash, jwt_auth, &ws);
     let http_server_cfg = HttpServerConfig {
         port: &config.server_port,
     };
-    let ws = InMemoryChannelBroker::new();
     let http_server = HttpServer::new(user_ser, http_server_cfg, ws).await?;
     http_server.run().await?;
     Ok(())

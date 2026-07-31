@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use axum::{
     Json,
     extract::{
@@ -65,11 +67,16 @@ pub async fn ws_handler<UB: UserService>(
     State(state): State<AppState<UB>>,
     Path(channel): Path<String>,
 ) -> impl IntoResponse {
-    ws.on_upgrade(move |socket| handle_socket(socket, state, channel))
+    let r_channel = Arc::new(channel);
+    ws.on_upgrade(move |socket| handle_socket(socket, state, r_channel))
 }
-async fn handle_socket<UB: UserService>(socket: WebSocket, state: AppState<UB>, channel: String) {
+async fn handle_socket<UB: UserService>(
+    socket: WebSocket,
+    state: AppState<UB>,
+    channel: Arc<String>,
+) {
     let (mut sender, mut receiver) = socket.split();
-    let local_broker = state.broker.clone();
+    let local_broker = Arc::clone(&state.broker);
     let mut broker_stream = Box::pin(local_broker.subscribe(&channel));
 
     let send_task = tokio::spawn(async move {
@@ -81,7 +88,7 @@ async fn handle_socket<UB: UserService>(socket: WebSocket, state: AppState<UB>, 
     });
 
     let broker = state.broker.clone();
-    let channel_name = channel.clone();
+    let channel_name = Arc::clone(&channel);
 
     let recv_task = tokio::spawn(async move {
         while let Some(Ok(Message::Text(text))) = receiver.next().await {
