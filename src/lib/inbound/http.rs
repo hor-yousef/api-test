@@ -65,7 +65,7 @@ impl HttpServer {
     pub async fn new(
         user_service: impl UserService,
         config: HttpServerConfig<'_>,
-        websocket_channel: InMemoryChannelBroker,
+        websocket_channel: Arc<InMemoryChannelBroker>,
     ) -> Result<Self, std::io::Error> {
         let trace_layers = tower_http::trace::TraceLayer::new_for_http().make_span_with(
             |request: &axum::extract::Request<_>| {
@@ -76,7 +76,7 @@ impl HttpServer {
         let ser = user_service.clone();
         let state = AppState {
             user_service: Arc::new(user_service),
-            broker: Arc::new(websocket_channel),
+            broker: websocket_channel,
         };
         let router = axum::Router::new()
             .nest(

@@ -92,7 +92,7 @@ pub trait AuthenticationToken: Clone + Send + Sync + 'static {
 }
 
 pub trait MemoryBrokerCatching: Clone + Send + Sync + 'static {
-    fn init_broker_channels(&self, channels: &Vec<Channel>) -> impl Future<Output = ()> + Send;
+    fn init_broker_channels(&self, channels: &Vec<Channel>);
     // fn get_broker_channel(&self, channel_id: &str) -> impl Future<Output = Option<Channel>> + Send;
     // fn remove_broker_channel(&self, channel_id: &str) -> impl Future<Output = ()> + Send;
     // fn update_broker_channel(&self, channel: &Channel) -> impl Future<Output = ()> + Send;

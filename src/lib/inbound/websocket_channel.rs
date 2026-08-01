@@ -57,9 +57,17 @@ impl InMemoryChannelBroker {
 }
 
 impl MemoryBrokerCatching for InMemoryChannelBroker {
-    async fn init_broker_channels(&self, channels: &Vec<Channel>) -> () {
-        for channel in channels {
-            self.get_or_create(&channel.title().to_string());
-        }
+    fn init_broker_channels(&self, channels: &Vec<Channel>) {
+        let broker = self.clone();
+        let channel_titles: Vec<String> = channels
+            .iter()
+            .map(|channel| channel.title().to_string())
+            .collect();
+
+        tokio::spawn(async move {
+            for channel_title in channel_titles {
+                broker.get_or_create(&channel_title);
+            }
+        });
     }
 }

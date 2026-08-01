@@ -9,6 +9,8 @@ use crate::domain::channels::{
         UserService,
     },
 };
+use std::sync::Arc;
+
 #[derive(Clone)]
 pub struct Service<R, M, H, A, I>
 where
@@ -22,7 +24,7 @@ where
     metrics: M,
     hasher: H,
     auth_token: A,
-    broker: I,
+    broker: Arc<I>,
 }
 
 impl<R, M, H, A, I> Service<R, M, H, A, I>
@@ -33,14 +35,14 @@ where
     A: AuthenticationToken,
     I: MemoryBrokerCatching,
 {
-    pub fn new(rep: R, metrics: M, hasher: H, auth_token: A, broker: I) -> Self {
+    pub fn new(rep: R, metrics: M, hasher: H, auth_token: A, broker: Arc<I>) -> Self {
         broker.init_broker_channels(&vec![]);
         Self {
             repo: rep,
             metrics,
             hasher,
             auth_token,
-            broker,
+            broker: Arc::clone(&broker),
         }
     }
 }
