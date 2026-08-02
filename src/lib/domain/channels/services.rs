@@ -35,8 +35,10 @@ where
     A: AuthenticationToken,
     I: MemoryBrokerCatching,
 {
-    pub fn new(rep: R, metrics: M, hasher: H, auth_token: A, broker: Arc<I>) -> Self {
-        broker.init_broker_channels(&vec![]);
+    pub async fn new(rep: R, metrics: M, hasher: H, auth_token: A, broker: Arc<I>) -> Self {
+        let channel = rep.get_all_channel().await.unwrap_or_else(|_| vec![]);
+        broker.init_broker_channels(&channel);
+
         Self {
             repo: rep,
             metrics,
@@ -110,7 +112,11 @@ where
         &self,
         channel_request: &CreateChannelRequest,
     ) -> Result<Channel, ChannelErrorRequest> {
-        self.repo.create_channel(&channel_request).await
+        let result = self.repo.create_channel(&channel_request).await;
+        if let Ok(ref channel) = result {
+            self.broker.update_broker_channel(channel).await;
+        }
+        result
     }
     async fn verify_identity(&self, token: &Token) -> Result<bool, AuthenticationTokenError> {
         self.auth_token.verify_access_token(token).await

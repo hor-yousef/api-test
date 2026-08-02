@@ -68,6 +68,9 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         channel_request: &CreateChannelRequest,
     ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
+    fn get_all_channel(
+        &self,
+    ) -> impl Future<Output = Result<Vec<Channel>, ChannelErrorRequest>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {
@@ -95,5 +98,5 @@ pub trait MemoryBrokerCatching: Clone + Send + Sync + 'static {
     fn init_broker_channels(&self, channels: &Vec<Channel>);
     // fn get_broker_channel(&self, channel_id: &str) -> impl Future<Output = Option<Channel>> + Send;
     // fn remove_broker_channel(&self, channel_id: &str) -> impl Future<Output = ()> + Send;
-    // fn update_broker_channel(&self, channel: &Channel) -> impl Future<Output = ()> + Send;
+    fn update_broker_channel(&self, channel: &Channel) -> impl Future<Output = ()> + Send;
 }

@@ -14,7 +14,7 @@ use crate::{
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct UserResponseData {
-    id: u64,
+    id: i64,
     username: String,
     first_name: String,
     last_name: Option<String>,

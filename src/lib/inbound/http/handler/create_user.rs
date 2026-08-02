@@ -31,7 +31,7 @@ pub struct CreateUserRequestBody {
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct CreateUserResponseData {
-    id: u64,
+    id: i64,
     username: String,
     first_name: String,
     last_name: Option<String>,
@@ -41,8 +41,8 @@ pub struct CreateUserResponseData {
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct SessionResponseData {
-    id: u64,
-    user_id: u64,
+    id: i64,
+    user_id: i64,
     session_token: String,
     created_at: String,
     expires_at: String,
@@ -56,15 +56,15 @@ pub struct LoginUserRequestBody {
 pub struct CreateChannelRequestBody {
     title: String,
     disabled: bool,
-    user_id: u64,
+    user_id: i64,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct CreateChannelResponse {
-    id: u64,
+    id: i64,
     title: String,
     disabled: bool,
-    user_id: u64,
+    user_id: i64,
 }
 impl From<&Channel> for CreateChannelResponse {
     fn from(value: &Channel) -> Self {

@@ -21,6 +21,13 @@ use crate::domain::channels::{
 pub struct PostgreSQL {
     conn: PgPool,
 }
+#[derive(sqlx::FromRow)] // Add FromRow if you want to support manual decoding later
+pub struct DBChannel {
+    pub id: i64,
+    pub title: String,
+    pub disabled: Option<bool>, // Changed from bool to Option<bool>
+    pub user_id: i64,
+}
 
 impl PostgreSQL {
     pub async fn new(path: &str) -> Result<PostgreSQL, Error> {
@@ -37,7 +44,7 @@ impl PostgreSQL {
         email: EmailAddress,
         password: Password,
         username: Username,
-    ) -> Result<u64, Error> {
+    ) -> Result<i64, Error> {
         let first_name = first_name.to_string();
         let last_name = last_name.to_string();
         let email = email.to_string();
@@ -52,15 +59,15 @@ impl PostgreSQL {
             username
         );
         let result = tx.execute(q).await?;
-        Ok(result.rows_affected())
+        Ok(result.rows_affected().try_into().unwrap())
     }
     pub async fn save_channel(
         &self,
         tx: &mut Transaction<'_, postgres::Postgres>,
         title: &ChannelTitle,
         disabled: bool,
-        user_id: u64,
-    ) -> Result<u64, Error> {
+        user_id: i64,
+    ) -> Result<i64, Error> {
         let title = title.to_string();
         let q = query!(
             "INSERT INTO CHANNEL(user_id, title, disabled)VALUES($1, $2, $3)",
@@ -69,16 +76,16 @@ impl PostgreSQL {
             disabled,
         );
         let result = tx.execute(q).await?;
-        Ok(result.rows_affected())
+        Ok(result.rows_affected().try_into().unwrap())
     }
     pub async fn save_session(
         &self,
         tx: &mut Transaction<'_, postgres::Postgres>,
-        user_id: u64,
+        user_id: i64,
         session_token: Token,
         created_at: DateTime<Utc>,
         expires_at: DateTime<Utc>,
-    ) -> Result<u64, Error> {
+    ) -> Result<i64, Error> {
         let user_id = user_id as i32;
         let session_token = session_token.as_str().to_string();
         let created_at = created_at.naive_utc();
@@ -92,7 +99,7 @@ impl PostgreSQL {
             expired_at
         );
         let result = tx.execute(q).await?;
-        Ok(result.rows_affected())
+        Ok(result.rows_affected().try_into().unwrap())
     }
 }
 impl UserRepository for PostgreSQL {
@@ -279,5 +286,28 @@ impl UserRepository for PostgreSQL {
                  value.id.try_into().unwrap()
             ))
         })
+    }
+
+    async fn get_all_channel(&self) -> Result<Vec<Channel>, ChannelErrorRequest> {
+        let rows: Vec<DBChannel> = sqlx::query_as!(
+            DBChannel,
+            r#"SELECT id, title, disabled AS "disabled: bool", user_id FROM channel"#
+        )
+        .fetch_all(&self.conn)
+        .await
+        .map_err(|err| ChannelErrorRequest::Unknown(Box::new(err)))?;
+        let users = rows
+            .into_iter()
+            .map(|channel| {
+                Channel::new(
+                    ChannelTitle::new(channel.title).unwrap(),
+                    channel.disabled.unwrap_or_default(),
+                    channel.user_id,
+                    channel.id,
+                )
+            })
+            .collect();
+
+        Ok(users)
     }
 }

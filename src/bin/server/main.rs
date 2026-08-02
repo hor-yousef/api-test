@@ -23,7 +23,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pass_hash = PasswordHash::new(config.password_salt);
     let ws = Arc::new(InMemoryChannelBroker::new());
     let jwt_auth = JWTTokenAuthentication::new(config.jwt_token_secret);
-    let user_ser = Service::new(postgres, prometheus, pass_hash, jwt_auth, Arc::clone(&ws));
+    let user_ser = Service::new(postgres, prometheus, pass_hash, jwt_auth, Arc::clone(&ws)).await;
     let http_server_cfg = HttpServerConfig {
         port: &config.server_port,
     };

@@ -46,7 +46,7 @@ pub struct Token(String);
 pub struct TokenError;
 
 pub struct User {
-    id: u64,
+    id: i64,
     email: EmailAddress,
     password: Password,
     first_name: FirstName,
@@ -55,22 +55,22 @@ pub struct User {
 }
 
 pub struct Session {
-    id: u64,
-    user_id: u64,
+    id: i64,
+    user_id: i64,
     session_token: Token,
     created_at: DateTime<Utc>,
     expires_at: DateTime<Utc>,
 }
 
 pub struct SessionCreateRequest {
-    pub user_id: u64,
+    pub user_id: i64,
     pub session_token: Token,
     pub created_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
 }
 impl SessionCreateRequest {
     pub fn new(
-        user_id: u64,
+        user_id: i64,
         session_token: Token,
         created_at: DateTime<Utc>,
         expires_at: DateTime<Utc>,
@@ -85,11 +85,11 @@ impl SessionCreateRequest {
 }
 impl Session {
     pub fn new(
-        user_id: u64,
+        user_id: i64,
         session_token: Token,
         created_at: DateTime<Utc>,
         expired_at: DateTime<Utc>,
-        id: u64,
+        id: i64,
     ) -> Session {
         Session {
             id,
@@ -99,10 +99,10 @@ impl Session {
             expires_at: expired_at,
         }
     }
-    pub fn id(&self) -> &u64 {
+    pub fn id(&self) -> &i64 {
         &self.id
     }
-    pub fn user_id(&self) -> &u64 {
+    pub fn user_id(&self) -> &i64 {
         &self.user_id
     }
     pub fn session_token(&self) -> &Token {
@@ -116,7 +116,7 @@ impl Session {
     }
 }
 impl User {
-    pub fn new(user: &UserCreateRequest, id: u64) -> User {
+    pub fn new(user: &UserCreateRequest, id: i64) -> User {
         User {
             id,
             email: user.email.clone(),
@@ -132,7 +132,7 @@ impl User {
         first_name: FirstName,
         last_name: LastName,
         username: Username,
-        id: u64,
+        id: i64,
     ) -> User {
         User {
             id,
@@ -155,7 +155,7 @@ impl User {
     pub fn last_name(&self) -> &LastName {
         &self.last_name
     }
-    pub fn id(&self) -> u64 {
+    pub fn id(&self) -> i64 {
         self.id
     }
     pub fn username(&self) -> &Username {
@@ -181,7 +181,7 @@ pub struct GetUserRequest {
 }
 
 pub struct ViewUserDate {
-    id: u64,
+    id: i64,
     email: EmailAddress,
     first_name: FirstName,
     last_name: LastName,
@@ -203,7 +203,7 @@ impl ViewUserDate {
         first_name: String,
         last_name: String,
         username: String,
-        id: u64,
+        id: i64,
     ) -> Self {
         ViewUserDate {
             id: id,
@@ -227,7 +227,7 @@ impl ViewUserDate {
     pub fn username(&self) -> &Username {
         &self.username
     }
-    pub fn id(&self) -> &u64 {
+    pub fn id(&self) -> &i64 {
         &self.id
     }
 }
@@ -451,16 +451,16 @@ impl Display for ChannelTitle {
 }
 
 pub struct Channel {
-    id: u64,
+    id: i64,
     title: ChannelTitle,
     disabled: bool,
-    user_id: u64,
+    user_id: i64,
 }
 
 pub struct CreateChannelRequest {
     pub title: ChannelTitle,
     pub disabled: bool,
-    pub user_id: u64,
+    pub user_id: i64,
 }
 #[derive(Debug, Error)]
 pub enum ChannelErrorRequest {
@@ -471,7 +471,7 @@ pub enum ChannelErrorRequest {
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }
 impl CreateChannelRequest {
-    pub fn new(title: ChannelTitle, disabled: bool, user_id: u64) -> Self {
+    pub fn new(title: ChannelTitle, disabled: bool, user_id: i64) -> Self {
         Self {
             title,
             disabled,
@@ -480,7 +480,7 @@ impl CreateChannelRequest {
     }
 }
 impl Channel {
-    pub fn id(&self) -> u64 {
+    pub fn id(&self) -> i64 {
         self.id
     }
 
@@ -492,10 +492,10 @@ impl Channel {
         self.disabled
     }
 
-    pub fn user_id(&self) -> u64 {
+    pub fn user_id(&self) -> i64 {
         self.user_id
     }
-    pub fn new_from_request(request: &CreateChannelRequest, id: u64) -> Self {
+    pub fn new_from_request(request: &CreateChannelRequest, id: i64) -> Self {
         Self {
             disabled: request.disabled,
             title: request.title.clone(),
@@ -503,7 +503,7 @@ impl Channel {
             id,
         }
     }
-    pub fn new(title: ChannelTitle, disabled: bool, user_id: u64, id: u64) -> Self {
+    pub fn new(title: ChannelTitle, disabled: bool, user_id: i64, id: i64) -> Self {
         Self {
             disabled: disabled,
             title: title.clone(),

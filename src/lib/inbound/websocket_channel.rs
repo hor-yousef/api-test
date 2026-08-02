@@ -26,15 +26,16 @@ impl InMemoryChannelBroker {
     }
 
     fn get_or_create(&self, channel: &str) -> broadcast::Sender<String> {
+        tracing::debug!("In Get {:?}", self.channels.read().unwrap());
         if let Some(tx) = self.channels.read().unwrap().get(channel) {
             return tx.clone();
         }
 
         let mut channels = self.channels.write().unwrap();
-
         channels
             .entry(channel.to_owned())
             .or_insert_with(|| {
+                tracing::debug!("In create Section");
                 let (tx, _) = broadcast::channel(100);
                 tx
             })
@@ -69,5 +70,8 @@ impl MemoryBrokerCatching for InMemoryChannelBroker {
                 broker.get_or_create(&channel_title);
             }
         });
+    }
+    async fn update_broker_channel(&self, channel: &Channel) {
+        self.get_or_create(&channel.title().to_string());
     }
 }
