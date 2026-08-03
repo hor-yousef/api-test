@@ -40,6 +40,9 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         token: &Token,
     ) -> impl Future<Output = Result<bool, AuthenticationTokenError>> + Send;
+    fn get_all_channel(
+        &self,
+    ) -> impl Future<Output = Result<Vec<Channel>, ChannelErrorRequest>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {

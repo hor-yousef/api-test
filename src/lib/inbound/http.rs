@@ -14,7 +14,8 @@ use crate::{
     domain::channels::{models::user::Token, ports::UserService},
     inbound::{
         http::handler::{
-            create_user::{create_channel, create_user, login_user},
+            channel::{create_channel, get_channels},
+            create_user::{create_user, login_user},
             get_users::get_users,
             ws::{ws_handler, ws_publish},
         },
@@ -112,6 +113,7 @@ fn api_routes<UB: UserService>(user_ser: UB) -> Router<AppState<UB>> {
     Router::new()
         .route("/users", get(get_users::<UB>))
         .route("/channel", post(create_channel::<UB>))
+        .route("/channels", get(get_channels::<UB>))
         .layer(middleware::from_fn(move |req: Request<Body>, next| {
             let ser = ser.clone();
             auth(req, next, ser)

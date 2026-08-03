@@ -71,7 +71,7 @@ impl PostgreSQL {
         let title = title.to_string();
         let q = query!(
             "INSERT INTO CHANNEL(user_id, title, disabled)VALUES($1, $2, $3)",
-            user_id as i32,
+            user_id,
             title,
             disabled,
         );
@@ -296,7 +296,7 @@ impl UserRepository for PostgreSQL {
         .fetch_all(&self.conn)
         .await
         .map_err(|err| ChannelErrorRequest::Unknown(Box::new(err)))?;
-        let users = rows
+        let channel = rows
             .into_iter()
             .map(|channel| {
                 Channel::new(
@@ -307,7 +307,6 @@ impl UserRepository for PostgreSQL {
                 )
             })
             .collect();
-
-        Ok(users)
+        Ok(channel)
     }
 }

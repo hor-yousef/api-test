@@ -37,6 +37,7 @@ where
 {
     pub async fn new(rep: R, metrics: M, hasher: H, auth_token: A, broker: Arc<I>) -> Self {
         let channel = rep.get_all_channel().await.unwrap_or_else(|_| vec![]);
+        tracing::debug!("All Get {:?}", channel);
         broker.init_broker_channels(&channel);
 
         Self {
@@ -120,5 +121,9 @@ where
     }
     async fn verify_identity(&self, token: &Token) -> Result<bool, AuthenticationTokenError> {
         self.auth_token.verify_access_token(token).await
+    }
+    async fn get_all_channel(&self) -> Result<Vec<Channel>, ChannelErrorRequest> {
+        let channel = self.repo.get_all_channel().await?;
+        Ok(channel)
     }
 }
