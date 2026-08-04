@@ -141,6 +141,9 @@ impl From<ChannelErrorRequest> for ApiError {
             ChannelErrorRequest::NotAllowed => {
                 Self::UnprocessableEntity(format!("not allow to access this resource").to_string())
             }
+            ChannelErrorRequest::Duplicated => Self::UnprocessableEntity(
+                format!("Channel title already use, Please choose anther one").to_string(),
+            ),
             ChannelErrorRequest::Unknown(cause) => {
                 tracing::error!("{:?}", cause);
                 ApiError::InternalServerError(cause.to_string())

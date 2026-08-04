@@ -50,6 +50,7 @@ pub struct CreateChannelRequestBody {
     title: String,
     disabled: bool,
     user_id: i64,
+    required_auth: Option<bool>,
 }
 
 impl CreateChannelRequestBody {
@@ -61,6 +62,7 @@ impl CreateChannelRequestBody {
             title,
             self.disabled,
             self.user_id,
+            self.required_auth.unwrap_or_default(),
         ))
     }
 }

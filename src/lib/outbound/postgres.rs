@@ -29,6 +29,7 @@ pub struct DBChannel {
     pub title: String,
     pub disabled: Option<bool>, // Changed from bool to Option<bool>
     pub user_id: i64,
+    pub required_auth: Option<bool>,
 }
 
 impl PostgreSQL {
@@ -257,6 +258,11 @@ impl UserRepository for PostgreSQL {
             )
             .await
             .map_err(|err| {
+                if let Some(db_err) = err.as_database_error() {
+                    if db_err.is_unique_violation() {
+                        return ChannelErrorRequest::Duplicated;
+                    }
+                }
                 tracing::debug!(
                     "Has an error in create_channel while using save channel {} ",
                     err
@@ -301,7 +307,7 @@ impl UserRepository for PostgreSQL {
     async fn get_all_channel(&self) -> Result<Vec<Channel>, ChannelErrorRequest> {
         let rows: Vec<DBChannel> = sqlx::query_as!(
             DBChannel,
-            r#"SELECT id, title, disabled AS "disabled: bool", user_id FROM channel"#
+            r#"SELECT id, title, disabled AS "disabled: bool", user_id, required_auth FROM channel"#
         )
         .fetch_all(&self.conn)
         .await
@@ -314,6 +320,7 @@ impl UserRepository for PostgreSQL {
                     channel.disabled.unwrap_or_default(),
                     channel.user_id,
                     channel.id,
+                    channel.required_auth.unwrap_or_default(),
                 )
             })
             .collect();

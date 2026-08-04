@@ -33,27 +33,33 @@ pub struct Channel {
     title: ChannelTitle,
     disabled: bool,
     user_id: i64,
+    required_auth: bool,
 }
 
 pub struct CreateChannelRequest {
     pub title: ChannelTitle,
     pub disabled: bool,
     pub user_id: i64,
+    pub required_auth: bool,
 }
 #[derive(Debug, Error)]
 pub enum ChannelErrorRequest {
     #[error("not allowed to access this resource")]
     NotAllowed,
 
+    #[error("Channel title already use, Please choose anther one")]
+    Duplicated,
+
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }
 impl CreateChannelRequest {
-    pub fn new(title: ChannelTitle, disabled: bool, user_id: i64) -> Self {
+    pub fn new(title: ChannelTitle, disabled: bool, user_id: i64, required_auth: bool) -> Self {
         Self {
             title,
             disabled,
             user_id,
+            required_auth,
         }
     }
 }
@@ -69,6 +75,9 @@ impl Channel {
     pub fn disabled(&self) -> bool {
         self.disabled
     }
+    pub fn required_auth(&self) -> bool {
+        self.required_auth
+    }
 
     pub fn user_id(&self) -> i64 {
         self.user_id
@@ -78,15 +87,23 @@ impl Channel {
             disabled: request.disabled,
             title: request.title.clone(),
             user_id: request.user_id,
+            required_auth: request.required_auth,
             id,
         }
     }
-    pub fn new(title: ChannelTitle, disabled: bool, user_id: i64, id: i64) -> Self {
+    pub fn new(
+        title: ChannelTitle,
+        disabled: bool,
+        user_id: i64,
+        id: i64,
+        required_auth: bool,
+    ) -> Self {
         Self {
             disabled: disabled,
             title: title.clone(),
             user_id: user_id,
             id,
+            required_auth,
         }
     }
 }
