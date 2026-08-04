@@ -5,11 +5,12 @@ use thiserror::Error;
 
 use crate::{
     domain::channels::{
+        models::channel::ChannelErrorRequest,
         models::user::{
-            ChannelErrorRequest, CreateUserError, CreateUserSessionError, EmailAddress,
-            EmailAddressError, FirstName, FirstNameError, GetUserError, GetUserRequest, LastName,
-            Password, PasswordError, PasswordHashingError, Session, SessionCreateRequest, Token,
-            User, UserCreateRequest, Username, UsernameError,
+            CreateUserError, CreateUserSessionError, EmailAddress, EmailAddressError, FirstName,
+            FirstNameError, GetUserError, GetUserRequest, LastName, Password, PasswordError,
+            PasswordHashingError, Session, SessionCreateRequest, Token, User, UserCreateRequest,
+            Username, UsernameError,
         },
         ports::UserService,
     },
@@ -282,11 +283,12 @@ mod tests {
 
     use crate::{
         domain::channels::{
+            models::channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
             models::user::{
-                AuthenticationTokenError, Channel, ChannelErrorRequest, CreateChannelRequest,
-                CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUserError,
-                GetUserRequest, GetUsersError, LastName, Password, Session, SessionCreateRequest,
-                Token, User, UserCreateRequest, Username, ViewUserDate,
+                AuthenticationTokenError, CreateUserError, CreateUserSessionError, EmailAddress,
+                FirstName, GetUserError, GetUserRequest, GetUsersError, LastName, Password,
+                Session, SessionCreateRequest, Token, User, UserCreateRequest, Username,
+                ViewUserDate,
             },
             ports::UserService,
         },

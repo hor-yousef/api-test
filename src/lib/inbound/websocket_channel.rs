@@ -9,7 +9,7 @@ use tokio::sync::broadcast;
 use tokio_stream::{StreamExt, wrappers::BroadcastStream};
 
 use crate::domain::channels::{
-    models::{channel::ChannelMessage, user::Channel},
+    models::channel::{Channel, ChannelMessage},
     ports::MemoryBrokerCatching,
 };
 

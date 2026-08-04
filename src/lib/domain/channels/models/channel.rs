@@ -1,5 +1,92 @@
+use std::fmt::Display;
+
+use thiserror::Error;
+
 #[derive(Clone, Debug)]
 pub struct ChannelMessage {
     pub channel: String,
     pub content: String,
+}
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
+pub struct ChannelTitle(String);
+impl ChannelTitle {
+    pub fn new(raw: String) -> Result<ChannelTitle, ChannelTitleError> {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            Err(ChannelTitleError)
+        } else {
+            Ok(Self(trimmed.to_string()))
+        }
+    }
+}
+#[derive(Debug, Clone, Error)]
+#[error("channel title cannot be empty")]
+pub struct ChannelTitleError;
+impl Display for ChannelTitle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+#[derive(Debug)]
+pub struct Channel {
+    id: i64,
+    title: ChannelTitle,
+    disabled: bool,
+    user_id: i64,
+}
+
+pub struct CreateChannelRequest {
+    pub title: ChannelTitle,
+    pub disabled: bool,
+    pub user_id: i64,
+}
+#[derive(Debug, Error)]
+pub enum ChannelErrorRequest {
+    #[error("not allowed to access this resource")]
+    NotAllowed,
+
+    #[error(transparent)]
+    Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
+}
+impl CreateChannelRequest {
+    pub fn new(title: ChannelTitle, disabled: bool, user_id: i64) -> Self {
+        Self {
+            title,
+            disabled,
+            user_id,
+        }
+    }
+}
+impl Channel {
+    pub fn id(&self) -> i64 {
+        self.id
+    }
+
+    pub fn title(&self) -> &ChannelTitle {
+        &self.title
+    }
+
+    pub fn disabled(&self) -> bool {
+        self.disabled
+    }
+
+    pub fn user_id(&self) -> i64 {
+        self.user_id
+    }
+    pub fn new_from_request(request: &CreateChannelRequest, id: i64) -> Self {
+        Self {
+            disabled: request.disabled,
+            title: request.title.clone(),
+            user_id: request.user_id,
+            id,
+        }
+    }
+    pub fn new(title: ChannelTitle, disabled: bool, user_id: i64, id: i64) -> Self {
+        Self {
+            disabled: disabled,
+            title: title.clone(),
+            user_id: user_id,
+            id,
+        }
+    }
 }

@@ -4,7 +4,7 @@ use thiserror::Error;
 
 use crate::{
     domain::channels::{
-        models::user::{Channel, ChannelTitle, ChannelTitleError, CreateChannelRequest},
+        models::channel::{Channel, ChannelTitle, ChannelTitleError, CreateChannelRequest},
         ports::UserService,
     },
     inbound::http::{

@@ -8,11 +8,13 @@ use sqlx::{
 };
 
 use crate::domain::channels::{
-    models::user::{
-        AuthenticationTokenError, Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest,
-        CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUserError,
-        GetUserRequest, GetUsersError, LastName, Password, Session, SessionCreateRequest, Token,
-        User, UserCreateRequest, Username, ViewUserDate,
+    models::{
+        channel::{Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest},
+        user::{
+            AuthenticationTokenError, CreateUserError, CreateUserSessionError, EmailAddress,
+            FirstName, GetUserError, GetUserRequest, GetUsersError, LastName, Password, Session,
+            SessionCreateRequest, Token, User, UserCreateRequest, Username, ViewUserDate,
+        },
     },
     ports::UserRepository,
 };
@@ -241,11 +243,10 @@ impl UserRepository for PostgreSQL {
         &self,
         channel_request: &CreateChannelRequest,
     ) -> Result<Channel, ChannelErrorRequest> {
-        let mut tx = self
-            .conn
-            .begin()
-            .await
-            .map_err(|err| ChannelErrorRequest::Unknown(Box::new(err)))?;
+        let mut tx = self.conn.begin().await.map_err(|err| {
+            tracing::debug!("Has an error in create_channel while start tx {} ", err);
+            ChannelErrorRequest::Unknown(Box::new(err))
+        })?;
 
         let id = self
             .save_channel(
@@ -254,6 +255,15 @@ impl UserRepository for PostgreSQL {
                 channel_request.disabled,
                 channel_request.user_id,
             )
+            .await
+            .map_err(|err| {
+                tracing::debug!(
+                    "Has an error in create_channel while using save channel {} ",
+                    err
+                );
+                ChannelErrorRequest::Unknown(Box::new(err))
+            })?;
+        tx.commit()
             .await
             .map_err(|err| ChannelErrorRequest::Unknown(Box::new(err)))?;
         Ok(Channel::new_from_request(&channel_request, id))

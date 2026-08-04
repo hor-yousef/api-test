@@ -1,8 +1,10 @@
-use crate::domain::channels::models::user::{
-    AuthenticationTokenError, Channel, ChannelErrorRequest, CreateChannelRequest, CreateUserError,
-    CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError, Password,
-    PasswordHashingError, Session, SessionCreateRequest, Token, User, UserCreateRequest,
-    ViewUserDate,
+use crate::domain::channels::models::{
+    channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
+    user::{
+        AuthenticationTokenError, CreateUserError, CreateUserSessionError, GetUserError,
+        GetUserRequest, GetUsersError, Password, PasswordHashingError, Session,
+        SessionCreateRequest, Token, User, UserCreateRequest, ViewUserDate,
+    },
 };
 
 pub trait UserPasswordHasher: Clone + Send + Sync + 'static {

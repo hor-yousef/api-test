@@ -1,8 +1,9 @@
 use crate::domain::channels::{
+    models::channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
     models::user::{
-        AuthenticationTokenError, Channel, ChannelErrorRequest, CreateChannelRequest,
-        CreateUserError, CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError,
-        Session, SessionCreateRequest, Token, User, UserCreateRequest, ViewUserDate,
+        AuthenticationTokenError, CreateUserError, CreateUserSessionError, GetUserError,
+        GetUserRequest, GetUsersError, Session, SessionCreateRequest, Token, User,
+        UserCreateRequest, ViewUserDate,
     },
     ports::{
         AuthenticationToken, MemoryBrokerCatching, UserMetrics, UserPasswordHasher, UserRepository,
