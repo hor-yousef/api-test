@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
 use axum::{
-    Router,
+    RequestExt, Router,
     body::Body,
+    extract::Path,
     http::{Request, StatusCode, header::AUTHORIZATION},
     middleware::{self, Next},
     response::Response,
@@ -75,6 +76,7 @@ impl HttpServer {
             },
         );
         let ser = user_service.clone();
+        let ser_ws = user_service.clone();
         let state = AppState {
             user_service: Arc::new(user_service),
             broker: websocket_channel,
@@ -85,7 +87,7 @@ impl HttpServer {
                 Router::new()
                     .nest("/auth", api_auth_routes())
                     .merge(api_routes(ser))
-                    .merge(ws_route()),
+                    .merge(ws_route(ser_ws)),
             )
             .layer(trace_layers)
             .with_state(state);
@@ -119,8 +121,22 @@ fn api_routes<UB: UserService>(user_ser: UB) -> Router<AppState<UB>> {
             auth(req, next, ser)
         }))
 }
-fn ws_route<UB: UserService>() -> Router<AppState<UB>> {
+fn ws_route<UB: UserService + 'static>(state: UB) -> Router<AppState<UB>> {
     Router::new()
         .route("/ws/{channel}", post(ws_publish::<UB>))
         .route("/ws/sub/{channel}", get(ws_handler::<UB>))
+    // .layer(middleware::from_fn(move |req: Request<Body>, next| {
+    //     let ser = state.clone();
+    //     async move {
+    //         let channel = match req.extract_parts::<Path<String>>().await {
+    //             Ok(Path(ch)) => ch,
+    //             Err(_) => return Err(StatusCode::BAD_REQUEST),
+    //         };
+
+    //         let broker = state.broker.clone();
+    //         let user_service = state.user_service.clone();
+
+    //         auth(req, next, user_service).await
+    //     }
+    // }))
 }

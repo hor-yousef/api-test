@@ -15,7 +15,7 @@ use crate::domain::channels::{
 
 #[derive(Clone, Default, Debug)]
 pub struct InMemoryChannelBroker {
-    channels: Arc<RwLock<HashMap<String, broadcast::Sender<String>>>>,
+    channels: Arc<RwLock<HashMap<String, (bool, broadcast::Sender<String>)>>>,
 }
 
 impl InMemoryChannelBroker {
@@ -25,7 +25,11 @@ impl InMemoryChannelBroker {
         }
     }
 
-    fn get_or_create(&self, channel: &str) -> broadcast::Sender<String> {
+    fn get_or_create(
+        &self,
+        channel: &str,
+        required_auth: bool,
+    ) -> (bool, broadcast::Sender<String>) {
         tracing::debug!("In Get {:?}", self.channels.read().unwrap());
         if let Some(tx) = self.channels.read().unwrap().get(channel) {
             return tx.clone();
@@ -37,22 +41,23 @@ impl InMemoryChannelBroker {
             .or_insert_with(|| {
                 tracing::debug!("In create Section");
                 let (tx, _) = broadcast::channel(100);
-                tx
+                (required_auth, tx)
             })
             .clone()
     }
 
     pub fn publish(&self, message: &ChannelMessage) -> Result<(), String> {
-        let tx = self.get_or_create(&message.channel);
+        let tx = self.get_or_create(&message.channel, false);
         let message = &message.content;
-        tx.send(message.clone())
+        tx.1.send(message.clone())
             .map(|_| ())
             .map_err(|e| e.to_string())
     }
 
     pub fn subscribe(&self, channel: &str) -> Pin<Box<dyn Stream<Item = String> + Send + 'static>> {
         Box::pin(
-            BroadcastStream::new(self.get_or_create(channel).subscribe()).filter_map(|r| r.ok()),
+            BroadcastStream::new(self.get_or_create(channel, false).1.subscribe())
+                .filter_map(|r| r.ok()),
         )
     }
 }
@@ -60,18 +65,18 @@ impl InMemoryChannelBroker {
 impl MemoryBrokerCatching for InMemoryChannelBroker {
     fn init_broker_channels(&self, channels: &Vec<Channel>) {
         let broker = self.clone();
-        let channel_titles: Vec<String> = channels
+        let channels: Vec<(bool, String)> = channels
             .iter()
-            .map(|channel| channel.title().to_string())
+            .map(|channel| (channel.required_auth(), channel.title().to_string()))
             .collect();
 
         tokio::spawn(async move {
-            for channel_title in channel_titles {
-                broker.get_or_create(&channel_title);
+            for channel in channels {
+                broker.get_or_create(&channel.1, channel.0);
             }
         });
     }
     async fn update_broker_channel(&self, channel: &Channel) {
-        self.get_or_create(&channel.title().to_string());
+        self.get_or_create(&channel.title().to_string(), channel.required_auth());
     }
 }
