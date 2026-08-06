@@ -27,7 +27,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let http_server_cfg = HttpServerConfig {
         port: &config.server_port,
     };
-    let http_server = HttpServer::new(user_ser, http_server_cfg, Arc::clone(&ws)).await?;
+    let http_server = HttpServer::new(Arc::new(user_ser), http_server_cfg, Arc::clone(&ws)).await?;
     http_server.run().await?;
     Ok(())
 }

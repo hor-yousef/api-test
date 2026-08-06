@@ -15,7 +15,7 @@ use crate::domain::channels::{
 
 #[derive(Clone, Default, Debug)]
 pub struct InMemoryChannelBroker {
-    channels: Arc<RwLock<HashMap<String, (bool, broadcast::Sender<String>)>>>,
+    pub channels: Arc<RwLock<HashMap<String, (bool, broadcast::Sender<String>)>>>,
 }
 
 impl InMemoryChannelBroker {
@@ -44,6 +44,10 @@ impl InMemoryChannelBroker {
                 (required_auth, tx)
             })
             .clone()
+    }
+    pub fn get_channel_info(&self, channel: &str) -> Option<(bool, broadcast::Sender<String>)> {
+        tracing::debug!("In Get {:?}", self.channels.read().unwrap());
+        self.channels.read().unwrap().get(channel).cloned()
     }
 
     pub fn publish(&self, message: &ChannelMessage) -> Result<(), String> {

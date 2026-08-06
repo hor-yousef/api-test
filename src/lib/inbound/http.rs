@@ -26,10 +26,10 @@ use crate::{
 
 mod handler;
 mod response;
-async fn auth(
+async fn auth<U: UserService>(
     req: Request<Body>,
     next: Next,
-    user_service: impl UserService,
+    user_service: Arc<U>,
 ) -> Result<Response, StatusCode> {
     let Some(auth_header) = req
         .headers()
@@ -65,7 +65,7 @@ pub struct HttpServer {
 }
 impl HttpServer {
     pub async fn new(
-        user_service: impl UserService,
+        user_service: Arc<impl UserService>,
         config: HttpServerConfig<'_>,
         websocket_channel: Arc<InMemoryChannelBroker>,
     ) -> Result<Self, std::io::Error> {
@@ -75,11 +75,11 @@ impl HttpServer {
                 tracing::info_span!("http_request", method = ?request.method(), uri = %uri)
             },
         );
-        let ser = user_service.clone();
-        let ser_ws = user_service.clone();
+        let ser = Arc::clone(&user_service);
+        let ser_ws = Arc::clone(&user_service);
         let state = AppState {
-            user_service: Arc::new(user_service),
-            broker: websocket_channel,
+            user_service: user_service,
+            broker: Arc::clone(&websocket_channel),
         };
         let router = axum::Router::new()
             .nest(
@@ -87,7 +87,7 @@ impl HttpServer {
                 Router::new()
                     .nest("/auth", api_auth_routes())
                     .merge(api_routes(ser))
-                    .merge(ws_route(ser_ws)),
+                    .merge(ws_route(Arc::clone(&websocket_channel), ser_ws)),
             )
             .layer(trace_layers)
             .with_state(state);
@@ -110,33 +110,40 @@ fn api_auth_routes<UB: UserService>() -> Router<AppState<UB>> {
         .route("/login", post(login_user::<UB>))
 }
 
-fn api_routes<UB: UserService>(user_ser: UB) -> Router<AppState<UB>> {
-    let ser = user_ser.clone();
+fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> Router<AppState<UB>> {
+    let ser = Arc::clone(&user_ser);
     Router::new()
         .route("/users", get(get_users::<UB>))
         .route("/channel", post(create_channel::<UB>))
         .route("/channels", get(get_channels::<UB>))
         .layer(middleware::from_fn(move |req: Request<Body>, next| {
-            let ser = ser.clone();
+            let ser = Arc::clone(&ser);
             auth(req, next, ser)
         }))
 }
-fn ws_route<UB: UserService + 'static>(state: UB) -> Router<AppState<UB>> {
+fn ws_route<UB: UserService>(
+    broker: Arc<InMemoryChannelBroker>,
+    service: Arc<UB>,
+) -> Router<AppState<UB>> {
+    let ser = Arc::clone(&service);
     Router::new()
         .route("/ws/{channel}", post(ws_publish::<UB>))
         .route("/ws/sub/{channel}", get(ws_handler::<UB>))
-    // .layer(middleware::from_fn(move |req: Request<Body>, next| {
-    //     let ser = state.clone();
-    //     async move {
-    //         let channel = match req.extract_parts::<Path<String>>().await {
-    //             Ok(Path(ch)) => ch,
-    //             Err(_) => return Err(StatusCode::BAD_REQUEST),
-    //         };
-
-    //         let broker = state.broker.clone();
-    //         let user_service = state.user_service.clone();
-
-    //         auth(req, next, user_service).await
-    //     }
-    // }))
+        .layer(middleware::from_fn(move |mut req: Request<Body>, next| {
+            let b = Arc::clone(&broker);
+            let s = Arc::clone(&ser);
+            async move {
+                let channel = match req.extract_parts::<Path<String>>().await {
+                    Ok(Path(ch)) => ch,
+                    Err(_) => return Err(StatusCode::BAD_REQUEST),
+                };
+                match b.get_channel_info(&channel) {
+                    Some((required_auth, _)) => match required_auth {
+                        true => auth(req, next, Arc::clone(&s)).await,
+                        _ => Ok(next.run(req).await),
+                    },
+                    None => return Err(StatusCode::NOT_FOUND),
+                }
+            }
+        }))
 }
