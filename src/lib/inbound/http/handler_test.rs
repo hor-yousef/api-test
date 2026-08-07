@@ -1,0 +1,145 @@
+#[cfg(test)]
+mod tests {
+    use std::{
+        mem,
+        sync::{Arc, Mutex},
+    };
+
+    use axum::{Json, http::StatusCode};
+
+    use crate::{
+        domain::channels::{
+            models::{
+                channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
+                user::{
+                    AuthenticationTokenError, CreateUserError, CreateUserSessionError,
+                    EmailAddress, FirstName, GetUserError, GetUserRequest, GetUsersError, LastName,
+                    Password, Session, SessionCreateRequest, Token, User, UserCreateRequest,
+                    Username, ViewUserDate,
+                },
+            },
+            ports::UserService,
+        },
+        inbound::{
+            http::{
+                AppState,
+                handler::create_user::{
+                    CreateUserRequestBody, CreateUserResponseData, create_user,
+                },
+                response::ApiSuccess,
+            },
+            websocket_channel::InMemoryChannelBroker,
+        },
+    };
+
+    #[derive(Clone)]
+    struct MokeUserService {
+        create_user_result: Arc<std::sync::Mutex<Result<User, CreateUserError>>>,
+        get_all_user_result: Arc<std::sync::Mutex<Vec<ViewUserDate>>>,
+    }
+
+    impl UserService for MokeUserService {
+        async fn create_user(&self, _: &UserCreateRequest) -> Result<User, CreateUserError> {
+            let mut guard = self.create_user_result.lock().unwrap();
+            let mut result = Err(CreateUserError::Unknown("substitute error".into()));
+            mem::swap(&mut *guard, &mut result);
+            result
+        }
+        async fn get_all_user(&self, _: i64) -> Result<(Vec<ViewUserDate>, i64), GetUsersError> {
+            let guard = self.get_all_user_result.lock().unwrap().clone();
+            let total = guard.len() as i64;
+            Ok((guard, total))
+        }
+        async fn get_user(
+            &self,
+            _: &GetUserRequest,
+        ) -> Result<(ViewUserDate, Token), GetUserError> {
+            todo!()
+        }
+        async fn create_session(
+            &self,
+            _: &SessionCreateRequest,
+        ) -> Result<Session, CreateUserSessionError> {
+            todo!()
+        }
+        async fn create_channel(
+            &self,
+            _: &CreateChannelRequest,
+        ) -> Result<Channel, ChannelErrorRequest> {
+            todo!()
+        }
+        async fn verify_identity(&self, _: &Token) -> Result<bool, AuthenticationTokenError> {
+            todo!()
+        }
+        async fn get_all_channel(
+            &self,
+            _: i64,
+        ) -> Result<(Vec<Channel>, i64), ChannelErrorRequest> {
+            todo!()
+        }
+    }
+    #[tokio::test(flavor = "multi_thread")]
+    async fn test_create_user_success() {
+        let username = Username::new("Yousef").unwrap();
+        let first_name = FirstName::new("Yousef").unwrap();
+        let email = EmailAddress::new("yousif0180@gmail.com").unwrap();
+        let last_name = LastName::new(None);
+        let password = Password::new("A123123").unwrap();
+        let create_user_result = Arc::new(Mutex::new(Ok(User::new(
+            &UserCreateRequest::new(
+                email.clone(),
+                password.clone(),
+                first_name.clone(),
+                last_name.clone(),
+                username.clone(),
+            ),
+            1,
+        ))));
+        let get_all_user_result = Arc::new(Mutex::new(vec![ViewUserDate::new(
+            email.to_string(),
+            first_name.to_string(),
+            last_name.to_string(),
+            username.to_string(),
+            1,
+        )]));
+        let service = MokeUserService {
+            create_user_result,
+            get_all_user_result,
+        };
+        let state = axum::extract::State(AppState {
+            user_service: Arc::new(service),
+            broker: Arc::new(InMemoryChannelBroker::new()),
+        });
+        let body = Json(CreateUserRequestBody {
+            email: email.to_string(),
+            first_name: first_name.to_string(),
+            last_name: None,
+            password: password.to_string(),
+            username: username.to_string(),
+        });
+        let expected = ApiSuccess::new(
+            StatusCode::CREATED,
+            CreateUserResponseData {
+                id: 1,
+                username: username.to_string(),
+                first_name: first_name.to_string(),
+                last_name: Some("".to_string()),
+                email: email.to_string(),
+                password: password.to_string(),
+            },
+        );
+        let actual = create_user(state, body).await;
+        assert!(
+            actual.is_ok(),
+            "expected create_user to succeed, but got {:?}",
+            actual
+        );
+
+        let actual = actual.unwrap();
+        assert_eq!(
+            actual, expected,
+            "expected ApiSuccess {:?}, but got {:?}",
+            expected, actual
+        )
+    }
+}

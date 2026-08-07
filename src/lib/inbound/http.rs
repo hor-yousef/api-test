@@ -25,6 +25,7 @@ use crate::{
 };
 
 mod handler;
+mod handler_test;
 mod response;
 async fn auth<U: UserService>(
     req: Request<Body>,
@@ -39,7 +40,12 @@ async fn auth<U: UserService>(
         return Err(StatusCode::UNAUTHORIZED);
     };
 
-    let token = Token::new(auth_header).map_err(|_| StatusCode::UNAUTHORIZED)?;
+    let mut token = Token::new(auth_header).map_err(|_| StatusCode::UNAUTHORIZED)?;
+    let has_barer = auth_header.contains("Bearer ");
+
+    if has_barer {
+        token = Token::new(&auth_header[7..]).map_err(|_| StatusCode::UNAUTHORIZED)?;
+    }
     if user_service
         .verify_identity(&token)
         .await
@@ -87,7 +93,8 @@ impl HttpServer {
                 Router::new()
                     .nest("/auth", api_auth_routes())
                     .merge(api_routes(ser))
-                    .merge(ws_route(Arc::clone(&websocket_channel), ser_ws)),
+                    .merge(ws_route(Arc::clone(&websocket_channel), ser_ws))
+                    .route("/health", get(async || "Waking Fine")),
             )
             .layer(trace_layers)
             .with_state(state);
@@ -115,7 +122,7 @@ fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> Router<AppState<UB>> {
     Router::new()
         .route("/users", get(get_users::<UB>))
         .route("/channel", post(create_channel::<UB>))
-        .route("/channels", get(get_channels::<UB>))
+        .route("/channel", get(get_channels::<UB>))
         .layer(middleware::from_fn(move |req: Request<Body>, next| {
             let ser = Arc::clone(&ser);
             auth(req, next, ser)

@@ -177,7 +177,7 @@ pub struct GetUserRequest {
     email_or_username: String,
     password: Password,
 }
-
+#[derive(Clone)]
 pub struct ViewUserDate {
     id: i64,
     email: EmailAddress,

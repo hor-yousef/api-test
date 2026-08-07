@@ -24,8 +24,10 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         req: &UserCreateRequest,
     ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
-    fn get_all_user(&self)
-    -> impl Future<Output = Result<Vec<ViewUserDate>, GetUsersError>> + Send;
+    fn get_all_user(
+        &self,
+        page: i64,
+    ) -> impl Future<Output = Result<(Vec<ViewUserDate>, i64), GetUsersError>> + Send;
     fn get_user(
         &self,
         req: &GetUserRequest,
@@ -44,7 +46,8 @@ pub trait UserService: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<bool, AuthenticationTokenError>> + Send;
     fn get_all_channel(
         &self,
-    ) -> impl Future<Output = Result<Vec<Channel>, ChannelErrorRequest>> + Send;
+        page: i64,
+    ) -> impl Future<Output = Result<(Vec<Channel>, i64), ChannelErrorRequest>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -54,8 +57,10 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         encrypted_password: Password,
     ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
 
-    fn get_all_user(&self)
-    -> impl Future<Output = Result<Vec<ViewUserDate>, GetUsersError>> + Send;
+    fn get_all_user(
+        &self,
+        page: i64,
+    ) -> impl Future<Output = Result<Vec<ViewUserDate>, GetUsersError>> + Send;
     fn create_session(
         &self,
         user_session: &SessionCreateRequest,
@@ -75,7 +80,13 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
     fn get_all_channel(
         &self,
+        page: i64,
     ) -> impl Future<Output = Result<Vec<Channel>, ChannelErrorRequest>> + Send;
+    fn get_all_no_pagination(
+        &self,
+    ) -> impl Future<Output = Result<Vec<Channel>, ChannelErrorRequest>> + Send;
+    fn get_user_total(&self) -> impl Future<Output = Result<i64, GetUsersError>> + Send;
+    fn get_channel_total(&self) -> impl Future<Output = Result<i64, ChannelErrorRequest>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {

@@ -23,20 +23,20 @@ use crate::{
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct CreateUserRequestBody {
-    first_name: String,
-    last_name: Option<String>,
-    email: String,
-    password: String,
-    username: String,
+    pub first_name: String,
+    pub last_name: Option<String>,
+    pub email: String,
+    pub password: String,
+    pub username: String,
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct CreateUserResponseData {
-    id: i64,
-    username: String,
-    first_name: String,
-    last_name: Option<String>,
-    email: String,
-    password: String,
+    pub id: i64,
+    pub username: String,
+    pub first_name: String,
+    pub last_name: Option<String>,
+    pub email: String,
+    pub password: String,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
@@ -273,132 +273,4 @@ pub async fn login_user<UB: UserService>(
             access_token: user.1.to_string(),
         },
     ))
-}
-
-#[cfg(test)]
-mod tests {
-    use std::{
-        mem,
-        sync::{Arc, Mutex},
-    };
-
-    use axum::{Json, http::StatusCode};
-
-    use crate::{
-        domain::channels::{
-            models::channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
-            models::user::{
-                AuthenticationTokenError, CreateUserError, CreateUserSessionError, EmailAddress,
-                FirstName, GetUserError, GetUserRequest, GetUsersError, LastName, Password,
-                Session, SessionCreateRequest, Token, User, UserCreateRequest, Username,
-                ViewUserDate,
-            },
-            ports::UserService,
-        },
-        inbound::{
-            http::{
-                AppState,
-                handler::create_user::{
-                    ApiSuccess, CreateUserRequestBody, CreateUserResponseData, create_user,
-                },
-            },
-            websocket_channel::InMemoryChannelBroker,
-        },
-    };
-
-    #[derive(Clone)]
-    struct MokeUserService {
-        create_user_result: Arc<std::sync::Mutex<Result<User, CreateUserError>>>,
-    }
-
-    impl UserService for MokeUserService {
-        async fn create_user(&self, _: &UserCreateRequest) -> Result<User, CreateUserError> {
-            let mut guard = self.create_user_result.lock().unwrap();
-            let mut result = Err(CreateUserError::Unknown("substitute error".into()));
-            mem::swap(&mut *guard, &mut result);
-            result
-        }
-        async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUsersError> {
-            Ok(vec![])
-        }
-        async fn get_user(
-            &self,
-            _: &GetUserRequest,
-        ) -> Result<(ViewUserDate, Token), GetUserError> {
-            todo!()
-        }
-        async fn create_session(
-            &self,
-            _: &SessionCreateRequest,
-        ) -> Result<Session, CreateUserSessionError> {
-            todo!()
-        }
-        async fn create_channel(
-            &self,
-            _: &CreateChannelRequest,
-        ) -> Result<Channel, ChannelErrorRequest> {
-            todo!()
-        }
-        async fn verify_identity(&self, _: &Token) -> Result<bool, AuthenticationTokenError> {
-            todo!()
-        }
-        async fn get_all_channel(&self) -> Result<Vec<Channel>, ChannelErrorRequest> {
-            todo!()
-        }
-    }
-    #[tokio::test(flavor = "multi_thread")]
-    async fn test_create_user_success() {
-        let username = Username::new("Yousef").unwrap();
-        let first_name = FirstName::new("Yousef").unwrap();
-        let email = EmailAddress::new("yousif0180@gmail.com").unwrap();
-        let last_name = LastName::new(None);
-        let password = Password::new("A123123").unwrap();
-        let service = MokeUserService {
-            create_user_result: Arc::new(Mutex::new(Ok(User::new(
-                &UserCreateRequest::new(
-                    email.clone(),
-                    password.clone(),
-                    first_name.clone(),
-                    last_name.clone(),
-                    username.clone(),
-                ),
-                1,
-            )))),
-        };
-        let state = axum::extract::State(AppState {
-            user_service: Arc::new(service),
-            broker: Arc::new(InMemoryChannelBroker::new()),
-        });
-        let body = Json(CreateUserRequestBody {
-            email: email.to_string(),
-            first_name: first_name.to_string(),
-            last_name: None,
-            password: password.to_string(),
-            username: username.to_string(),
-        });
-        let expected = ApiSuccess::new(
-            StatusCode::CREATED,
-            CreateUserResponseData {
-                id: 1,
-                username: username.to_string(),
-                first_name: first_name.to_string(),
-                last_name: Some("".to_string()),
-                email: email.to_string(),
-                password: password.to_string(),
-            },
-        );
-        let actual = create_user(state, body).await;
-        assert!(
-            actual.is_ok(),
-            "expected create_user to succeed, but got {:?}",
-            actual
-        );
-
-        let actual = actual.unwrap();
-        assert_eq!(
-            actual, expected,
-            "expected ApiSuccess {:?}, but got {:?}",
-            expected, actual
-        )
-    }
 }

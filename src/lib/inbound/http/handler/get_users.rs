@@ -1,5 +1,8 @@
-use axum::{extract::State, http::StatusCode};
-use serde::Serialize;
+use axum::{
+    extract::{Query, State},
+    http::StatusCode,
+};
+use serde::{Deserialize, Serialize};
 
 use crate::{
     domain::channels::{
@@ -11,7 +14,10 @@ use crate::{
         response::{ApiError, ApiSuccess},
     },
 };
-
+#[derive(Deserialize)]
+pub struct GetUserParams {
+    pub page: Option<i64>,
+}
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 pub struct UserResponseData {
     id: i64,
@@ -19,6 +25,12 @@ pub struct UserResponseData {
     first_name: String,
     last_name: Option<String>,
     email: String,
+}
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct UserResponse {
+    data: Vec<UserResponseData>,
+    page: i64,
+    total: i64,
 }
 
 impl From<&ViewUserDate> for UserResponseData {
@@ -55,16 +67,22 @@ impl From<GetUsersError> for ApiError {
 /// - 402 Unauthorized: Not allow access resource
 pub async fn get_users<UB: UserService>(
     State(state): State<AppState<UB>>,
-) -> Result<ApiSuccess<Vec<UserResponseData>>, ApiError> {
+    Query(params): Query<GetUserParams>,
+) -> Result<ApiSuccess<UserResponse>, ApiError> {
+    let page = params.page.unwrap_or_else(|| 0);
     state
         .user_service
-        .get_all_user()
+        .get_all_user(page)
         .await
         .map_err(ApiError::from)
         .map(|ref users| {
             ApiSuccess::new(
                 StatusCode::OK,
-                users.iter().map(|user| user.into()).collect(),
+                UserResponse {
+                    data: users.0.iter().map(|user| user.into()).collect(),
+                    page: page,
+                    total: users.1,
+                },
             )
         })
 }

@@ -37,7 +37,7 @@ where
     I: MemoryBrokerCatching,
 {
     pub async fn new(rep: R, metrics: M, hasher: H, auth_token: A, broker: Arc<I>) -> Self {
-        let channel = rep.get_all_channel().await.unwrap_or_else(|_| vec![]);
+        let channel = rep.get_all_no_pagination().await.unwrap_or_else(|_| vec![]);
         tracing::debug!("All Get {:?}", channel);
         broker.init_broker_channels(&channel);
 
@@ -74,9 +74,10 @@ where
         }
         result
     }
-    async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUsersError> {
-        let users = self.repo.get_all_user().await?;
-        Ok(users)
+    async fn get_all_user(&self, page: i64) -> Result<(Vec<ViewUserDate>, i64), GetUsersError> {
+        let users = self.repo.get_all_user(page).await?;
+        let total = self.repo.get_user_total().await?;
+        Ok((users, total))
     }
     async fn create_session(
         &self,
@@ -123,8 +124,9 @@ where
     async fn verify_identity(&self, token: &Token) -> Result<bool, AuthenticationTokenError> {
         self.auth_token.verify_access_token(token).await
     }
-    async fn get_all_channel(&self) -> Result<Vec<Channel>, ChannelErrorRequest> {
-        let channel = self.repo.get_all_channel().await?;
-        Ok(channel)
+    async fn get_all_channel(&self, page: i64) -> Result<(Vec<Channel>, i64), ChannelErrorRequest> {
+        let channel = self.repo.get_all_channel(page).await?;
+        let total = self.repo.get_channel_total().await?;
+        Ok((channel, total))
     }
 }

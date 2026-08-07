@@ -1,4 +1,8 @@
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{
+    Json,
+    extract::{Query, State},
+    http::StatusCode,
+};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -18,6 +22,10 @@ enum ParseCreateChannelRequestError {
     ChannelTitle(#[from] ChannelTitleError),
 }
 
+#[derive(Deserialize)]
+pub struct ChannelParams {
+    page: Option<i64>,
+}
 impl From<ParseCreateChannelRequestError> for ApiError {
     fn from(value: ParseCreateChannelRequestError) -> Self {
         let msg = match &value {
@@ -35,6 +43,13 @@ pub struct CreateChannelResponse {
     disabled: bool,
     user_id: i64,
 }
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+pub struct ChannelsResponse {
+    data: Vec<CreateChannelResponse>,
+    total: i64,
+    page: i64,
+}
+
 impl From<&Channel> for CreateChannelResponse {
     fn from(value: &Channel) -> Self {
         Self {
@@ -93,16 +108,22 @@ pub async fn create_channel<UB: UserService>(
 /// - 422 Unprocessable entity: An [Channel]
 pub async fn get_channels<UB: UserService>(
     State(state): State<AppState<UB>>,
-) -> Result<ApiSuccess<Vec<CreateChannelResponse>>, ApiError> {
+    Query(params): Query<ChannelParams>,
+) -> Result<ApiSuccess<ChannelsResponse>, ApiError> {
+    let page = params.page.unwrap_or_else(|| 0);
     state
         .user_service
-        .get_all_channel()
+        .get_all_channel(page)
         .await
         .map_err(ApiError::from)
         .map(|ref channels| {
             ApiSuccess::new(
                 StatusCode::OK,
-                channels.iter().map(|channel| channel.into()).collect(),
+                ChannelsResponse {
+                    data: channels.0.iter().map(|channel| channel.into()).collect(),
+                    total: channels.1,
+                    page: page,
+                },
             )
         })
 }

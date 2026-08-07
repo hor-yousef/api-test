@@ -31,7 +31,14 @@ pub struct DBChannel {
     pub user_id: i64,
     pub required_auth: Option<bool>,
 }
-
+#[derive(sqlx::FromRow)]
+pub struct ViewUserDateDB {
+    first_name: String,
+    last_name: Option<String>,
+    email: String,
+    username: String,
+    id: i64,
+}
 impl PostgreSQL {
     pub async fn new(path: &str) -> Result<PostgreSQL, Error> {
         let opts = PgConnectOptions::from_str(path)?;
@@ -106,24 +113,25 @@ impl PostgreSQL {
     }
 }
 impl UserRepository for PostgreSQL {
-    async fn get_all_user(&self) -> Result<Vec<ViewUserDate>, GetUsersError> {
-        let rows: Vec<(String, String, String, String, i64)> =
-            sqlx::query_as::<_, (String, String, String, String, i64)>(
-                "SELECT first_name, last_name, email, username, id FROM users",
-            )
-            .fetch_all(&self.conn)
-            .await
-            .map_err(|err| GetUsersError::Unknown(Box::new(err)))?;
+    async fn get_all_user(&self, page: i64) -> Result<Vec<ViewUserDate>, GetUsersError> {
+        let rows: Vec<ViewUserDateDB> = sqlx::query_as!(
+            ViewUserDateDB,
+            "SELECT first_name, last_name, email, username, id FROM users order by id asc LIMIT 10 OFFSET $1",
+            page * 10,
+        )
+        .fetch_all(&self.conn)
+        .await
+        .map_err(|err| GetUsersError::Unknown(Box::new(err)))?;
 
         let users = rows
             .into_iter()
-            .map(|(first_name, last_name, email, username, id)| {
+            .map(|db_data| {
                 ViewUserDate::new(
-                    email,
-                    first_name,
-                    last_name,
-                    username,
-                    id.try_into().unwrap(),
+                    db_data.email,
+                    db_data.first_name,
+                    db_data.last_name.unwrap_or("".to_string()).to_string(),
+                    db_data.username,
+                    db_data.id.try_into().unwrap(),
                 )
             })
             .collect();
@@ -295,7 +303,7 @@ impl UserRepository for PostgreSQL {
             //     value.id.try_into().unwrap()
             // ))
             Ok(ViewUserDate::new(
-                value.email.unwrap_or("".to_string()).to_string(),
+                value.email,
                 value.first_name,
                 value.last_name.unwrap_or("".to_string()).to_string(),
                 value.username,
@@ -304,7 +312,40 @@ impl UserRepository for PostgreSQL {
         })
     }
 
-    async fn get_all_channel(&self) -> Result<Vec<Channel>, ChannelErrorRequest> {
+    async fn get_all_channel(&self, page: i64) -> Result<Vec<Channel>, ChannelErrorRequest> {
+        let rows: Vec<DBChannel> = sqlx::query_as!(
+            DBChannel,
+            r#"SELECT
+                    id,
+                    title,
+                    disabled AS "disabled: bool",
+                    user_id,
+                    required_auth
+                FROM
+                    channel
+                order by id asc
+                LIMIT 10 OFFSET $1
+            "#,
+            page * 10
+        )
+        .fetch_all(&self.conn)
+        .await
+        .map_err(|err| ChannelErrorRequest::Unknown(Box::new(err)))?;
+        let channel = rows
+            .into_iter()
+            .map(|channel| {
+                Channel::new(
+                    ChannelTitle::new(channel.title).unwrap(),
+                    channel.disabled.unwrap_or_default(),
+                    channel.user_id,
+                    channel.id,
+                    channel.required_auth.unwrap_or_default(),
+                )
+            })
+            .collect();
+        Ok(channel)
+    }
+    async fn get_all_no_pagination(&self) -> Result<Vec<Channel>, ChannelErrorRequest> {
         let rows: Vec<DBChannel> = sqlx::query_as!(
             DBChannel,
             r#"SELECT id, title, disabled AS "disabled: bool", user_id, required_auth FROM channel"#
@@ -325,5 +366,19 @@ impl UserRepository for PostgreSQL {
             })
             .collect();
         Ok(channel)
+    }
+    async fn get_channel_total(&self) -> Result<i64, ChannelErrorRequest> {
+        let result = query!("select count(1) as channel_count from channel")
+            .fetch_one(&self.conn)
+            .await
+            .map_err(|err| ChannelErrorRequest::Unknown(Box::new(err)))?;
+        Ok(result.channel_count.unwrap_or_else(|| 0))
+    }
+    async fn get_user_total(&self) -> Result<i64, GetUsersError> {
+        let result = query!("select count(1) as user_count from users")
+            .fetch_one(&self.conn)
+            .await
+            .map_err(|err| GetUsersError::Unknown(Box::new(err)))?;
+        Ok(result.user_count.unwrap_or_else(|| 0))
     }
 }
