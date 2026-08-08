@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO CHANNEL(user_id, title, disabled)VALUES($1, $2, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e2f98ce42cb8c07d67c3f8cc3f300941b2b2b49b99a6d6e2448fae3ec68b1784"
+}

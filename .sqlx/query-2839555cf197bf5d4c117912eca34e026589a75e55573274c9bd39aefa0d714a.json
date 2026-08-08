@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select count(1) as channel_count from channel",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "channel_count",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "2839555cf197bf5d4c117912eca34e026589a75e55573274c9bd39aefa0d714a"
+}

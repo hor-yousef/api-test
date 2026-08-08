@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "api-test"
+name = "api"
 version = "0.1.0"
 dependencies = [
  "argon2",
