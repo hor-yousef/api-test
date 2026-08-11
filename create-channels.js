@@ -2,7 +2,7 @@ import http from 'k6/http';
 import { check } from 'k6';
 
 const BASE_URL = 'http://localhost:8080/api/v1';
-const TOKEN = __ENV.JWT_TOKEN;
+const TOKEN = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI2IiwiZXhwIjoxNzg2NDMwMTkwLCJpYXQiOjE3ODY0MjkyOTB9.tlVo4p8vnUkn3p2QAtczwgyFAqTiQgTq5Wz3sr23kR8";
 
 export const options = {
     scenarios: {
