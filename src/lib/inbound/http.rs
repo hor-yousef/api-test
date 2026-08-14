@@ -10,12 +10,14 @@ use axum::{
     routing::{get, post},
 };
 use tokio::net::TcpListener;
+use tower_http::services::ServeDir;
 
 use crate::{
     domain::channels::{models::user::Token, ports::UserService},
     inbound::{
         http::handler::{
             channel::{create_channel, get_channels},
+            channels_html::channels_html,
             create_user::{create_user, login_user},
             get_users::get_users,
             ws::{ws_handler, ws_publish},
@@ -87,6 +89,7 @@ impl HttpServer {
             user_service: user_service,
             broker: Arc::clone(&websocket_channel),
         };
+        let rate_limit = tower_http::limit::RequestBodyLimitLayer::new(100);
         let router = axum::Router::new()
             .nest(
                 "/api/v1",
@@ -96,7 +99,10 @@ impl HttpServer {
                     .merge(ws_route(Arc::clone(&websocket_channel), ser_ws))
                     .route("/health", get(async || "Waking Fine")),
             )
+            .nest("/channels", Router::new().route("/", get(channels_html)))
+            .nest_service("/static", ServeDir::new("static"))
             .layer(trace_layers)
+            .layer(rate_limit)
             .with_state(state);
 
         let lis = TcpListener::bind(format!("0.0.0.0:{}", config.port)).await?;

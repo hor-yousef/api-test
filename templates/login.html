@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}
+Login - Channel API
+{% endblock %}
+
+{% block content %}
+
+<div class="flex min-h-[calc(100vh-220px)] items-center justify-center">
+
+    <div class="w-full max-w-md">
+
+        <!-- Header -->
+        <div class="mb-8 text-center">
+            <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-600 shadow-sm">
+                <svg
+                    class="h-7 w-7 text-white"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <path
+                        d="M4 6.5C4 5.67 4.67 5 5.5 5H18.5C19.33 5 20 5.67 20 6.5V17.5C20 18.33 19.33 19 18.5 19H5.5C4.67 19 4 18.33 4 17.5V6.5Z"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                    />
+
+                    <path
+                        d="M8 9L11 12L8 15"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+
+                    <path
+                        d="M13 15H16"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                    />
+                </svg>
+            </div>
+
+            <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+                Welcome back
+            </h1>
+
+            <p class="mt-2 text-sm text-gray-500">
+                Sign in to your Channel API account
+            </p>
+        </div>
+
+
+        <!-- Login Card -->
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+
+            {% if error != "" %}
+            <div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
+                <p class="text-sm font-medium text-red-700">
+                    {{ error }}
+                </p>
+            </div>
+            {% endif %}
+
+            <form method="post" action="/login" class="space-y-5">
+
+                <!-- Email -->
+                <div>
+                    <label
+                        for="email"
+                        class="mb-2 block text-sm font-medium text-gray-700"
+                    >
+                        Email
+                    </label>
+
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        autocomplete="email"
+                        required
+                        placeholder="you@example.com"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                    >
+                </div>
+
+
+                <!-- Password -->
+                <div>
+                    <div class="mb-2 flex items-center justify-between">
+                        <label
+                            for="password"
+                            class="block text-sm font-medium text-gray-700"
+                        >
+                            Password
+                        </label>
+
+                        <a
+                            href="/forgot-password"
+                            class="text-sm font-medium text-teal-600 hover:text-teal-700"
+                        >
+                            Forgot password?
+                        </a>
+                    </div>
+
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        autocomplete="current-password"
+                        required
+                        placeholder="Enter your password"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                    >
+                </div>
+
+
+                <!-- Remember -->
+                <div class="flex items-center">
+                    <input
+                        id="remember"
+                        name="remember"
+                        type="checkbox"
+                        class="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
+                    >
+
+                    <label
+                        for="remember"
+                        class="ml-2 text-sm text-gray-600"
+                    >
+                        Remember me
+                    </label>
+                </div>
+
+
+                <!-- Submit -->
+                <button
+                    type="submit"
+                    class="w-full rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2"
+                >
+                    Sign in
+                </button>
+
+            </form>
+
+        </div>
+
+
+        <!-- Register -->
+        <p class="mt-6 text-center text-sm text-gray-500">
+            Don't have an account?
+            <a
+                href="/register"
+                class="font-medium text-teal-600 hover:text-teal-700"
+            >
+                Create an account
+            </a>
+        </p>
+
+    </div>
+
+</div>
+
+{% endblock %}
