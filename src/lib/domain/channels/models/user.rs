@@ -13,9 +13,16 @@ pub struct FirstName(String);
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
 pub struct LastName(String);
 
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
+pub struct APIKeyTitle(String);
+
 #[derive(Debug, Clone, Error)]
 #[error("First name cannot be empty")]
 pub struct FirstNameError;
+
+#[derive(Debug, Clone, Error)]
+#[error("title cannot be empty")]
+pub struct APIKeyTitleError;
 
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
 pub struct Username(String);
@@ -52,6 +59,15 @@ pub struct User {
     username: Username,
 }
 
+pub struct APIKey {
+    id: String,
+    user_id: i64,
+    title: APIKeyTitle,
+    disabled: bool,
+    created_at: DateTime<Utc>,
+    expires_at: DateTime<Utc>,
+}
+
 pub struct Session {
     id: i64,
     user_id: i64,
@@ -65,6 +81,32 @@ pub struct SessionCreateRequest {
     pub session_token: Token,
     pub created_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
+}
+
+pub struct APIKeyCreateRequest {
+    pub user_id: i64,
+    pub title: APIKeyTitle,
+    pub created_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
+    pub disabled: boolean,
+}
+
+impl APIKeyCreateRequest {
+    pub fn new(
+        user_id: i64,
+        title: APIKeyTitle,
+        created_at: DateTime<Utc>,
+        expires_at: DateTime<Utc>,
+        disabled: boolean,
+    ) -> Self {
+        APIKeyCreateRequest {
+            user_id,
+            title,
+            created_at,
+            expires_at,
+            disabled,
+        }
+    }
 }
 impl SessionCreateRequest {
     pub fn new(
@@ -111,6 +153,44 @@ impl Session {
     }
     pub fn expires_at(&self) -> &DateTime<Utc> {
         &self.expires_at
+    }
+}
+
+impl APIKey {
+    pub fn new(
+        user_id: i64,
+        title: APIKeyTitle,
+        created_at: DateTime<Utc>,
+        expires_at: DateTime<Utc>,
+        disabled: boolean,
+        id: String,
+    ) -> Self {
+        Self {
+            id: id,
+            user_id,
+            title,
+            disabled,
+            created_at,
+            expires_at,
+        }
+    }
+    pub fn id(&self) -> &String {
+        &self.id
+    }
+    pub fn user_id(&self) -> &i64 {
+        &self.user_id
+    }
+    pub fn session_token(&self) -> &Token {
+        &self.session_token
+    }
+    pub fn created_at(&self) -> &DateTime<Utc> {
+        &self.created_at
+    }
+    pub fn expires_at(&self) -> &DateTime<Utc> {
+        &self.expires_at
+    }
+    pub fn disabled(&self) -> &boolean {
+        &self.disabled
     }
 }
 impl User {
