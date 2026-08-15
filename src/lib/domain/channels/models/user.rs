@@ -88,7 +88,7 @@ pub struct APIKeyCreateRequest {
     pub title: APIKeyTitle,
     pub created_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
-    pub disabled: boolean,
+    pub disabled: bool,
 }
 
 impl APIKeyCreateRequest {
@@ -97,7 +97,7 @@ impl APIKeyCreateRequest {
         title: APIKeyTitle,
         created_at: DateTime<Utc>,
         expires_at: DateTime<Utc>,
-        disabled: boolean,
+        disabled: bool,
     ) -> Self {
         APIKeyCreateRequest {
             user_id,
@@ -162,7 +162,7 @@ impl APIKey {
         title: APIKeyTitle,
         created_at: DateTime<Utc>,
         expires_at: DateTime<Utc>,
-        disabled: boolean,
+        disabled: bool,
         id: String,
     ) -> Self {
         Self {
@@ -180,8 +180,8 @@ impl APIKey {
     pub fn user_id(&self) -> &i64 {
         &self.user_id
     }
-    pub fn session_token(&self) -> &Token {
-        &self.session_token
+    pub fn title(&self) -> &APIKeyTitle {
+        &self.title
     }
     pub fn created_at(&self) -> &DateTime<Utc> {
         &self.created_at
@@ -189,7 +189,7 @@ impl APIKey {
     pub fn expires_at(&self) -> &DateTime<Utc> {
         &self.expires_at
     }
-    pub fn disabled(&self) -> &boolean {
+    pub fn disabled(&self) -> &bool {
         &self.disabled
     }
 }
@@ -463,6 +463,11 @@ impl std::fmt::Display for Token {
         write!(f, "{}", self.0)
     }
 }
+impl std::fmt::Display for APIKeyTitle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
 #[derive(Debug, Error)]
 pub enum CreateUserError {
     #[error("duplicated user with email {email}")]
@@ -475,6 +480,17 @@ pub enum CreateUserError {
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }
 
+#[derive(Debug, Error)]
+pub enum APIKeyError {
+    #[error("invalid api key")]
+    InvalidAPIKey,
+
+    #[error("expired api key")]
+    ExpiredAPIKey,
+
+    #[error(transparent)]
+    Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
+}
 #[derive(Debug, Error)]
 pub enum GetUserError {
     #[error("email or password invalid")]

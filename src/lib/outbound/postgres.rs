@@ -4,16 +4,17 @@ use chrono::{DateTime, Utc};
 use sqlx::{
     Error, Executor, PgPool, Transaction,
     postgres::{self, PgConnectOptions},
-    query,
+    query, query_scalar,
 };
 
 use crate::domain::channels::{
     models::{
         channel::{Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest},
         user::{
-            AuthenticationTokenError, CreateUserError, CreateUserSessionError, EmailAddress,
-            FirstName, GetUserError, GetUserRequest, GetUsersError, LastName, Password, Session,
-            SessionCreateRequest, Token, User, UserCreateRequest, Username, ViewUserDate,
+            APIKey, APIKeyCreateRequest, APIKeyError, AuthenticationTokenError, CreateUserError,
+            CreateUserSessionError, EmailAddress, FirstName, GetUserError, GetUserRequest,
+            GetUsersError, LastName, Password, Session, SessionCreateRequest, Token, User,
+            UserCreateRequest, Username, ViewUserDate,
         },
     },
     ports::UserRepository,
@@ -110,6 +111,27 @@ impl PostgreSQL {
         );
         let result = tx.execute(q).await?;
         Ok(result.rows_affected().try_into().unwrap())
+    }
+    pub async fn save_api_key(
+        &self,
+        tx: &mut Transaction<'_, postgres::Postgres>,
+        user_id: i32,
+        title: String,
+        created_at: DateTime<Utc>,
+        expires_at: DateTime<Utc>,
+    ) -> Result<String, Error> {
+        let expired_at = expires_at.naive_utc();
+        let created = created_at.naive_utc();
+        let q = query_scalar!(
+            "INSERT INTO api_key(title, user_id, expires_at, created_at) VALUES($1, $2, $3, $4) returning id",
+            title,
+            user_id,
+            expired_at,
+            created
+        )
+        .fetch_one(&mut **tx)
+        .await?;
+        Ok(q.to_string())
     }
 }
 impl UserRepository for PostgreSQL {
@@ -380,5 +402,44 @@ impl UserRepository for PostgreSQL {
             .await
             .map_err(|err| GetUsersError::Unknown(Box::new(err)))?;
         Ok(result.user_count.unwrap_or_else(|| 0))
+    }
+    async fn create_api_key(
+        &self,
+        api_key_request: &APIKeyCreateRequest,
+    ) -> Result<APIKey, APIKeyError> {
+        let mut tx = self.conn.begin().await.map_err(|err| {
+            tracing::debug!(
+                "Has an error in create_api_key while start transaction {} ",
+                err
+            );
+            APIKeyError::Unknown(Box::new(err))
+        })?;
+        let result = self
+            .save_api_key(
+                &mut tx,
+                api_key_request.user_id.try_into().unwrap(),
+                api_key_request.title.to_string(),
+                api_key_request.created_at,
+                api_key_request.expires_at,
+            )
+            .await
+            .map_err(|err| {
+                tracing::debug!(
+                    "Has an error in create_api_key while start transaction {} ",
+                    err
+                );
+                APIKeyError::Unknown(Box::new(err))
+            })?;
+        tx.commit()
+            .await
+            .map_err(|err| APIKeyError::Unknown(Box::new(err)))?;
+        Ok(APIKey::new(
+            api_key_request.user_id,
+            api_key_request.title.clone(),
+            api_key_request.created_at,
+            api_key_request.expires_at,
+            api_key_request.disabled,
+            result,
+        ))
     }
 }

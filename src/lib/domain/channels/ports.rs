@@ -1,9 +1,10 @@
 use crate::domain::channels::models::{
     channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
     user::{
-        AuthenticationTokenError, CreateUserError, CreateUserSessionError, GetUserError,
-        GetUserRequest, GetUsersError, Password, PasswordHashingError, Session,
-        SessionCreateRequest, Token, User, UserCreateRequest, ViewUserDate,
+        APIKey, APIKeyCreateRequest, APIKeyError, AuthenticationTokenError, CreateUserError,
+        CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError, Password,
+        PasswordHashingError, Session, SessionCreateRequest, Token, User, UserCreateRequest,
+        ViewUserDate,
     },
 };
 
@@ -87,6 +88,10 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<Vec<Channel>, ChannelErrorRequest>> + Send;
     fn get_user_total(&self) -> impl Future<Output = Result<i64, GetUsersError>> + Send;
     fn get_channel_total(&self) -> impl Future<Output = Result<i64, ChannelErrorRequest>> + Send;
+    fn create_api_key(
+        &self,
+        api_key_request: &APIKeyCreateRequest,
+    ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {
