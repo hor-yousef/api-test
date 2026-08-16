@@ -11,7 +11,7 @@ use crate::domain::channels::{
     models::{
         channel::{Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest},
         user::{
-            APIKey, APIKeyCreateRequest, APIKeyError, AuthenticationTokenError, CreateUserError,
+            APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
             CreateUserSessionError, EmailAddress, FirstName, GetUserError, GetUserRequest,
             GetUsersError, LastName, Password, Session, SessionCreateRequest, Token, User,
             UserCreateRequest, Username, ViewUserDate,
@@ -405,7 +405,7 @@ impl UserRepository for PostgreSQL {
     }
     async fn create_api_key(
         &self,
-        api_key_request: &APIKeyCreateRequest,
+        api_key_request: &CreateAPIKeyRequest,
     ) -> Result<APIKey, APIKeyError> {
         let mut tx = self.conn.begin().await.map_err(|err| {
             tracing::debug!(

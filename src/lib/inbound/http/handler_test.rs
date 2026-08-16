@@ -12,10 +12,10 @@ mod tests {
             models::{
                 channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
                 user::{
-                    AuthenticationTokenError, CreateUserError, CreateUserSessionError,
-                    EmailAddress, FirstName, GetUserError, GetUserRequest, GetUsersError, LastName,
-                    Password, Session, SessionCreateRequest, Token, User, UserCreateRequest,
-                    Username, ViewUserDate,
+                    APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest,
+                    CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUserError,
+                    GetUserRequest, GetUsersError, LastName, Password, Session,
+                    SessionCreateRequest, Token, User, UserCreateRequest, Username, ViewUserDate,
                 },
             },
             ports::UserService,
@@ -68,13 +68,16 @@ mod tests {
         ) -> Result<Channel, ChannelErrorRequest> {
             todo!()
         }
-        async fn verify_identity(&self, _: &Token) -> Result<bool, AuthenticationTokenError> {
+        async fn verify_identity(&self, _: &Token) -> Result<i64, AuthenticationTokenError> {
             todo!()
         }
         async fn get_all_channel(
             &self,
             _: i64,
         ) -> Result<(Vec<Channel>, i64), ChannelErrorRequest> {
+            todo!()
+        }
+        async fn create_api_key(&self, _: &CreateAPIKeyRequest) -> Result<APIKey, APIKeyError> {
             todo!()
         }
     }

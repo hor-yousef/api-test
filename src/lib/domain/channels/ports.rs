@@ -1,7 +1,7 @@
 use crate::domain::channels::models::{
     channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
     user::{
-        APIKey, APIKeyCreateRequest, APIKeyError, AuthenticationTokenError, CreateUserError,
+        APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
         CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError, Password,
         PasswordHashingError, Session, SessionCreateRequest, Token, User, UserCreateRequest,
         ViewUserDate,
@@ -44,11 +44,15 @@ pub trait UserService: Clone + Send + Sync + 'static {
     fn verify_identity(
         &self,
         token: &Token,
-    ) -> impl Future<Output = Result<bool, AuthenticationTokenError>> + Send;
+    ) -> impl Future<Output = Result<i64, AuthenticationTokenError>> + Send;
     fn get_all_channel(
         &self,
         page: i64,
     ) -> impl Future<Output = Result<(Vec<Channel>, i64), ChannelErrorRequest>> + Send;
+    fn create_api_key(
+        &self,
+        api_key_request: &CreateAPIKeyRequest,
+    ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -90,7 +94,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     fn get_channel_total(&self) -> impl Future<Output = Result<i64, ChannelErrorRequest>> + Send;
     fn create_api_key(
         &self,
-        api_key_request: &APIKeyCreateRequest,
+        api_key_request: &CreateAPIKeyRequest,
     ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
 }
 
@@ -102,7 +106,7 @@ pub trait UserMetrics: Clone + Send + Sync + 'static {
 pub trait AuthenticationToken: Clone + Send + Sync + 'static {
     fn generate_access_token(
         &self,
-        user_id: &str,
+        user_id: &i64,
     ) -> impl Future<Output = Result<Token, AuthenticationTokenError>> + Send;
 
     fn generate_refresh_token(
@@ -112,7 +116,7 @@ pub trait AuthenticationToken: Clone + Send + Sync + 'static {
     fn verify_access_token(
         &self,
         token: &Token,
-    ) -> impl Future<Output = Result<bool, AuthenticationTokenError>> + Send;
+    ) -> impl Future<Output = Result<i64, AuthenticationTokenError>> + Send;
 }
 
 pub trait MemoryBrokerCatching: Clone + Send + Sync + 'static {

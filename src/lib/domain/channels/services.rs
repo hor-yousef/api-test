@@ -1,9 +1,11 @@
 use crate::domain::channels::{
-    models::channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
-    models::user::{
-        AuthenticationTokenError, CreateUserError, CreateUserSessionError, GetUserError,
-        GetUserRequest, GetUsersError, Session, SessionCreateRequest, Token, User,
-        UserCreateRequest, ViewUserDate,
+    models::{
+        channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
+        user::{
+            APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
+            CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError, Password, Session,
+            SessionCreateRequest, Token, User, UserCreateRequest, ViewUserDate,
+        },
     },
     ports::{
         AuthenticationToken, MemoryBrokerCatching, UserMetrics, UserPasswordHasher, UserRepository,
@@ -38,7 +40,6 @@ where
 {
     pub async fn new(rep: R, metrics: M, hasher: H, auth_token: A, broker: Arc<I>) -> Self {
         let channel = rep.get_all_no_pagination().await.unwrap_or_else(|_| vec![]);
-        tracing::debug!("All Get {:?}", channel);
         broker.init_broker_channels(&channel);
 
         Self {
@@ -97,15 +98,14 @@ where
             self.metrics.recorded_user_creation_failure().await;
             return Err(GetUserError::Unknown(Box::new(err)));
         }
-        let hashed: super::models::user::Password = pass_result.unwrap();
+        let hashed: Password = pass_result.unwrap();
         let n_request = req.set_hashing_password(hashed);
         let user = self.repo.get_user_by_identifier(&n_request).await?;
 
         // convert id to string slice for token generation and propagate errors
-        let id_str = user.id().to_string();
         let access_token = self
             .auth_token
-            .generate_access_token(&id_str)
+            .generate_access_token(user.id())
             .await
             .map_err(|err| GetUserError::Unknown(Box::new(err)))?;
 
@@ -121,12 +121,18 @@ where
         }
         result
     }
-    async fn verify_identity(&self, token: &Token) -> Result<bool, AuthenticationTokenError> {
+    async fn verify_identity(&self, token: &Token) -> Result<i64, AuthenticationTokenError> {
         self.auth_token.verify_access_token(token).await
     }
     async fn get_all_channel(&self, page: i64) -> Result<(Vec<Channel>, i64), ChannelErrorRequest> {
         let channel = self.repo.get_all_channel(page).await?;
         let total = self.repo.get_channel_total().await?;
         Ok((channel, total))
+    }
+    async fn create_api_key(
+        &self,
+        api_key_request: &CreateAPIKeyRequest,
+    ) -> Result<APIKey, APIKeyError> {
+        self.repo.create_api_key(api_key_request).await
     }
 }

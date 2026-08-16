@@ -83,7 +83,7 @@ pub struct SessionCreateRequest {
     pub expires_at: DateTime<Utc>,
 }
 
-pub struct APIKeyCreateRequest {
+pub struct CreateAPIKeyRequest {
     pub user_id: i64,
     pub title: APIKeyTitle,
     pub created_at: DateTime<Utc>,
@@ -91,7 +91,7 @@ pub struct APIKeyCreateRequest {
     pub disabled: bool,
 }
 
-impl APIKeyCreateRequest {
+impl CreateAPIKeyRequest {
     pub fn new(
         user_id: i64,
         title: APIKeyTitle,
@@ -99,7 +99,7 @@ impl APIKeyCreateRequest {
         expires_at: DateTime<Utc>,
         disabled: bool,
     ) -> Self {
-        APIKeyCreateRequest {
+        CreateAPIKeyRequest {
             user_id,
             title,
             created_at,
@@ -243,6 +243,16 @@ impl User {
 impl Token {
     pub fn as_token(&self) -> Token {
         Token(self.0.clone())
+    }
+}
+impl APIKeyTitle {
+    pub fn new(raw: &str) -> Result<Self, APIKeyTitleError> {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            Err(APIKeyTitleError)
+        } else {
+            Ok(Self(trimmed.to_string()))
+        }
     }
 }
 pub struct UserCreateRequest {

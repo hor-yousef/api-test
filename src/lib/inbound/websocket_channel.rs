@@ -30,7 +30,7 @@ impl InMemoryChannelBroker {
         channel: &str,
         required_auth: bool,
     ) -> (bool, broadcast::Sender<String>) {
-        tracing::debug!("In Get {:?}", self.channels.read().unwrap());
+        // tracing::debug!("In Get {:?}", self.channels.read().unwrap());
         if let Some(tx) = self.channels.read().unwrap().get(channel) {
             return tx.clone();
         }
@@ -46,7 +46,7 @@ impl InMemoryChannelBroker {
             .clone()
     }
     pub fn get_channel_info(&self, channel: &str) -> Option<(bool, broadcast::Sender<String>)> {
-        tracing::debug!("In Get {:?}", self.channels.read().unwrap());
+        // tracing::debug!("In Get {:?}", self.channels.read().unwrap());
         self.channels.read().unwrap().get(channel).cloned()
     }
 

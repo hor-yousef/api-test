@@ -29,8 +29,13 @@ use crate::{
 mod handler;
 mod handler_test;
 mod response;
+
+#[derive(Clone, Debug)]
+pub struct AuthUser {
+    pub user_id: i64,
+}
 async fn auth<U: UserService>(
-    req: Request<Body>,
+    mut req: Request<Body>,
     next: Next,
     user_service: Arc<U>,
 ) -> Result<Response, StatusCode> {
@@ -48,15 +53,16 @@ async fn auth<U: UserService>(
     if has_barer {
         token = Token::new(&auth_header[7..]).map_err(|_| StatusCode::UNAUTHORIZED)?;
     }
-    if user_service
+    let result = user_service
         .verify_identity(&token)
         .await
-        .map_err(|_| StatusCode::UNAUTHORIZED)?
-    {
-        Ok(next.run(req).await)
-    } else {
-        Err(StatusCode::UNAUTHORIZED)
-    }
+        .map_err(|_| StatusCode::UNAUTHORIZED)?;
+
+    req.extensions_mut().insert(AuthUser { user_id: result });
+    Ok(next.run(req).await)
+    // } else {
+    //     Err(StatusCode::UNAUTHORIZED)
+    // }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HttpServerConfig<'a> {
