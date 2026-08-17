@@ -1,5 +1,4 @@
 use axum::{Json, extract::State, http::StatusCode};
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -8,15 +7,13 @@ use crate::{
         models::channel::ChannelErrorRequest,
         models::user::{
             CreateUserError, CreateUserSessionError, EmailAddress, EmailAddressError, FirstName,
-            FirstNameError, GetUserError, GetUserRequest, LastName, Password, PasswordError,
-            PasswordHashingError, Session, SessionCreateRequest, Token, User, UserCreateRequest,
-            Username, UsernameError,
+            FirstNameError, LastName, Password, PasswordError, PasswordHashingError, User,
+            UserCreateRequest, Username, UsernameError,
         },
         ports::UserService,
     },
     inbound::http::{
         AppState,
-        handler::get_users::UserResponseData,
         response::{ApiError, ApiSuccess},
     },
 };
@@ -39,38 +36,6 @@ pub struct CreateUserResponseData {
     pub password: String,
 }
 
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
-pub struct SessionResponseData {
-    id: i64,
-    user_id: i64,
-    session_token: String,
-    created_at: String,
-    expires_at: String,
-}
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
-pub struct LoginUserRequestBody {
-    email: String,
-    password: String,
-}
-
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
-pub struct LoginUserResponseData {
-    user_info: UserResponseData,
-    session: SessionResponseData,
-    access_token: String,
-}
-
-impl From<&Session> for SessionResponseData {
-    fn from(val: &Session) -> Self {
-        Self {
-            created_at: val.created_at().to_rfc2822(),
-            expires_at: val.expires_at().to_rfc2822(),
-            id: *val.id(),
-            session_token: val.session_token().to_string(),
-            user_id: *val.user_id(),
-        }
-    }
-}
 impl From<&User> for CreateUserResponseData {
     fn from(value: &User) -> Self {
         Self {
@@ -84,17 +49,6 @@ impl From<&User> for CreateUserResponseData {
     }
 }
 
-impl From<GetUserError> for ApiError {
-    fn from(value: GetUserError) -> Self {
-        let msg = match &value {
-            GetUserError::NotFound => "User not found".to_string(),
-            GetUserError::Unknown(v) => v.to_string(),
-        };
-        match value {
-            _ => Self::UnprocessableEntity(msg),
-        }
-    }
-}
 #[derive(Debug, Clone, Error)]
 enum ParseCreateUserRequestError {
     #[error(transparent)]
@@ -107,16 +61,6 @@ enum ParseCreateUserRequestError {
     PasswordHashingError(#[from] PasswordHashingError),
     #[error(transparent)]
     UsernameError(#[from] UsernameError),
-}
-
-#[derive(Debug, Clone, Error)]
-enum ParseLoginUserRequestError {
-    #[error(transparent)]
-    EmailAddress(#[from] EmailAddressError),
-    #[error(transparent)]
-    UsernameError(#[from] UsernameError),
-    #[error(transparent)]
-    PasswordError(#[from] PasswordError),
 }
 
 impl From<CreateUserError> for ApiError {
@@ -171,18 +115,6 @@ impl From<ParseCreateUserRequestError> for ApiError {
         }
     }
 }
-impl From<ParseLoginUserRequestError> for ApiError {
-    fn from(value: ParseLoginUserRequestError) -> Self {
-        let msg = match &value {
-            ParseLoginUserRequestError::EmailAddress(email) => {
-                format!("email address {} is invalid", email)
-            }
-            ParseLoginUserRequestError::UsernameError(_) => "Username can't be empty".to_string(),
-            ParseLoginUserRequestError::PasswordError(_) => "Password is invalid".to_string(),
-        };
-        Self::UnprocessableEntity(msg)
-    }
-}
 
 impl From<CreateUserSessionError> for ApiError {
     fn from(value: CreateUserSessionError) -> Self {
@@ -208,13 +140,6 @@ impl CreateUserRequestBody {
         ))
     }
 }
-impl LoginUserRequestBody {
-    /// Converts the HTTP request body into a domain request.
-    fn try_into_domain(&self) -> Result<GetUserRequest, ParseLoginUserRequestError> {
-        let password = Password::new(&self.password)?;
-        Ok(GetUserRequest::new(self.email.clone(), password))
-    }
-}
 
 /// Create a new [User].
 ///
@@ -236,41 +161,4 @@ pub async fn create_user<UB: UserService>(
             // let data = CreateUserRequestBody
             ApiSuccess::new(StatusCode::CREATED, user.into())
         })
-}
-
-/// Login [User] and Create new [Session].
-///
-/// # Responses
-///
-/// - 400 Ok: the [User] was successfully Login.
-/// - 422 Unprocessable entity: An [User] with the same name already exists.
-/// - 422 Unprocessable entity: An [User] with the same name already exists.
-pub async fn login_user<UB: UserService>(
-    State(state): State<AppState<UB>>,
-    Json(body): Json<LoginUserRequestBody>,
-) -> Result<ApiSuccess<LoginUserResponseData>, ApiError> {
-    let domain_req = body.try_into_domain()?;
-    let user = state
-        .user_service
-        .get_user(&domain_req)
-        .await
-        .map_err(ApiError::from)?;
-    let session = state
-        .user_service
-        .create_session(&SessionCreateRequest::new(
-            *user.0.id(),
-            Token::new("session_token").unwrap(),
-            DateTime::from(Utc::now()),
-            DateTime::from(Utc::now()),
-        ))
-        .await
-        .map_err(ApiError::from)?;
-    Ok(ApiSuccess::new(
-        StatusCode::OK,
-        LoginUserResponseData {
-            user_info: UserResponseData::from(&user.0),
-            session: SessionResponseData::from(&session),
-            access_token: user.1.to_string(),
-        },
-    ))
 }

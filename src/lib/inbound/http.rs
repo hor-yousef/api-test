@@ -19,8 +19,9 @@ use crate::{
             api_key::create_api_key,
             channel::{create_channel, get_channels},
             channels_html::channels_html,
-            create_user::{create_user, login_user},
+            create_user::create_user,
             get_users::get_users,
+            user_login::login_user,
             ws::{ws_handler, ws_publish},
         },
         websocket_channel::InMemoryChannelBroker,
@@ -99,6 +100,7 @@ impl HttpServer {
         let body_limit = tower_http::limit::RequestBodyLimitLayer::new(10 * 1024);
         // let rate_limit = RateLimitLayer::new(100, Duration::from_secs(1));
         let router = axum::Router::new()
+            .merge(ui_route())
             .nest(
                 "/api/v1",
                 Router::new()
@@ -107,7 +109,6 @@ impl HttpServer {
                     .merge(ws_route(Arc::clone(&websocket_channel), ser_ws))
                     .route("/health", get(async || "Waking Fine")),
             )
-            .nest("/channels", Router::new().route("/", get(channels_html)))
             .nest_service("/static", ServeDir::new("static"))
             .layer(trace_layers)
             .layer(body_limit)
@@ -168,4 +169,8 @@ fn ws_route<UB: UserService>(
                 }
             }
         }))
+}
+
+fn ui_route<UB: UserService>() -> Router<AppState<UB>> {
+    Router::new().route("/channel", get(channels_html::<UB>))
 }

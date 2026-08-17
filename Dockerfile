@@ -3,22 +3,21 @@ FROM rust:1.97.1-slim-trixie AS builder
 
 WORKDIR /app
 
-# Dependency files
 COPY Cargo.toml Cargo.lock ./
 COPY .sqlx ./.sqlx
 
-# Create dummy source files for dependency caching
 RUN mkdir -p src/bin/server src/lib \
     && echo 'pub fn dummy() {}' > src/lib/lib.rs \
     && echo 'fn main() {}' > src/bin/server/main.rs \
     && SQLX_OFFLINE=true cargo build --release --bin api_server \
     && rm -rf src
 
-# Actual source
 COPY src ./src
-
-# Build application
-RUN SQLX_OFFLINE=true cargo build --release --bin api_server \
+COPY templates ./templates
+COPY static ./static
+# Touch the source files so Cargo realizes they are newer than the cached dummy build
+RUN touch src/lib/lib.rs src/bin/server/main.rs \
+    && SQLX_OFFLINE=true cargo build --release --bin api_server \
     && strip target/release/api_server
 
 
