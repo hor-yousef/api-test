@@ -7,8 +7,9 @@ WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY .sqlx ./.sqlx
 
-# Create dummy binary at the REAL binary path
-RUN mkdir -p src/bin/server \
+# Create dummy source files for dependency caching
+RUN mkdir -p src/bin/server src/lib \
+    && echo 'pub fn dummy() {}' > src/lib/lib.rs \
     && echo 'fn main() {}' > src/bin/server/main.rs \
     && SQLX_OFFLINE=true cargo build --release --bin api_server \
     && rm -rf src
