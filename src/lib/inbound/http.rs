@@ -16,6 +16,7 @@ use crate::{
     domain::channels::{models::user::Token, ports::UserService},
     inbound::{
         http::handler::{
+            api_key::create_api_key,
             channel::{create_channel, get_channels},
             channels_html::channels_html,
             create_user::{create_user, login_user},
@@ -95,7 +96,8 @@ impl HttpServer {
             user_service: user_service,
             broker: Arc::clone(&websocket_channel),
         };
-        let rate_limit = tower_http::limit::RequestBodyLimitLayer::new(100);
+        let body_limit = tower_http::limit::RequestBodyLimitLayer::new(10 * 1024);
+        // let rate_limit = RateLimitLayer::new(100, Duration::from_secs(1));
         let router = axum::Router::new()
             .nest(
                 "/api/v1",
@@ -108,7 +110,7 @@ impl HttpServer {
             .nest("/channels", Router::new().route("/", get(channels_html)))
             .nest_service("/static", ServeDir::new("static"))
             .layer(trace_layers)
-            .layer(rate_limit)
+            .layer(body_limit)
             .with_state(state);
 
         let lis = TcpListener::bind(format!("0.0.0.0:{}", config.port)).await?;
@@ -135,6 +137,7 @@ fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> Router<AppState<UB>> {
         .route("/users", get(get_users::<UB>))
         .route("/channel", post(create_channel::<UB>))
         .route("/channel", get(get_channels::<UB>))
+        .route("/api-key", post(create_api_key::<UB>))
         .layer(middleware::from_fn(move |req: Request<Body>, next| {
             let ser = Arc::clone(&ser);
             auth(req, next, ser)

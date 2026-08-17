@@ -46,8 +46,8 @@ pub struct CreateAPIResponse {
     created_at: DateTime<Utc>,
 }
 
-impl From<&APIKey> for CreateAPIResponse {
-    fn from(value: &APIKey) -> Self {
+impl From<APIKey> for CreateAPIResponse {
+    fn from(value: APIKey) -> Self {
         CreateAPIResponse {
             id: (*value.id()).clone().to_string(),
             title: value.title().to_string(),
@@ -74,6 +74,16 @@ impl From<APIKeyError> for ApiError {
 enum ParseCreateAPIKeyRequestError {
     #[error(transparent)]
     APIKeyTitle(#[from] APIKeyTitleError),
+}
+
+impl From<ParseCreateAPIKeyRequestError> for ApiError {
+    fn from(value: ParseCreateAPIKeyRequestError) -> Self {
+        match &value {
+            ParseCreateAPIKeyRequestError::APIKeyTitle(_) => {
+                Self::UnprocessableEntity("API Key title is not valid".to_string())
+            }
+        }
+    }
 }
 
 pub async fn create_api_key<UB: UserService>(

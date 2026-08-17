@@ -1,25 +1,33 @@
 # ---------- Build ----------
-FROM rust:1.97.1-bookworm AS builder
+FROM rust:1.97.1-slim-trixie AS builder
 
 WORKDIR /app
 
-COPY . .
+# Dependency files
+COPY Cargo.toml Cargo.lock ./
+COPY .sqlx ./.sqlx
 
-RUN cargo build --release --bin api_server
+# Create dummy binary at the REAL binary path
+RUN mkdir -p src/bin/server \
+    && echo 'fn main() {}' > src/bin/server/main.rs \
+    && SQLX_OFFLINE=true cargo build --release --bin api_server \
+    && rm -rf src
+
+# Actual source
+COPY src ./src
+
+# Build application
+RUN SQLX_OFFLINE=true cargo build --release --bin api_server \
+    && strip target/release/api_server
 
 
 # ---------- Runtime ----------
-FROM debian:bookworm-slim
+FROM gcr.io/distroless/cc-debian13:nonroot
 
 WORKDIR /app
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY --from=builder /app/target/release/api_server /app/api_server
+COPY --from=builder /app/target/release/api_server ./api_server
 
 EXPOSE 8080
 
-CMD ["./api_server"]
+ENTRYPOINT ["/app/api_server"]
