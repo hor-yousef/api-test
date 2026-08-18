@@ -56,6 +56,7 @@ impl<T: Serialize + PartialEq> IntoResponse for ApiSuccess<T> {
 pub enum ApiError {
     InternalServerError(String),
     UnprocessableEntity(String),
+    Unauthorized(String),
 }
 
 impl From<Error> for ApiError {
@@ -85,6 +86,11 @@ impl IntoResponse for ApiError {
                     StatusCode::UNPROCESSABLE_ENTITY,
                     msg,
                 )),
+            )
+                .into_response(),
+            Self::Unauthorized(msg) => (
+                StatusCode::UNAUTHORIZED,
+                Json(ApiResponseBody::new_error(StatusCode::UNAUTHORIZED, msg)),
             )
                 .into_response(),
         }

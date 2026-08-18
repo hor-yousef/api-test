@@ -3,8 +3,8 @@ use crate::domain::channels::{
         channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
         user::{
             APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
-            CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError, Password, Session,
-            SessionCreateRequest, Token, User, UserCreateRequest, ViewUserDate,
+            CreateUserSessionError, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
+            Password, Session, SessionCreateRequest, Token, User, UserCreateRequest, ViewUserDate,
         },
     },
     ports::{
@@ -134,5 +134,18 @@ where
         api_key_request: &CreateAPIKeyRequest,
     ) -> Result<APIKey, APIKeyError> {
         self.repo.create_api_key(api_key_request).await
+    }
+    async fn refresh_token(
+        &self,
+        refresh_token: &Token,
+    ) -> Result<Token, super::models::user::GetSessionError> {
+        match self.repo.get_session(refresh_token).await {
+            Ok(data) => self
+                .auth_token
+                .generate_access_token(data.user_id())
+                .await
+                .map_err(|_| GetSessionError::FailToGenerateToken),
+            Err(err) => Err(err.into()),
+        }
     }
 }

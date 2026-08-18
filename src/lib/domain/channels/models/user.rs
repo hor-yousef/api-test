@@ -532,6 +532,8 @@ pub enum GetSessionError {
     #[error("Invalid refresh token, Login again to get valid token")]
     InvalidRefreshToken,
 
+    #[error("Fail to generate token, please try again")]
+    FailToGenerateToken,
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }

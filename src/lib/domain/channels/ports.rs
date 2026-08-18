@@ -3,8 +3,8 @@ use crate::domain::channels::models::{
     user::{
         APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
         CreateUserSessionError, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
-        Password, PasswordHashingError, RefreshTokenRequest, Session, SessionCreateRequest, Token,
-        User, UserCreateRequest, ViewUserDate,
+        Password, PasswordHashingError, Session, SessionCreateRequest, Token, User,
+        UserCreateRequest, ViewUserDate,
     },
 };
 
@@ -53,6 +53,11 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         api_key_request: &CreateAPIKeyRequest,
     ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
+
+    fn refresh_token(
+        &self,
+        refresh_token: &Token,
+    ) -> impl Future<Output = Result<Token, GetSessionError>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -74,7 +79,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     fn get_session(
         &self,
         refresh_toke: &Token,
-    ) -> impl Future<Output = Result<Session, AuthenticationTokenError>> + Send;
+    ) -> impl Future<Output = Result<Session, GetSessionError>> + Send;
     fn get_user_by_identifier(
         &self,
         login_request: &GetUserRequest,

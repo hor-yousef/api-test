@@ -80,6 +80,12 @@ mod tests {
         async fn create_api_key(&self, _: &CreateAPIKeyRequest) -> Result<APIKey, APIKeyError> {
             todo!()
         }
+        async fn refresh_token(
+            &self,
+            _: &Token,
+        ) -> Result<Token, crate::domain::channels::models::user::GetSessionError> {
+            todo!()
+        }
     }
     #[tokio::test(flavor = "multi_thread")]
     async fn test_create_user_success() {

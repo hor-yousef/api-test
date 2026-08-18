@@ -21,6 +21,7 @@ use crate::{
             channels_html::channels_html,
             create_user::create_user,
             get_users::get_users,
+            session::refresh_token,
             user_login::login_user,
             ws::{ws_handler, ws_publish},
         },
@@ -130,6 +131,7 @@ fn api_auth_routes<UB: UserService>() -> Router<AppState<UB>> {
     Router::new()
         .route("/register", post(create_user::<UB>))
         .route("/login", post(login_user::<UB>))
+        .route("/refresh-token", post(refresh_token::<UB>))
 }
 
 fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> Router<AppState<UB>> {

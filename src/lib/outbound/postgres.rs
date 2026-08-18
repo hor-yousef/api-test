@@ -11,10 +11,10 @@ use crate::domain::channels::{
     models::{
         channel::{Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest},
         user::{
-            APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
-            CreateUserSessionError, EmailAddress, FirstName, GetUserError, GetUserRequest,
-            GetUsersError, LastName, Password, Session, SessionCreateRequest, Token, User,
-            UserCreateRequest, Username, ViewUserDate,
+            APIKey, APIKeyError, CreateAPIKeyRequest, CreateUserError, CreateUserSessionError,
+            EmailAddress, FirstName, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
+            LastName, Password, Session, SessionCreateRequest, Token, User, UserCreateRequest,
+            Username, ViewUserDate,
         },
     },
     ports::UserRepository,
@@ -250,26 +250,33 @@ impl UserRepository for PostgreSQL {
             session_id,
         ))
     }
-    async fn get_session(&self, refresh_toke: &Token) -> Result<Session, AuthenticationTokenError> {
-        let row =
-            query!(
-                "SELECT session_token, expires_at, created_at, user_id, id FROM session WHERE session_token = $1",
-                refresh_toke.as_str())
-            .fetch_one(&self.conn)
-            .await
-            .map_err(|err| AuthenticationTokenError::Unknown(Box::new(err)))?;
-        let created_at = DateTime::from_naive_utc_and_offset(row.created_at.unwrap(), Utc);
-        let expires_at = DateTime::from_naive_utc_and_offset(row.expires_at, Utc);
-        let session = Session::new(
-            row.user_id.try_into().unwrap(),
-            Token::new(&row.session_token).unwrap(),
-            created_at,
-            expires_at,
-            row.id.try_into().unwrap(),
-        );
-
-        Ok(session)
+    async fn get_session(&self, refresh_toke: &Token) -> Result<Session, GetSessionError> {
+        match  query!(
+            "SELECT session_token, expires_at, created_at, user_id, id FROM session WHERE session_token = $1",
+            refresh_toke.as_str())
+        .fetch_one(&self.conn)
+        .await {
+            Ok(row) =>{
+                let created_at = DateTime::from_naive_utc_and_offset(row.created_at.unwrap(), Utc);
+                let expires_at = DateTime::from_naive_utc_and_offset(row.expires_at, Utc);
+                let session = Session::new(
+                    row.user_id.try_into().unwrap(),
+                    Token::new(&row.session_token).unwrap(),
+                    created_at,
+                    expires_at,
+                    row.id.try_into().unwrap(),
+                );
+                Ok(session)
+            }
+            Err(sqlx::Error::RowNotFound) => {
+                Err(GetSessionError::InvalidRefreshToken)
+            }
+            Err(err) =>{
+                Err(GetSessionError::Unknown(Box::new(err)))
+            }
+        }
     }
+
     async fn create_channel(
         &self,
         channel_request: &CreateChannelRequest,
