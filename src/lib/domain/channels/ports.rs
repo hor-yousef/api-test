@@ -2,9 +2,9 @@ use crate::domain::channels::models::{
     channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
     user::{
         APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
-        CreateUserSessionError, GetUserError, GetUserRequest, GetUsersError, Password,
-        PasswordHashingError, Session, SessionCreateRequest, Token, User, UserCreateRequest,
-        ViewUserDate,
+        CreateUserSessionError, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
+        Password, PasswordHashingError, RefreshTokenRequest, Session, SessionCreateRequest, Token,
+        User, UserCreateRequest, ViewUserDate,
     },
 };
 

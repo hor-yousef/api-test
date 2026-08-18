@@ -82,7 +82,9 @@ pub struct SessionCreateRequest {
     pub created_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
 }
-
+pub struct RefreshTokenRequest {
+    pub refresh_token: Token,
+}
 pub struct CreateAPIKeyRequest {
     pub user_id: i64,
     pub title: APIKeyTitle,
@@ -521,6 +523,15 @@ pub enum AuthenticationTokenError {
 
 #[derive(Debug, Error)]
 pub enum CreateUserSessionError {
+    #[error(transparent)]
+    Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
+}
+
+#[derive(Debug, Error)]
+pub enum GetSessionError {
+    #[error("Invalid refresh token, Login again to get valid token")]
+    InvalidRefreshToken,
+
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }

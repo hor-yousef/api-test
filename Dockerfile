@@ -14,7 +14,6 @@ RUN mkdir -p src/bin/server src/lib \
 
 COPY src ./src
 COPY templates ./templates
-COPY static ./static
 # Touch the source files so Cargo realizes they are newer than the cached dummy build
 RUN touch src/lib/lib.rs src/bin/server/main.rs \
     && SQLX_OFFLINE=true cargo build --release --bin api_server \
