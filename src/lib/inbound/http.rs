@@ -23,6 +23,7 @@ use crate::{
             channels_html::channels_html,
             create_user::create_user,
             get_users::get_users,
+            session::refresh_token,
             user_login::login_user,
             ws::{ws_handler, ws_publish},
         },
