@@ -1,4 +1,5 @@
 use axum::{Json, extract::State, http::StatusCode};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -26,7 +27,7 @@ pub struct CreateUserRequestBody {
     pub password: String,
     pub username: String,
 }
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct CreateUserResponseData {
     pub id: i64,
     pub username: String,

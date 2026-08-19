@@ -1,4 +1,5 @@
 use axum::{Json, extract::State, http::StatusCode};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -22,7 +23,7 @@ impl RefreshTokenRequest {
         Token::new(&self.refresh_token).map_err(|err| ParseGetSessionError::TokenError(err))
     }
 }
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct RefreshTokenResponse {
     access_token: String,
 }

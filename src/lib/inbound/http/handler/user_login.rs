@@ -14,10 +14,11 @@ use crate::{
 };
 use axum::{Json, extract::State, http::StatusCode};
 use chrono::{DateTime, Utc};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct SessionResponseData {
     id: i64,
     user_id: i64,
@@ -30,7 +31,7 @@ pub struct LoginUserRequestBody {
     email: String,
     password: String,
 }
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct LoginUserResponseData {
     user_info: UserResponseData,
     session: SessionResponseData,

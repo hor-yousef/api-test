@@ -1,7 +1,13 @@
 use std::sync::Arc;
 
+// use aide::axum::{ApiRouter, routing::get_with};
+use aide::{
+    axum::{ApiRouter, routing::get_with},
+    openapi::{OpenApi, Tag},
+    transform::TransformOpenApi,
+};
 use axum::{
-    RequestExt, Router,
+    Extension, Json, RequestExt, Router,
     body::Body,
     extract::Path,
     http::{Request, StatusCode, header::AUTHORIZATION},
@@ -11,26 +17,29 @@ use axum::{
 };
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
-use utoipa_axum::router::OpenApiRouter;
-use utoipa_swagger_ui::SwaggerUi;
 
 use crate::{
     domain::channels::{models::user::Token, ports::UserService},
     inbound::{
-        http::handler::{
-            api_key::create_api_key,
-            channel::{create_channel, get_channels},
-            channels_html::channels_html,
-            create_user::create_user,
-            get_users::get_users,
-            session::refresh_token,
-            user_login::login_user,
-            ws::{ws_handler, ws_publish},
+        http::{
+            docs::docs_routes,
+            handler::{
+                api_key::create_api_key,
+                channel::{create_channel, get_channels},
+                channels_html::channels_html,
+                create_user::create_user,
+                get_users::{get_users, get_users_docs},
+                session::refresh_token,
+                user_login::login_user,
+                ws::{ws_handler, ws_publish},
+            },
+            response::{ApiErrorData, ApiResponseBody},
         },
         websocket_channel::InMemoryChannelBroker,
     },
 };
 
+mod docs;
 mod handler;
 mod handler_test;
 mod response;
@@ -103,13 +112,13 @@ impl HttpServer {
         };
         let body_limit = tower_http::limit::RequestBodyLimitLayer::new(10 * 1024);
         // let rate_limit = RateLimitLayer::new(100, Duration::from_secs(1));
-        let (router, api) = OpenApiRouter::new().split_for_parts();
-        let router = router
+        let mut api = OpenApi::default();
+        let router = ApiRouter::new()
+            .nest_api_service("/docs", docs_routes(state.clone()))
             .merge(ui_route())
-            .merge(SwaggerUi::new("/swagger-ui").url("/api/openapi.json", api))
             .nest(
                 "/api/v1",
-                Router::new()
+                ApiRouter::new()
                     .nest("/auth", api_auth_routes())
                     .merge(api_routes(ser))
                     .merge(ws_route(Arc::clone(&websocket_channel), ser_ws))
@@ -118,7 +127,12 @@ impl HttpServer {
             .nest_service("/static", ServeDir::new("static"))
             .layer(trace_layers)
             .layer(body_limit)
+            .finish_api_with(&mut api, api_docs)
+            .layer(Extension(Arc::new(api)))
             .with_state(state);
+
+        // let router =
+        //     router.finish_api_with(&mut api, |api| api.title("Channel API").version("1.0.0"));
 
         let lis = TcpListener::bind(format!("0.0.0.0:{}", config.port)).await?;
         Ok(Self {
@@ -132,17 +146,17 @@ impl HttpServer {
         Ok(())
     }
 }
-fn api_auth_routes<UB: UserService>() -> Router<AppState<UB>> {
-    Router::new()
+fn api_auth_routes<UB: UserService>() -> ApiRouter<AppState<UB>> {
+    ApiRouter::new()
         .route("/register", post(create_user::<UB>))
         .route("/login", post(login_user::<UB>))
         .route("/refresh-token", post(refresh_token::<UB>))
 }
 
-fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> Router<AppState<UB>> {
+fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> ApiRouter<AppState<UB>> {
     let ser = Arc::clone(&user_ser);
-    Router::new()
-        .route("/users", get(get_users::<UB>))
+    ApiRouter::new()
+        .api_route("/users", get_with(get_users::<UB>, get_users_docs::<UB>))
         .route("/channel", post(create_channel::<UB>))
         .route("/channel", get(get_channels::<UB>))
         .route("/api-key", post(create_api_key::<UB>))
@@ -180,4 +194,39 @@ fn ws_route<UB: UserService>(
 
 fn ui_route<UB: UserService>() -> Router<AppState<UB>> {
     Router::new().route("/channel", get(channels_html::<UB>))
+}
+
+fn api_docs(api: TransformOpenApi) -> TransformOpenApi {
+    api.title("Unlimited Realtime Channels")
+        .summary("An API for managing unlimited realtime channels")
+        // .description(include_str!("README.md"))
+        .tag(Tag {
+            name: "Unlimited Realtime Channels".into(),
+            description: Some("Manage unlimited realtime channels".into()),
+            ..Default::default()
+        })
+        // .security_scheme(
+        //     "ApiKey",
+        //     aide::openapi::SecurityScheme::ApiKey {
+        //         location: aide::openapi::ApiKeyLocation::Header,
+        //         name: "X-Auth-Key".into(),
+        //         description: Some("A key that is ignored.".into()),
+        //         extensions: Default::default(),
+        //     },
+        // )
+        .security_scheme(
+            "Bearer",
+            aide::openapi::SecurityScheme::Http {
+                scheme: "bearer".to_string(),
+                bearer_format: Some("JWT".to_string()),
+                description: Some("Enter your JWT token".to_string()),
+                extensions: Default::default(),
+            },
+        )
+        .default_response_with::<Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.example(ApiResponseBody::new_error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "some error happened".to_string(),
+            ))
+        })
 }

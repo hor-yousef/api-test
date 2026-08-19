@@ -1,17 +1,19 @@
+use aide::OperationIo;
 use axum::{Error, Json, http::StatusCode, response::IntoResponse};
 
+use schemars::JsonSchema;
 use serde::Serialize;
 /// Generic response structure shared by all API responses.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct ApiResponseBody<T: Serialize + PartialEq> {
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ApiResponseBody<T: Serialize + PartialEq + JsonSchema> {
     status_code: u16,
     data: T,
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ApiErrorData {
     pub message: String,
 }
-impl<T: Serialize + PartialEq> ApiResponseBody<T> {
+impl<T: Serialize + PartialEq + JsonSchema> ApiResponseBody<T> {
     pub fn new(status_code: StatusCode, data: T) -> Self {
         Self {
             status_code: status_code.as_u16(),
@@ -29,30 +31,30 @@ impl ApiResponseBody<ApiErrorData> {
     }
 }
 
-#[derive(Clone, Debug)]
-pub struct ApiSuccess<T: Serialize + PartialEq>(StatusCode, Json<ApiResponseBody<T>>);
+#[derive(Clone, Debug, OperationIo)]
+pub struct ApiSuccess<T: Serialize + JsonSchema + PartialEq>(StatusCode, Json<ApiResponseBody<T>>);
 
 impl<T> PartialEq for ApiSuccess<T>
 where
-    T: Serialize + PartialEq,
+    T: Serialize + PartialEq + JsonSchema,
 {
     fn eq(&self, other: &Self) -> bool {
         self.0 == other.0 && self.1.0 == other.1.0
     }
 }
 
-impl<T: Serialize + PartialEq> ApiSuccess<T> {
+impl<T: Serialize + PartialEq + JsonSchema> ApiSuccess<T> {
     pub fn new(status: StatusCode, data: T) -> Self {
         ApiSuccess(status, Json(ApiResponseBody::new(status, data)))
     }
 }
 
-impl<T: Serialize + PartialEq> IntoResponse for ApiSuccess<T> {
+impl<T: Serialize + PartialEq + JsonSchema> IntoResponse for ApiSuccess<T> {
     fn into_response(self) -> axum::response::Response {
         (self.0, self.1).into_response()
     }
 }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, OperationIo)]
 pub enum ApiError {
     InternalServerError(String),
     UnprocessableEntity(String),

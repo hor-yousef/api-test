@@ -1,9 +1,12 @@
+use aide::transform::TransformOperation;
 use axum::{
+    Json,
     extract::{Query, State},
     http::StatusCode,
 };
+
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
 
 use crate::{
     domain::channels::{
@@ -12,14 +15,14 @@ use crate::{
     },
     inbound::http::{
         AppState,
-        response::{ApiError, ApiSuccess},
+        response::{ApiError, ApiErrorData, ApiResponseBody, ApiSuccess},
     },
 };
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 pub struct GetUserParams {
     pub page: Option<i64>,
 }
-#[derive(Clone, Debug, Serialize, PartialEq, Eq, ToSchema)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct UserResponseData {
     id: i64,
     username: String,
@@ -27,7 +30,7 @@ pub struct UserResponseData {
     last_name: Option<String>,
     email: String,
 }
-#[derive(Clone, Debug, Serialize, PartialEq, Eq, ToSchema)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct UserResponse {
     data: Vec<UserResponseData>,
     page: i64,
@@ -66,18 +69,13 @@ impl From<GetUsersError> for ApiError {
 ///
 /// - 200: Successfully Getting all [User].
 /// - 402 Unauthorized: Not allow access resource
-#[utoipa::path(
-       get,
-       path = "/api/v1/users",
-       responses(
-           (status = 200, description = "Successfully Getting all [User].", body = UserResponse),
-           (status = 401, description = "Not allow access resource")
-       )
-   )]
-pub async fn get_users<UB: UserService>(
+pub async fn get_users<UB>(
     State(state): State<AppState<UB>>,
     Query(params): Query<GetUserParams>,
-) -> Result<ApiSuccess<UserResponse>, ApiError> {
+) -> Result<ApiSuccess<UserResponse>, ApiError>
+where
+    UB: UserService,
+{
     let page = params.page.unwrap_or_else(|| 0);
     state
         .user_service
@@ -93,5 +91,21 @@ pub async fn get_users<UB: UserService>(
                     total: users.1,
                 },
             )
+        })
+}
+
+pub fn get_users_docs<UB>(op: TransformOperation) -> TransformOperation
+where
+    UB: UserService,
+{
+    op.description("Get all users.")
+        .security_requirement("Bearer")
+        .response::<200, Json<UserResponse>>()
+        .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Unauthorized - Invalid or missing token")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNAUTHORIZED,
+                    "Unauthorized access".to_string(),
+                ))
         })
 }

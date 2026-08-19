@@ -3,6 +3,7 @@ use axum::{
     extract::{Query, State},
     http::StatusCode,
 };
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -36,14 +37,14 @@ impl From<ParseCreateChannelRequestError> for ApiError {
         Self::UnprocessableEntity(msg)
     }
 }
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
 pub struct CreateChannelResponse {
     id: i64,
     title: String,
     disabled: bool,
     user_id: i64,
 }
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
 pub struct ChannelsResponse {
     data: Vec<CreateChannelResponse>,
     total: i64,
@@ -60,7 +61,7 @@ impl From<&Channel> for CreateChannelResponse {
         }
     }
 }
-#[derive(Deserialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Deserialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
 pub struct CreateChannelRequestBody {
     title: String,
     disabled: bool,

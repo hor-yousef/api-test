@@ -1,5 +1,6 @@
 use axum::{Extension, Json, extract::State, http::StatusCode};
 use chrono::{DateTime, Utc};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -14,7 +15,7 @@ use crate::{
     },
 };
 use thiserror;
-#[derive(Debug, Deserialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Clone, PartialEq, Eq, JsonSchema)]
 pub struct CreateAPIKeyRequestBody {
     title: String,
     disabled: bool,
@@ -36,7 +37,7 @@ impl CreateAPIKeyRequestBody {
         })
     }
 }
-#[derive(Debug, Serialize, Clone, PartialEq, Eq)]
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, JsonSchema)]
 pub struct CreateAPIResponse {
     id: String,
     title: String,
