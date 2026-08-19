@@ -11,6 +11,8 @@ use axum::{
 };
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_swagger_ui::SwaggerUi;
 
 use crate::{
     domain::channels::{models::user::Token, ports::UserService},
@@ -21,7 +23,6 @@ use crate::{
             channels_html::channels_html,
             create_user::create_user,
             get_users::get_users,
-            session::refresh_token,
             user_login::login_user,
             ws::{ws_handler, ws_publish},
         },
@@ -80,6 +81,7 @@ pub struct HttpServer {
     router: axum::Router,
     listener: TcpListener,
 }
+
 impl HttpServer {
     pub async fn new(
         user_service: Arc<impl UserService>,
@@ -100,8 +102,10 @@ impl HttpServer {
         };
         let body_limit = tower_http::limit::RequestBodyLimitLayer::new(10 * 1024);
         // let rate_limit = RateLimitLayer::new(100, Duration::from_secs(1));
-        let router = axum::Router::new()
+        let (router, api) = OpenApiRouter::new().split_for_parts();
+        let router = router
             .merge(ui_route())
+            .merge(SwaggerUi::new("/swagger-ui").url("/api/openapi.json", api))
             .nest(
                 "/api/v1",
                 Router::new()

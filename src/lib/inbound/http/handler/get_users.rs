@@ -3,6 +3,7 @@ use axum::{
     http::StatusCode,
 };
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
 use crate::{
     domain::channels::{
@@ -18,7 +19,7 @@ use crate::{
 pub struct GetUserParams {
     pub page: Option<i64>,
 }
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq, ToSchema)]
 pub struct UserResponseData {
     id: i64,
     username: String,
@@ -26,7 +27,7 @@ pub struct UserResponseData {
     last_name: Option<String>,
     email: String,
 }
-#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Serialize, PartialEq, Eq, ToSchema)]
 pub struct UserResponse {
     data: Vec<UserResponseData>,
     page: i64,
@@ -65,6 +66,14 @@ impl From<GetUsersError> for ApiError {
 ///
 /// - 200: Successfully Getting all [User].
 /// - 402 Unauthorized: Not allow access resource
+#[utoipa::path(
+       get,
+       path = "/api/v1/users",
+       responses(
+           (status = 200, description = "Successfully Getting all [User].", body = UserResponse),
+           (status = 401, description = "Not allow access resource")
+       )
+   )]
 pub async fn get_users<UB: UserService>(
     State(state): State<AppState<UB>>,
     Query(params): Query<GetUserParams>,
