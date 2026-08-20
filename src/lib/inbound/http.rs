@@ -29,7 +29,7 @@ use crate::{
                 channels_html::channels_html,
                 create_user::create_user,
                 get_users::{get_users, get_users_docs},
-                session::refresh_token,
+                session::{get_all_session, refresh_token},
                 user_login::login_user,
                 ws::{ws_handler, ws_publish},
             },
@@ -160,6 +160,7 @@ fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> ApiRouter<AppState<UB>> {
         .route("/channel", post(create_channel::<UB>))
         .route("/channel", get(get_channels::<UB>))
         .route("/api-key", post(create_api_key::<UB>))
+        .route("/session", get(get_all_session::<UB>))
         .layer(middleware::from_fn(move |req: Request<Body>, next| {
             let ser = Arc::clone(&ser);
             auth(req, next, ser)

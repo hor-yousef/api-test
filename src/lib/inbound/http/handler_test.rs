@@ -86,6 +86,14 @@ mod tests {
         ) -> Result<Token, crate::domain::channels::models::user::GetSessionError> {
             todo!()
         }
+        async fn get_all_user_session(
+            &self,
+            _: i64,
+            _: i32,
+        ) -> Result<(Vec<Session>, i64), crate::domain::channels::models::user::GetSessionError>
+        {
+            todo!()
+        }
     }
     #[tokio::test(flavor = "multi_thread")]
     async fn test_create_user_success() {

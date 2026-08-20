@@ -536,6 +536,8 @@ pub enum GetSessionError {
     FailToGenerateToken,
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
+    #[error("not allowed to access this resource")]
+    NotAllowed,
 }
 
 #[derive(Debug, Error)]

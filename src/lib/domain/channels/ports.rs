@@ -58,6 +58,11 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         refresh_token: &Token,
     ) -> impl Future<Output = Result<Token, GetSessionError>> + Send;
+    fn get_all_user_session(
+        &self,
+        page: i64,
+        user_id: i32,
+    ) -> impl Future<Output = Result<(Vec<Session>, i64), GetSessionError>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -101,6 +106,11 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         api_key_request: &CreateAPIKeyRequest,
     ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
+    fn get_all_user_session(
+        &self,
+        page: i64,
+        user_id: i32,
+    ) -> impl Future<Output = Result<(Vec<Session>, i64), GetSessionError>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {

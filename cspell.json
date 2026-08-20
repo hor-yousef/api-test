@@ -1,0 +1,5 @@
+{
+  "userWords": [
+    "Output = Result<Vec<Session>, GetAllSessionError>"
+  ]
+}

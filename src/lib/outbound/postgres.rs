@@ -449,4 +449,64 @@ impl UserRepository for PostgreSQL {
             result,
         ))
     }
+    async fn get_all_user_session(
+        &self,
+        page: i64,
+        user_id: i32,
+    ) -> Result<(Vec<Session>, i64), GetSessionError> {
+        let data = query!(
+            r#"
+            Select
+                id,
+                user_id,
+                session_token,
+                created_at,
+                expires_at,
+                total.c
+            from
+                session
+            cross join (
+                select count(1) as c
+                from session
+                where user_id = $1
+            ) total
+            where
+                user_id = $1
+            order by id asc
+            LIMIT 10 OFFSET $2
+            "#,
+            user_id,
+            page,
+        )
+        .fetch_all(&self.conn)
+        .await
+        .map_err(|err| GetSessionError::Unknown(Box::new(err)))?;
+
+        // Extract total count from first row if available, fallback to 0 if page is out of bounds/empty
+        let total_count = data.first().and_then(|d| d.c).unwrap_or(0);
+
+        let sessions = data
+            .into_iter()
+            .map(|d| {
+                let token = Token::new(&d.session_token)
+                    .map_err(|err| GetSessionError::Unknown(Box::new(err)))?;
+
+                let created_at = d
+                    .created_at
+                    .unwrap_or_else(|| Utc::now().naive_utc())
+                    .and_utc();
+                let expires_at = d.expires_at.and_utc();
+
+                Ok(Session::new(
+                    d.user_id.into(),
+                    token,
+                    created_at,
+                    expires_at,
+                    d.id.into(),
+                ))
+            })
+            .collect::<Result<Vec<Session>, GetSessionError>>()?;
+
+        Ok((sessions, total_count))
+    }
 }

@@ -148,4 +148,11 @@ where
             Err(err) => Err(err.into()),
         }
     }
+    async fn get_all_user_session(
+        &self,
+        page: i64,
+        user_id: i32,
+    ) -> Result<(Vec<Session>, i64), GetSessionError> {
+        self.repo.get_all_user_session(page, user_id).await
+    }
 }
