@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT session_token, expires_at, created_at, user_id, id FROM session WHERE session_token = $1",
+  "query": "SELECT session_token, expires_at, created_at, user_id, id FROM session WHERE session_token = $1 and expires_at > now()",
   "describe": {
     "columns": [
       {
@@ -42,5 +42,5 @@
       false
     ]
   },
-  "hash": "baa7190bb4a4ca784fd7fca7ac7f3db6f7263273cb3770a6033392bd3aa0b5e1"
+  "hash": "a18d26c5e640296b5914a163932fbc08c4f2683c39a1be60bdcdf4d26fa7cd19"
 }

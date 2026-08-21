@@ -1,11 +1,10 @@
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{extract::State, http::StatusCode};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::{
     domain::channels::{
-        models::channel::ChannelErrorRequest,
         models::user::{
             CreateUserError, CreateUserSessionError, EmailAddress, EmailAddressError, FirstName,
             FirstNameError, LastName, Password, PasswordError, PasswordHashingError, User,
@@ -15,7 +14,7 @@ use crate::{
     },
     inbound::http::{
         AppState,
-        response::{ApiError, ApiSuccess},
+        response::{ApiError, ApiSuccess, AppJson},
     },
 };
 
@@ -80,22 +79,6 @@ impl From<CreateUserError> for ApiError {
         }
     }
 }
-impl From<ChannelErrorRequest> for ApiError {
-    fn from(value: ChannelErrorRequest) -> Self {
-        match value {
-            ChannelErrorRequest::NotAllowed => {
-                Self::UnprocessableEntity(format!("not allow to access this resource").to_string())
-            }
-            ChannelErrorRequest::Duplicated => Self::UnprocessableEntity(
-                format!("Channel title already use, Please choose anther one").to_string(),
-            ),
-            ChannelErrorRequest::Unknown(cause) => {
-                tracing::error!("{:?}", cause);
-                ApiError::InternalServerError(cause.to_string())
-            }
-        }
-    }
-}
 
 impl From<ParseCreateUserRequestError> for ApiError {
     fn from(value: ParseCreateUserRequestError) -> Self {
@@ -150,7 +133,7 @@ impl CreateUserRequestBody {
 /// - 422 Unprocessable entity: An [User] with the same name already exists.
 pub async fn create_user<UB: UserService>(
     State(state): State<AppState<UB>>,
-    Json(body): Json<CreateUserRequestBody>,
+    AppJson(body): AppJson<CreateUserRequestBody>,
 ) -> Result<ApiSuccess<CreateUserResponseData>, ApiError> {
     let domain_req = body.try_into_domain()?;
     state

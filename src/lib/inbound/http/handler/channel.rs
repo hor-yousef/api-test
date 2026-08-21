@@ -1,6 +1,7 @@
+use aide::transform::TransformOperation;
 use axum::{
-    Json,
-    extract::{Query, State},
+    Extension, Json,
+    extract::{Path, Query, State},
     http::StatusCode,
 };
 use schemars::JsonSchema;
@@ -9,12 +10,14 @@ use thiserror::Error;
 
 use crate::{
     domain::channels::{
-        models::channel::{Channel, ChannelTitle, ChannelTitleError, CreateChannelRequest},
+        models::channel::{
+            Channel, ChannelErrorRequest, ChannelTitle, ChannelTitleError, CreateChannelRequest,
+        },
         ports::UserService,
     },
     inbound::http::{
-        AppState,
-        response::{ApiError, ApiSuccess},
+        AppState, AuthUser,
+        response::{ApiError, ApiErrorData, ApiResponseBody, ApiSuccess, AppJson},
     },
 };
 #[derive(Debug, Clone, Error)]
@@ -23,7 +26,7 @@ enum ParseCreateChannelRequestError {
     ChannelTitle(#[from] ChannelTitleError),
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 pub struct ChannelParams {
     page: Option<i64>,
 }
@@ -38,46 +41,80 @@ impl From<ParseCreateChannelRequestError> for ApiError {
     }
 }
 #[derive(Serialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
-pub struct CreateChannelResponse {
+pub struct ChannelResponseData {
+    #[schemars(example = "1")]
     id: i64,
+    #[schemars(example = "Demo".to_string())]
     title: String,
+    #[schemars(example = true)]
     disabled: bool,
+    #[schemars(example = "1")]
     user_id: i64,
+    #[schemars(example = true)]
+    required_auth: bool,
 }
 #[derive(Serialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
 pub struct ChannelsResponse {
-    data: Vec<CreateChannelResponse>,
+    data: Vec<ChannelResponseData>,
+    #[schemars(example = "0")]
     total: i64,
+    #[schemars(example = "10")]
     page: i64,
 }
 
-impl From<&Channel> for CreateChannelResponse {
+impl From<&Channel> for ChannelResponseData {
     fn from(value: &Channel) -> Self {
         Self {
             id: value.id(),
             title: value.title().to_string(),
             disabled: value.disabled(),
             user_id: value.user_id(),
+            required_auth: value.required_auth(),
         }
     }
 }
 #[derive(Deserialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
 pub struct CreateChannelRequestBody {
+    #[schemars(example = "Demo".to_string())]
     title: String,
+    #[schemars(example = false)]
     disabled: bool,
-    user_id: i64,
+    #[schemars(example = false)]
     required_auth: Option<bool>,
+}
+
+impl From<ChannelErrorRequest> for ApiError {
+    fn from(value: ChannelErrorRequest) -> Self {
+        match value {
+            ChannelErrorRequest::NotAllowed => {
+                Self::UnprocessableEntity(format!("not allow to access this resource").to_string())
+            }
+            ChannelErrorRequest::NotFound => {
+                Self::NotFound(format!("Channel not found").to_string())
+            }
+            ChannelErrorRequest::Duplicated => Self::UnprocessableEntity(
+                format!("Channel title already use, Please choose anther one").to_string(),
+            ),
+            ChannelErrorRequest::Unknown(cause) => {
+                tracing::error!("{:?}", cause);
+                ApiError::InternalServerError(cause.to_string())
+            }
+        }
+    }
 }
 
 impl CreateChannelRequestBody {
     /// Converts the HTTP request body into a domain request.
-    fn try_into_domain(&self) -> Result<CreateChannelRequest, ParseCreateChannelRequestError> {
+    fn try_into_domain(
+        &self,
+        user_id: i64,
+    ) -> Result<CreateChannelRequest, ParseCreateChannelRequestError> {
         let title = ChannelTitle::new(self.title.to_string())?;
 
         Ok(CreateChannelRequest::new(
             title,
             self.disabled,
-            self.user_id,
+            user_id,
             self.required_auth.unwrap_or_default(),
         ))
     }
@@ -90,9 +127,10 @@ impl CreateChannelRequestBody {
 /// - 422 Unprocessable entity: An [Channel] with the same name already exists.
 pub async fn create_channel<UB: UserService>(
     State(state): State<AppState<UB>>,
-    Json(body): Json<CreateChannelRequestBody>,
-) -> Result<ApiSuccess<CreateChannelResponse>, ApiError> {
-    let domain_req = body.try_into_domain()?;
+    Extension(user): Extension<AuthUser>,
+    AppJson(body): AppJson<CreateChannelRequestBody>,
+) -> Result<ApiSuccess<ChannelResponseData>, ApiError> {
+    let domain_req = body.try_into_domain(user.user_id)?;
     state
         .user_service
         .create_channel(&domain_req)
@@ -101,6 +139,28 @@ pub async fn create_channel<UB: UserService>(
         .map(|ref channel| ApiSuccess::new(StatusCode::CREATED, channel.into()))
 }
 
+pub fn create_channels_docs<UB>(op: TransformOperation) -> TransformOperation
+where
+    UB: UserService,
+{
+    op.description("Create a Channel.")
+        .security_requirement("Bearer")
+        .response::<200, Json<Vec<ChannelsResponse>>>()
+        .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Unauthorized - Invalid or missing token")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNAUTHORIZED,
+                    "Unauthorized access".to_string(),
+                ))
+        })
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Channel Title should be unique")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "Channel title already use, Please choose anther one".to_string(),
+                ))
+        })
+}
 /// Gel all [Channel].
 ///
 /// # Responses
@@ -126,5 +186,61 @@ pub async fn get_channels<UB: UserService>(
                     page: page,
                 },
             )
+        })
+}
+pub fn get_channels_docs<UB>(op: TransformOperation) -> TransformOperation
+where
+    UB: UserService,
+{
+    op.description("Get all Channels.")
+        .security_requirement("Bearer")
+        .response::<200, Json<Vec<ChannelsResponse>>>()
+        .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Unauthorized - Invalid or missing token")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNAUTHORIZED,
+                    "Unauthorized access".to_string(),
+                ))
+        })
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct SelectChannel {
+    id: u32,
+}
+pub async fn get_channel<US>(
+    State(state): State<AppState<US>>,
+    Path(path): Path<SelectChannel>,
+) -> Result<ApiSuccess<ChannelResponseData>, ApiError>
+where
+    US: UserService,
+{
+    let data = state
+        .user_service
+        .get_channel_details(path.id.try_into().unwrap())
+        .await?;
+    Ok(ApiSuccess::new(StatusCode::OK, (&data).into()))
+}
+
+pub fn get_channel_docs<UB>(op: TransformOperation) -> TransformOperation
+where
+    UB: UserService,
+{
+    op.description("Get all users.")
+        .security_requirement("Bearer")
+        .response::<200, Json<ChannelResponseData>>()
+        .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Unauthorized - Invalid or missing token")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNAUTHORIZED,
+                    "Unauthorized access".to_string(),
+                ))
+        })
+        .response_with::<404, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("User not found")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::NOT_FOUND,
+                    "User not found".to_string(),
+                ))
         })
 }

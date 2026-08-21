@@ -80,17 +80,39 @@ where
         let total = self.repo.get_user_total().await?;
         Ok((users, total))
     }
-    async fn create_session(
+    async fn get_or_create_session(
         &self,
         session: &SessionCreateRequest,
     ) -> Result<Session, CreateUserSessionError> {
-        // attempt to create session, propagate as login error on failure
-        let refresh_token = self
-            .auth_token
-            .generate_refresh_token()
+        match self
+            .repo
+            .get_user_active_session(session.user_id.try_into().unwrap())
             .await
-            .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
-        self.repo.create_session(session, &refresh_token).await
+        {
+            Ok(data) => {
+                if let Some(val) = data.0.into_iter().next() {
+                    return Ok(val);
+                }
+
+                let refresh_token = self
+                    .auth_token
+                    .generate_refresh_token()
+                    .await
+                    .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
+
+                self.repo.create_session(session, &refresh_token).await
+            }
+
+            Err(_) => {
+                let refresh_token = self
+                    .auth_token
+                    .generate_refresh_token()
+                    .await
+                    .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
+
+                self.repo.create_session(session, &refresh_token).await
+            }
+        }
     }
     async fn get_user(&self, req: &GetUserRequest) -> Result<(ViewUserDate, Token), GetUserError> {
         let pass_result = self.hasher.hash(req.password()).await;
@@ -139,7 +161,7 @@ where
         &self,
         refresh_token: &Token,
     ) -> Result<Token, super::models::user::GetSessionError> {
-        match self.repo.get_session(refresh_token).await {
+        match self.repo.get_active_session(refresh_token).await {
             Ok(data) => self
                 .auth_token
                 .generate_access_token(data.user_id())
@@ -150,9 +172,17 @@ where
     }
     async fn get_all_user_session(
         &self,
-        page: i64,
-        user_id: i32,
-    ) -> Result<(Vec<Session>, i64), GetSessionError> {
-        self.repo.get_all_user_session(page, user_id).await
+        page: u32,
+        user_id: i64,
+    ) -> Result<(Vec<Session>, u32), GetSessionError> {
+        self.repo
+            .get_all_user_session(page.into(), user_id.try_into().unwrap())
+            .await
+    }
+    async fn get_user_details(&self, user_id: i64) -> Result<ViewUserDate, GetUserError> {
+        self.repo.get_user_by_id(user_id).await
+    }
+    async fn get_channel_details(&self, channel_id: i64) -> Result<Channel, ChannelErrorRequest> {
+        self.repo.get_channel_by_id(channel_id).await
     }
 }

@@ -506,8 +506,10 @@ pub enum APIKeyError {
 #[derive(Debug, Error)]
 pub enum GetUserError {
     #[error("email or password invalid")]
-    NotFound,
+    InvalidIdentity,
 
+    #[error("user not found")]
+    NotFound,
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }

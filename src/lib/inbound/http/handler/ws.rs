@@ -80,28 +80,34 @@ async fn handle_socket<UB: UserService>(
     let local_broker = Arc::clone(&state.broker);
     let mut broker_stream = Box::pin(local_broker.subscribe(&channel));
 
-    let send_task = tokio::spawn(async move {
+    let send_fut = async move {
         while let Some(msg) = broker_stream.next().await {
             if sender.send(Message::Text(msg.into())).await.is_err() {
                 break;
             }
         }
-    });
+    };
 
     let broker = state.broker.clone();
     let channel_name = Arc::clone(&channel);
 
-    let recv_task = tokio::spawn(async move {
-        while let Some(Ok(Message::Text(text))) = receiver.next().await {
-            let _ = broker.publish(&ChannelMessage {
-                channel: channel_name.to_string(),
-                content: text.to_string(),
-            });
+    let recv_fut = async move {
+        while let Some(res) = receiver.next().await {
+            match res {
+                Ok(Message::Text(text)) => {
+                    let _ = broker.publish(&ChannelMessage {
+                        channel: channel_name.to_string(),
+                        content: text.to_string(),
+                    });
+                }
+                Ok(Message::Close(_)) | Err(_) => break,
+                Ok(_) => {}
+            }
         }
-    });
+    };
 
     tokio::select! {
-        _ = send_task => {},
-        _ = recv_task => {},
+        _ = send_fut => {},
+        _ = recv_fut => {},
     }
 }

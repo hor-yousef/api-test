@@ -5,7 +5,7 @@ mod tests {
         sync::{Arc, Mutex},
     };
 
-    use axum::{Json, http::StatusCode};
+    use axum::http::StatusCode;
 
     use crate::{
         domain::channels::{
@@ -26,7 +26,7 @@ mod tests {
                 handler::create_user::{
                     CreateUserRequestBody, CreateUserResponseData, create_user,
                 },
-                response::ApiSuccess,
+                response::{ApiSuccess, AppJson},
             },
             websocket_channel::InMemoryChannelBroker,
         },
@@ -39,6 +39,9 @@ mod tests {
     }
 
     impl UserService for MokeUserService {
+        async fn get_channel_details(&self, _: i64) -> Result<Channel, ChannelErrorRequest> {
+            todo!()
+        }
         async fn create_user(&self, _: &UserCreateRequest) -> Result<User, CreateUserError> {
             let mut guard = self.create_user_result.lock().unwrap();
             let mut result = Err(CreateUserError::Unknown("substitute error".into()));
@@ -56,7 +59,7 @@ mod tests {
         ) -> Result<(ViewUserDate, Token), GetUserError> {
             todo!()
         }
-        async fn create_session(
+        async fn get_or_create_session(
             &self,
             _: &SessionCreateRequest,
         ) -> Result<Session, CreateUserSessionError> {
@@ -88,10 +91,13 @@ mod tests {
         }
         async fn get_all_user_session(
             &self,
+            _: u32,
             _: i64,
-            _: i32,
-        ) -> Result<(Vec<Session>, i64), crate::domain::channels::models::user::GetSessionError>
+        ) -> Result<(Vec<Session>, u32), crate::domain::channels::models::user::GetSessionError>
         {
+            todo!()
+        }
+        async fn get_user_details(&self, _: i64) -> Result<ViewUserDate, GetUserError> {
             todo!()
         }
     }
@@ -127,7 +133,7 @@ mod tests {
             user_service: Arc::new(service),
             broker: Arc::new(InMemoryChannelBroker::new()),
         });
-        let body = Json(CreateUserRequestBody {
+        let body = AppJson(CreateUserRequestBody {
             email: email.to_string(),
             first_name: first_name.to_string(),
             last_name: None,

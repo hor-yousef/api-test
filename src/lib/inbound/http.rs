@@ -2,7 +2,10 @@ use std::sync::Arc;
 
 // use aide::axum::{ApiRouter, routing::get_with};
 use aide::{
-    axum::{ApiRouter, routing::get_with},
+    axum::{
+        ApiRouter,
+        routing::{get_with, post_with},
+    },
     openapi::{OpenApi, Tag},
     transform::TransformOpenApi,
 };
@@ -12,7 +15,7 @@ use axum::{
     extract::Path,
     http::{Request, StatusCode, header::AUTHORIZATION},
     middleware::{self, Next},
-    response::Response,
+    response::{IntoResponse, Response},
     routing::{get, post},
 };
 use tokio::net::TcpListener;
@@ -25,15 +28,18 @@ use crate::{
             docs::docs_routes,
             handler::{
                 api_key::create_api_key,
-                channel::{create_channel, get_channels},
+                channel::{
+                    create_channel, create_channels_docs, get_channel, get_channel_docs,
+                    get_channels, get_channels_docs,
+                },
                 channels_html::channels_html,
                 create_user::create_user,
-                get_users::{get_users, get_users_docs},
-                session::{get_all_session, refresh_token},
+                session::{get_sessions, get_sessions_docs, refresh_token},
                 user_login::login_user,
+                users::{get_user, get_user_docs, get_users, get_users_docs},
                 ws::{ws_handler, ws_publish},
             },
-            response::{ApiErrorData, ApiResponseBody},
+            response::{ApiError, ApiErrorData, ApiResponseBody},
         },
         websocket_channel::InMemoryChannelBroker,
     },
@@ -52,28 +58,38 @@ async fn auth<U: UserService>(
     mut req: Request<Body>,
     next: Next,
     user_service: Arc<U>,
-) -> Result<Response, StatusCode> {
+) -> Response {
+    let err = ApiError::Unauthorized("Unauthorized Access".to_string());
+
     let Some(auth_header) = req
         .headers()
         .get(AUTHORIZATION)
         .and_then(|header| header.to_str().ok())
     else {
-        return Err(StatusCode::UNAUTHORIZED);
+        return err.into_response();
     };
 
-    let mut token = Token::new(auth_header).map_err(|_| StatusCode::UNAUTHORIZED)?;
+    let mut token = match Token::new(auth_header) {
+        Ok(token) => token,
+        Err(_) => return err.clone().into_response(),
+    };
     let has_barer = auth_header.contains("Bearer ");
 
     if has_barer {
-        token = Token::new(&auth_header[7..]).map_err(|_| StatusCode::UNAUTHORIZED)?;
+        token = match Token::new(&auth_header[7..]) {
+            Ok(token) => token,
+            Err(_) => return err.clone().into_response(),
+        };
     }
-    let result = user_service
-        .verify_identity(&token)
-        .await
-        .map_err(|_| StatusCode::UNAUTHORIZED)?;
+    let result = user_service.verify_identity(&token).await;
+    if result.is_err() {
+        return err.into_response();
+    }
 
-    req.extensions_mut().insert(AuthUser { user_id: result });
-    Ok(next.run(req).await)
+    req.extensions_mut().insert(AuthUser {
+        user_id: result.unwrap(),
+    });
+    next.run(req).await
     // } else {
     //     Err(StatusCode::UNAUTHORIZED)
     // }
@@ -156,11 +172,22 @@ fn api_auth_routes<UB: UserService>() -> ApiRouter<AppState<UB>> {
 fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> ApiRouter<AppState<UB>> {
     let ser = Arc::clone(&user_ser);
     ApiRouter::new()
-        .api_route("/users", get_with(get_users::<UB>, get_users_docs::<UB>))
-        .route("/channel", post(create_channel::<UB>))
-        .route("/channel", get(get_channels::<UB>))
+        .api_route("/user", get_with(get_users::<UB>, get_users_docs::<UB>))
+        .api_route("/user/{id}", get_with(get_user::<UB>, get_user_docs::<UB>))
+        .api_route(
+            "/channel",
+            post_with(create_channel::<UB>, create_channels_docs::<UB>)
+                .get_with(get_channels::<UB>, get_channels_docs::<UB>),
+        )
+        .api_route(
+            "/channel/{id}",
+            get_with(get_channel::<UB>, get_channel_docs::<UB>),
+        )
         .route("/api-key", post(create_api_key::<UB>))
-        .route("/session", get(get_all_session::<UB>))
+        .api_route(
+            "/session",
+            get_with(get_sessions::<UB>, get_sessions_docs::<UB>),
+        )
         .layer(middleware::from_fn(move |req: Request<Body>, next| {
             let ser = Arc::clone(&ser);
             auth(req, next, ser)
@@ -180,14 +207,20 @@ fn ws_route<UB: UserService>(
             async move {
                 let channel = match req.extract_parts::<Path<String>>().await {
                     Ok(Path(ch)) => ch,
-                    Err(_) => return Err(StatusCode::BAD_REQUEST),
+                    Err(_) => {
+                        return ApiError::BadRequest("channel name is not valid".to_string())
+                            .into_response();
+                    }
                 };
                 match b.get_channel_info(&channel) {
                     Some((required_auth, _)) => match required_auth {
                         true => auth(req, next, Arc::clone(&s)).await,
-                        _ => Ok(next.run(req).await),
+                        _ => next.run(req).await,
                     },
-                    None => return Err(StatusCode::NOT_FOUND),
+                    None => {
+                        return ApiError::NotFound("Channel is not found".to_string())
+                            .into_response();
+                    }
                 }
             }
         }))
@@ -227,7 +260,7 @@ fn api_docs(api: TransformOpenApi) -> TransformOpenApi {
         .default_response_with::<Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
             res.example(ApiResponseBody::new_error(
                 StatusCode::INTERNAL_SERVER_ERROR,
-                "some error happened".to_string(),
+                "Internal Server Error".to_string(),
             ))
         })
 }

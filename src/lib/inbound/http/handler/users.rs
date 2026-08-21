@@ -1,7 +1,7 @@
 use aide::transform::TransformOperation;
 use axum::{
     Json,
-    extract::{Query, State},
+    extract::{Path, Query, State},
     http::StatusCode,
 };
 
@@ -24,16 +24,23 @@ pub struct GetUserParams {
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct UserResponseData {
+    #[schemars(example = "1")]
     id: i64,
+    #[schemars(example = "yousef".to_string())]
     username: String,
+    #[schemars(example = "Yousef".to_string())]
     first_name: String,
+    #[schemars(example = "Ahmend".to_string())]
     last_name: Option<String>,
+    #[schemars(example = "yousef0180@gmail.com")]
     email: String,
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct UserResponse {
     data: Vec<UserResponseData>,
+    #[schemars(example = "0")]
     page: i64,
+    #[schemars(example = "10")]
     total: i64,
 }
 
@@ -100,12 +107,54 @@ where
 {
     op.description("Get all users.")
         .security_requirement("Bearer")
-        .response::<200, Json<UserResponse>>()
+        .response::<200, Json<Vec<UserResponse>>>()
         .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
             res.description("Unauthorized - Invalid or missing token")
                 .example(ApiResponseBody::new_error(
                     StatusCode::UNAUTHORIZED,
                     "Unauthorized access".to_string(),
+                ))
+        })
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct SelectUser {
+    id: u32,
+}
+
+pub async fn get_user<US>(
+    State(state): State<AppState<US>>,
+    Path(path): Path<SelectUser>,
+) -> Result<ApiSuccess<UserResponseData>, ApiError>
+where
+    US: UserService,
+{
+    let user = state
+        .user_service
+        .get_user_details(path.id.try_into().unwrap())
+        .await?;
+    Ok(ApiSuccess::new(StatusCode::OK, (&user).into()))
+}
+
+pub fn get_user_docs<UB>(op: TransformOperation) -> TransformOperation
+where
+    UB: UserService,
+{
+    op.description("Get all users.")
+        .security_requirement("Bearer")
+        .response::<200, Json<ApiResponseBody<UserResponseData>>>()
+        .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Unauthorized - Invalid or missing token")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNAUTHORIZED,
+                    "Unauthorized access".to_string(),
+                ))
+        })
+        .response_with::<404, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("User not found")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::NOT_FOUND,
+                    "User not found".to_string(),
                 ))
         })
 }

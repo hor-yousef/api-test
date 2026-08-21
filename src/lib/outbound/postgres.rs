@@ -250,9 +250,9 @@ impl UserRepository for PostgreSQL {
             session_id,
         ))
     }
-    async fn get_session(&self, refresh_toke: &Token) -> Result<Session, GetSessionError> {
+    async fn get_active_session(&self, refresh_toke: &Token) -> Result<Session, GetSessionError> {
         match  query!(
-            "SELECT session_token, expires_at, created_at, user_id, id FROM session WHERE session_token = $1",
+            "SELECT session_token, expires_at, created_at, user_id, id FROM session WHERE session_token = $1 and expires_at > now()",
             refresh_toke.as_str())
         .fetch_one(&self.conn)
         .await {
@@ -321,16 +321,8 @@ impl UserRepository for PostgreSQL {
             login_request.email_or_username().clone(),
             login_request.password().clone().to_string()
         ).fetch_one(&self.conn).await.map_err(|_| {
-           GetUserError::NotFound
+           GetUserError::InvalidIdentity
         }).and_then(|value|{
-            // Ok(User::ne(
-            //     EmailAddress::new(&value.email.unwrap_or("".to_string())).unwrap(),
-            //     Password::new(&&value.password).unwrap(),
-            //     FirstName::new(&value.first_name).unwrap(),
-            //     LastName::new(value.last_name.as_deref()),
-            //     Username::new(&value.username).unwrap(),
-            //     value.id.try_into().unwrap()
-            // ))
             Ok(ViewUserDate::new(
                 value.email,
                 value.first_name,
@@ -453,7 +445,7 @@ impl UserRepository for PostgreSQL {
         &self,
         page: i64,
         user_id: i32,
-    ) -> Result<(Vec<Session>, i64), GetSessionError> {
+    ) -> Result<(Vec<Session>, u32), GetSessionError> {
         let data = query!(
             r#"
             Select
@@ -477,6 +469,65 @@ impl UserRepository for PostgreSQL {
             "#,
             user_id,
             page,
+        )
+        .fetch_all(&self.conn)
+        .await
+        .map_err(|err| GetSessionError::Unknown(Box::new(err)))?;
+        // Extract total count from first row if available, fallback to 0 if page is out of bounds/empty
+        let total_count = data.first().and_then(|d| d.c).unwrap_or(0);
+
+        let sessions = data
+            .into_iter()
+            .map(|d| {
+                let token = Token::new(&d.session_token)
+                    .map_err(|err| GetSessionError::Unknown(Box::new(err)))?;
+
+                let created_at = d
+                    .created_at
+                    .unwrap_or_else(|| Utc::now().naive_utc())
+                    .and_utc();
+                let expires_at = d.expires_at.and_utc();
+
+                Ok(Session::new(
+                    d.user_id.into(),
+                    token,
+                    created_at,
+                    expires_at,
+                    d.id.into(),
+                ))
+            })
+            .collect::<Result<Vec<Session>, GetSessionError>>()?;
+
+        Ok((sessions, total_count.try_into().unwrap()))
+    }
+    async fn get_user_active_session(
+        &self,
+        user_id: i32,
+    ) -> Result<(Vec<Session>, u32), GetSessionError> {
+        let data = query!(
+            r#"
+            Select
+                id,
+                user_id,
+                session_token,
+                created_at,
+                expires_at,
+                total.c
+            from
+                session
+            cross join (
+                select count(1) as c
+                from session
+                where
+                    user_id = $1
+                    and expires_at > now()
+            ) total
+            where
+                user_id = $1
+                and expires_at > now()
+            order by id asc
+            "#,
+            user_id,
         )
         .fetch_all(&self.conn)
         .await
@@ -507,6 +558,58 @@ impl UserRepository for PostgreSQL {
             })
             .collect::<Result<Vec<Session>, GetSessionError>>()?;
 
-        Ok((sessions, total_count))
+        Ok((sessions, total_count.try_into().unwrap()))
+    }
+    async fn get_user_by_id(&self, user_id: i64) -> Result<ViewUserDate, GetUserError> {
+        match query!(
+            "SELECT
+                    first_name,
+                    last_name,
+                    email,
+                    username,
+                    id
+                FROM users
+                WHERE id = $1",
+            user_id
+        )
+        .fetch_one(&self.conn)
+        .await
+        {
+            Ok(user) => Ok(ViewUserDate::new(
+                user.email,
+                user.first_name,
+                user.last_name.unwrap_or("".to_string()).to_string(),
+                user.username,
+                user.id.try_into().unwrap(),
+            )),
+            Err(sqlx::Error::RowNotFound) => Err(GetUserError::InvalidIdentity),
+            Err(err) => Err(GetUserError::Unknown(Box::new(err))),
+        }
+    }
+    async fn get_channel_by_id(&self, channel_id: i64) -> Result<Channel, ChannelErrorRequest> {
+        match query!(
+            r#"SELECT
+                id,
+                title,
+                disabled AS "disabled: bool",
+                user_id,
+                required_auth
+            FROM channel
+            WHERE id = $1"#,
+            channel_id
+        )
+        .fetch_one(&self.conn)
+        .await
+        {
+            Ok(channel) => Ok(Channel::new(
+                ChannelTitle::new(channel.title).unwrap(),
+                channel.disabled.unwrap_or_default(),
+                channel.user_id,
+                channel.id,
+                channel.required_auth,
+            )),
+            Err(sqlx::Error::RowNotFound) => Err(ChannelErrorRequest::NotFound),
+            Err(err) => Err(ChannelErrorRequest::Unknown(Box::new(err))),
+        }
     }
 }

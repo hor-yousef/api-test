@@ -1,16 +1,23 @@
 use aide::OperationIo;
-use axum::{Error, Json, http::StatusCode, response::IntoResponse};
+use axum::{
+    Error, Json,
+    extract::{FromRequest, Request},
+    http::StatusCode,
+    response::IntoResponse,
+};
 
 use schemars::JsonSchema;
 use serde::Serialize;
 /// Generic response structure shared by all API responses.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ApiResponseBody<T: Serialize + PartialEq + JsonSchema> {
+    #[schemars(example = "200")]
     status_code: u16,
     data: T,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct ApiErrorData {
+    #[schemars(example = "Internal Server Error")]
     pub message: String,
 }
 impl<T: Serialize + PartialEq + JsonSchema> ApiResponseBody<T> {
@@ -59,6 +66,9 @@ pub enum ApiError {
     InternalServerError(String),
     UnprocessableEntity(String),
     Unauthorized(String),
+    BadRequest(String),
+    NotFound(String),
+    CustomError(String, StatusCode),
 }
 
 impl From<Error> for ApiError {
@@ -90,11 +100,48 @@ impl IntoResponse for ApiError {
                 )),
             )
                 .into_response(),
+            BadRequest(msg) => (
+                StatusCode::BAD_REQUEST,
+                Json(ApiResponseBody::new_error(StatusCode::BAD_REQUEST, msg)),
+            )
+                .into_response(),
+            NotFound(msg) => (
+                StatusCode::NOT_FOUND,
+                Json(ApiResponseBody::new_error(StatusCode::NOT_FOUND, msg)),
+            )
+                .into_response(),
             Self::Unauthorized(msg) => (
                 StatusCode::UNAUTHORIZED,
                 Json(ApiResponseBody::new_error(StatusCode::UNAUTHORIZED, msg)),
             )
                 .into_response(),
+            CustomError(msg, status_code) => (
+                status_code,
+                Json(ApiResponseBody::new_error(status_code, msg)),
+            )
+                .into_response(),
+        }
+    }
+}
+#[derive(OperationIo)]
+#[aide(input_with = "Json<T>", json_schema)]
+pub struct AppJson<T>(pub T);
+
+impl<S, T> FromRequest<S> for AppJson<T>
+where
+    S: Send + Sync,
+    T: serde::de::DeserializeOwned,
+{
+    type Rejection = ApiError;
+
+    async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
+        match Json::<T>::from_request(req, state).await {
+            Ok(Json(value)) => Ok(Self(value)),
+
+            Err(rejection) => Err(ApiError::CustomError(
+                rejection.body_text(),
+                rejection.status(),
+            )),
         }
     }
 }

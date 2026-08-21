@@ -1,4 +1,4 @@
-use axum::{Extension, Json, extract::State, http::StatusCode};
+use axum::{Extension, extract::State, http::StatusCode};
 use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -11,7 +11,7 @@ use crate::{
     },
     inbound::http::{
         AppState, AuthUser,
-        response::{ApiError, ApiSuccess},
+        response::{ApiError, ApiSuccess, AppJson},
     },
 };
 use thiserror;
@@ -90,7 +90,7 @@ impl From<ParseCreateAPIKeyRequestError> for ApiError {
 pub async fn create_api_key<UB: UserService>(
     State(state): State<AppState<UB>>,
     Extension(auth_uer): Extension<AuthUser>,
-    Json(body): Json<CreateAPIKeyRequestBody>,
+    AppJson(body): AppJson<CreateAPIKeyRequestBody>,
 ) -> Result<ApiSuccess<CreateAPIResponse>, ApiError> {
     let req = body.try_into_domain(auth_uer.user_id)?;
     state

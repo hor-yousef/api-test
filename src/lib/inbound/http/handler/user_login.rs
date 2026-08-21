@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use crate::{
     domain::channels::{
         models::user::{
@@ -8,7 +10,7 @@ use crate::{
     },
     inbound::http::{
         AppState,
-        handler::get_users::UserResponseData,
+        handler::users::UserResponseData,
         response::{ApiError, ApiSuccess},
     },
 };
@@ -52,6 +54,7 @@ impl From<&Session> for SessionResponseData {
 impl From<GetUserError> for ApiError {
     fn from(value: GetUserError) -> Self {
         let msg = match &value {
+            GetUserError::InvalidIdentity => "Invalid identity".to_string(),
             GetUserError::NotFound => "User not found".to_string(),
             GetUserError::Unknown(v) => v.to_string(),
         };
@@ -109,11 +112,11 @@ pub async fn login_user<UB: UserService>(
         .map_err(ApiError::from)?;
     let session = state
         .user_service
-        .create_session(&SessionCreateRequest::new(
+        .get_or_create_session(&SessionCreateRequest::new(
             *user.0.id(),
             Token::new("session_token").unwrap(),
             DateTime::from(Utc::now()),
-            DateTime::from(Utc::now()),
+            DateTime::from(Utc::now() + Duration::from_secs(60 * 60 * 24 * 7)),
         ))
         .await
         .map_err(ApiError::from)?;

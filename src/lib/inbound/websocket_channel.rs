@@ -39,7 +39,7 @@ impl InMemoryChannelBroker {
         channels
             .entry(channel.to_owned())
             .or_insert_with(|| {
-                tracing::debug!("In create Section");
+                // tracing::debug!("In create Section");
                 let (tx, _) = broadcast::channel(100);
                 (required_auth, tx)
             })

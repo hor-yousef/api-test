@@ -33,7 +33,7 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         req: &GetUserRequest,
     ) -> impl Future<Output = Result<(ViewUserDate, Token), GetUserError>> + Send;
-    fn create_session(
+    fn get_or_create_session(
         &self,
         session: &SessionCreateRequest,
     ) -> impl Future<Output = Result<Session, CreateUserSessionError>> + Send;
@@ -60,9 +60,19 @@ pub trait UserService: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<Token, GetSessionError>> + Send;
     fn get_all_user_session(
         &self,
-        page: i64,
-        user_id: i32,
-    ) -> impl Future<Output = Result<(Vec<Session>, i64), GetSessionError>> + Send;
+        page: u32,
+        user_id: i64,
+    ) -> impl Future<Output = Result<(Vec<Session>, u32), GetSessionError>> + Send;
+
+    fn get_user_details(
+        &self,
+        user_id: i64,
+    ) -> impl Future<Output = Result<ViewUserDate, GetUserError>> + Send;
+
+    fn get_channel_details(
+        &self,
+        channle_id: i64,
+    ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -81,7 +91,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         user_session: &SessionCreateRequest,
         refresh_token: &Token,
     ) -> impl Future<Output = Result<Session, CreateUserSessionError>> + Send;
-    fn get_session(
+    fn get_active_session(
         &self,
         refresh_toke: &Token,
     ) -> impl Future<Output = Result<Session, GetSessionError>> + Send;
@@ -110,7 +120,21 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         page: i64,
         user_id: i32,
-    ) -> impl Future<Output = Result<(Vec<Session>, i64), GetSessionError>> + Send;
+    ) -> impl Future<Output = Result<(Vec<Session>, u32), GetSessionError>> + Send;
+
+    fn get_user_active_session(
+        &self,
+        user_id: i32,
+    ) -> impl Future<Output = Result<(Vec<Session>, u32), GetSessionError>> + Send;
+
+    fn get_user_by_id(
+        &self,
+        user_id: i64,
+    ) -> impl Future<Output = Result<ViewUserDate, GetUserError>> + Send;
+    fn get_channel_by_id(
+        &self,
+        channel_id: i64,
+    ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {

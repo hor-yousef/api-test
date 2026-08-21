@@ -1,3 +1,4 @@
+use aide::transform::TransformOperation;
 use axum::{
     Extension, Json,
     extract::{Query, State},
@@ -15,7 +16,7 @@ use crate::{
     },
     inbound::http::{
         AppState, AuthUser,
-        response::{ApiError, ApiSuccess},
+        response::{ApiError, ApiErrorData, ApiResponseBody, ApiSuccess},
     },
 };
 
@@ -100,22 +101,29 @@ pub async fn refresh_token<UB: UserService>(
 // Get All Session
 #[derive(Debug, PartialEq, Eq, Serialize, JsonSchema, Clone)]
 pub struct ViewSession {
+    #[schemars(example = "1")]
     id: i64,
+    #[schemars(example = "1")]
     user_id: i64,
+    #[schemars(example = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...")]
     session_token: String,
+    #[schemars(example = "2021-01-01T00:00:00Z")]
     created_at: DateTime<Utc>,
+    #[schemars(example = "2021-01-01T00:00:00Z")]
     expires_at: DateTime<Utc>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
 pub struct SessionsResponse {
     data: Vec<ViewSession>,
-    total: i64,
-    page: i64,
+    #[schemars(example = "10")]
+    total: u32,
+    #[schemars(example = "0")]
+    page: u32,
 }
 #[derive(Deserialize, PartialEq, Eq, JsonSchema)]
 pub struct GetAllSessionParam {
-    page: Option<i16>,
+    page: Option<u32>,
 }
 
 impl From<&Session> for ViewSession {
@@ -129,7 +137,7 @@ impl From<&Session> for ViewSession {
         }
     }
 }
-pub async fn get_all_session<UB>(
+pub async fn get_sessions<UB>(
     State(state): State<AppState<UB>>,
     Query(param): Query<GetAllSessionParam>,
     Extension(auth_uer): Extension<AuthUser>,
@@ -140,7 +148,7 @@ where
     let page = param.page.unwrap_or(0);
     state
         .user_service
-        .get_all_user_session(page.into(), auth_uer.user_id.try_into().unwrap())
+        .get_all_user_session(page, auth_uer.user_id)
         .await
         .map_err(ApiError::from)
         .map(|ref sessions| {
@@ -152,5 +160,21 @@ where
                     page: page.into(),
                 },
             )
+        })
+}
+
+pub fn get_sessions_docs<UB>(op: TransformOperation) -> TransformOperation
+where
+    UB: UserService,
+{
+    op.description("Get all users.")
+        .security_requirement("Bearer")
+        .response::<200, Json<SessionsResponse>>()
+        .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Unauthorized - Invalid or missing token")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNAUTHORIZED,
+                    "Unauthorized access".to_string(),
+                ))
         })
 }

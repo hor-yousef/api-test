@@ -50,6 +50,9 @@ pub enum ChannelErrorRequest {
     #[error("Channel title already use, Please choose anther one")]
     Duplicated,
 
+    #[error("Channel not found")]
+    NotFound,
+
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }
