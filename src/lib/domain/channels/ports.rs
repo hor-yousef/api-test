@@ -71,7 +71,7 @@ pub trait UserService: Clone + Send + Sync + 'static {
 
     fn get_channel_details(
         &self,
-        channle_id: i64,
+        channel_id: i64,
     ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
 }
 
@@ -163,4 +163,10 @@ pub trait MemoryBrokerCatching: Clone + Send + Sync + 'static {
     // fn get_broker_channel(&self, channel_id: &str) -> impl Future<Output = Option<Channel>> + Send;
     // fn remove_broker_channel(&self, channel_id: &str) -> impl Future<Output = ()> + Send;
     fn update_broker_channel(&self, channel: &Channel) -> impl Future<Output = ()> + Send;
+}
+
+pub trait Catching: Clone + Send + Sync + 'static {
+    fn get_all_users(
+        &self,
+    ) -> impl Future<Output = Result<Vec<User>, Box<dyn std::error::Error>>> + Send;
 }

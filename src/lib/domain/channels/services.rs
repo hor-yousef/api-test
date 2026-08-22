@@ -8,37 +8,47 @@ use crate::domain::channels::{
         },
     },
     ports::{
-        AuthenticationToken, MemoryBrokerCatching, UserMetrics, UserPasswordHasher, UserRepository,
-        UserService,
+        AuthenticationToken, Catching, MemoryBrokerCatching, UserMetrics, UserPasswordHasher,
+        UserRepository, UserService,
     },
 };
 use std::sync::Arc;
 
 #[derive(Clone)]
-pub struct Service<R, M, H, A, I>
+pub struct Service<R, M, H, A, I, C>
 where
     R: UserRepository,
     M: UserMetrics,
     H: UserPasswordHasher,
     A: AuthenticationToken,
     I: MemoryBrokerCatching,
+    C: Catching,
 {
     repo: R,
     metrics: M,
     hasher: H,
     auth_token: A,
     broker: Arc<I>,
+    catch: C,
 }
 
-impl<R, M, H, A, I> Service<R, M, H, A, I>
+impl<R, M, H, A, I, C> Service<R, M, H, A, I, C>
 where
     R: UserRepository,
     M: UserMetrics,
     H: UserPasswordHasher,
     A: AuthenticationToken,
     I: MemoryBrokerCatching,
+    C: Catching,
 {
-    pub async fn new(rep: R, metrics: M, hasher: H, auth_token: A, broker: Arc<I>) -> Self {
+    pub async fn new(
+        rep: R,
+        metrics: M,
+        hasher: H,
+        auth_token: A,
+        broker: Arc<I>,
+        catch: C,
+    ) -> Self {
         let channel = rep.get_all_no_pagination().await.unwrap_or_else(|_| vec![]);
         broker.init_broker_channels(&channel);
 
@@ -48,17 +58,19 @@ where
             hasher,
             auth_token,
             broker: Arc::clone(&broker),
+            catch,
         }
     }
 }
 
-impl<R, M, H, A, I> UserService for Service<R, M, H, A, I>
+impl<R, M, H, A, I, C> UserService for Service<R, M, H, A, I, C>
 where
     R: UserRepository,
     M: UserMetrics,
     H: UserPasswordHasher,
     A: AuthenticationToken,
     I: MemoryBrokerCatching,
+    C: Catching,
 {
     async fn create_user(&self, req: &UserCreateRequest) -> Result<User, CreateUserError> {
         let pass_result = self.hasher.hash(req.password()).await;

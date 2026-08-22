@@ -9,7 +9,7 @@ use api::{
     },
     outbound::{
         jwt_token::JWTTokenAuthentication, password_hash::PasswordHash, postgres::PostgreSQL,
-        prometheus::Prometheus,
+        prometheus::Prometheus, redis_catching::RedisCatching,
     },
 };
 
@@ -23,7 +23,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pass_hash = PasswordHash::new(config.password_salt);
     let ws = Arc::new(InMemoryChannelBroker::new());
     let jwt_auth = JWTTokenAuthentication::new(config.jwt_token_secret);
-    let user_ser = Service::new(postgres, prometheus, pass_hash, jwt_auth, Arc::clone(&ws)).await;
+    let catch = RedisCatching::new(config.redis_client).await?;
+    let user_ser = Service::new(
+        postgres,
+        prometheus,
+        pass_hash,
+        jwt_auth,
+        Arc::clone(&ws),
+        catch,
+    )
+    .await;
     let http_server_cfg = HttpServerConfig {
         port: &config.server_port,
     };
