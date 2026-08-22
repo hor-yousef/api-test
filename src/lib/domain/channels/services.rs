@@ -29,7 +29,7 @@ where
     hasher: H,
     auth_token: A,
     broker: Arc<I>,
-    catch: C,
+    catching: C,
 }
 
 impl<R, M, H, A, I, C> Service<R, M, H, A, I, C>
@@ -47,7 +47,7 @@ where
         hasher: H,
         auth_token: A,
         broker: Arc<I>,
-        catch: C,
+        catching: C,
     ) -> Self {
         let channel = rep.get_all_no_pagination().await.unwrap_or_else(|_| vec![]);
         broker.init_broker_channels(&channel);
@@ -58,7 +58,7 @@ where
             hasher,
             auth_token,
             broker: Arc::clone(&broker),
-            catch,
+            catching,
         }
     }
 }
@@ -84,13 +84,34 @@ where
             self.metrics.recorded_user_creation_failure().await;
         } else {
             self.metrics.recorded_user_creation_success().await;
+            self.catching.reset_catching_key("users:page:*").await;
         }
         result
     }
     async fn get_all_user(&self, page: i64) -> Result<(Vec<ViewUserDate>, i64), GetUsersError> {
-        let users = self.repo.get_all_user(page).await?;
-        let total = self.repo.get_user_total().await?;
-        Ok((users, total))
+        let key = format!("users:page:{}", page);
+        match self.catching.get_users(&key).await {
+            Err(_) => {
+                let users = self.repo.get_all_user(page).await?;
+                let total = self.repo.get_user_total().await?;
+                Ok((users, total))
+            }
+            Ok(data) => {
+                let l = data.len().try_into().unwrap();
+                if l == 0 {
+                    let users = self.repo.get_all_user(page).await?;
+                    self.catching.set_users(&key, users.clone()).await;
+                    let total = self.repo.get_user_total().await?;
+                    Ok((users, total))
+                } else {
+                    Ok((data, l))
+                }
+            }
+        }
+        // let catch_users = ;
+        // let users = self.repo.get_all_user(page).await?;
+        // let total = self.repo.get_user_total().await?;
+        // Ok((users, total))
     }
     async fn get_or_create_session(
         &self,
@@ -153,15 +174,33 @@ where
         if let Ok(ref channel) = result {
             self.broker.update_broker_channel(channel).await;
         }
+        self.catching.reset_catching_key("channels:page:*").await;
         result
     }
     async fn verify_identity(&self, token: &Token) -> Result<i64, AuthenticationTokenError> {
         self.auth_token.verify_access_token(token).await
     }
     async fn get_all_channel(&self, page: i64) -> Result<(Vec<Channel>, i64), ChannelErrorRequest> {
-        let channel = self.repo.get_all_channel(page).await?;
-        let total = self.repo.get_channel_total().await?;
-        Ok((channel, total))
+        let key = format!("channels:page:{}", page);
+        match self.catching.get_channels(&key).await {
+            Ok(channels) => {
+                let len = channels.len() as i64;
+                if len == 0 {
+                    let channel = self.repo.get_all_channel(page).await?;
+                    let total = self.repo.get_channel_total().await?;
+                    self.catching.set_channels(&key, channel.clone()).await;
+                    Ok((channel, total))
+                } else {
+                    Ok((channels, len))
+                }
+            }
+            Err(_) => {
+                let channel = self.repo.get_all_channel(page).await?;
+                let total = self.repo.get_channel_total().await?;
+                self.catching.set_channels(&key, channel.clone()).await;
+                Ok((channel, total))
+            }
+        }
     }
     async fn create_api_key(
         &self,

@@ -27,7 +27,7 @@ impl Display for ChannelTitle {
         write!(f, "{}", self.0)
     }
 }
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Channel {
     id: i64,
     title: ChannelTitle,

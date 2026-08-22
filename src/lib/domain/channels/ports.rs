@@ -166,7 +166,19 @@ pub trait MemoryBrokerCatching: Clone + Send + Sync + 'static {
 }
 
 pub trait Catching: Clone + Send + Sync + 'static {
-    fn get_all_users(
+    fn get_users(
         &self,
-    ) -> impl Future<Output = Result<Vec<User>, Box<dyn std::error::Error>>> + Send;
+        key: &str,
+    ) -> impl Future<Output = Result<Vec<ViewUserDate>, Box<dyn std::error::Error + Send + Sync>>> + Send;
+
+    fn set_users(&self, key: &str, users: Vec<ViewUserDate>) -> impl Future + Send;
+
+    fn get_channels(
+        &self,
+        key: &str,
+    ) -> impl Future<Output = Result<Vec<Channel>, Box<dyn std::error::Error + Send + Sync>>> + Send;
+
+    fn set_channels(&self, key: &str, channels: Vec<Channel>) -> impl Future + Send;
+
+    fn reset_catching_key(&self, key: &str) -> impl Future + Send;
 }
