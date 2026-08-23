@@ -1,10 +1,11 @@
+use chrono::{DateTime, Utc};
 use redis::{AsyncTypedCommands, aio::ConnectionManager};
 use serde::{Deserialize, Serialize};
 
 use crate::domain::channels::{
     models::{
         channel::{Channel, ChannelTitle},
-        user::ViewUserDate,
+        user::{APIKey, APIKeyTitle, ViewUserDate},
     },
     ports::Catching,
 };
@@ -72,6 +73,43 @@ impl From<Channel> for ChannelCatchingData {
         }
     }
 }
+
+#[derive(Serialize, Deserialize)]
+struct APIKeyCatchingData {
+    id: String,
+    title: String,
+    user_id: i64,
+    disabled: bool,
+    expires_at: DateTime<Utc>,
+    created_at: DateTime<Utc>,
+}
+
+impl From<APIKey> for APIKeyCatchingData {
+    fn from(value: APIKey) -> Self {
+        APIKeyCatchingData {
+            id: value.id().to_string(),
+            title: value.title().to_string(),
+            user_id: *value.user_id(),
+            disabled: *value.disabled(),
+            expires_at: *value.expires_at(),
+            created_at: *value.created_at(),
+        }
+    }
+}
+
+impl From<APIKeyCatchingData> for APIKey {
+    fn from(value: APIKeyCatchingData) -> Self {
+        let title = APIKeyTitle::new(&value.title).unwrap();
+        Self::new(
+            value.user_id,
+            title,
+            value.created_at,
+            value.expires_at,
+            value.disabled,
+            value.id,
+        )
+    }
+}
 #[derive(Clone)]
 pub struct RedisCatching {
     conn: ConnectionManager,
@@ -84,50 +122,6 @@ impl RedisCatching {
     }
 }
 impl Catching for RedisCatching {
-    async fn get_users(
-        &self,
-        key: &str,
-    ) -> Result<Vec<ViewUserDate>, Box<dyn std::error::Error + Send + Sync>> {
-        let mut conn = self.conn.clone();
-        let val: Option<String> = conn.get(key).await?;
-        let Some(data) = val else {
-            return Ok(vec![]);
-        };
-        let users: Vec<UserCatchingData> = serde_json::from_str(&data)?;
-        drop(conn);
-        Ok(users.into_iter().map(Into::into).collect())
-    }
-    #[allow(refining_impl_trait)]
-    async fn set_users(&self, key: &str, users: Vec<ViewUserDate>) {
-        let users_data: Vec<UserCatchingData> = users.into_iter().map(Into::into).collect();
-        let u: String = serde_json::to_string(&users_data).unwrap_or_default();
-        let mut conn = self.conn.clone();
-        conn.set(key, u).await.ok();
-        drop(conn);
-    }
-    async fn get_channels(
-        &self,
-        key: &str,
-    ) -> Result<Vec<Channel>, Box<dyn std::error::Error + Send + Sync>> {
-        let mut conn = self.conn.clone();
-        let val: Option<String> = conn.get(key).await?;
-        let Some(data) = val else {
-            return Ok(vec![]);
-        };
-        let channel: Vec<ChannelCatchingData> = serde_json::from_str(&data)?;
-        drop(conn);
-        Ok(channel.into_iter().map(Into::into).collect())
-    }
-    #[allow(refining_impl_trait)]
-    async fn set_channels(&self, key: &str, channels: Vec<Channel>) {
-        let channels_data: Vec<ChannelCatchingData> =
-            channels.into_iter().map(Into::into).collect();
-        let c: String = serde_json::to_string(&channels_data).unwrap_or_default();
-        let mut conn = self.conn.clone();
-        conn.set(key, c).await.ok();
-        drop(conn);
-    }
-
     #[allow(refining_impl_trait)]
     async fn reset_catching_key(&self, pattern: &str) {
         let mut conn = self.conn.clone();
@@ -156,5 +150,63 @@ impl Catching for RedisCatching {
                 break;
             }
         }
+    }
+    async fn get_users(
+        &self,
+        key: &str,
+    ) -> Result<Vec<ViewUserDate>, Box<dyn std::error::Error + Send + Sync>> {
+        let mut conn = self.conn.clone();
+        let val: Option<String> = conn.get(key).await?;
+        let Some(data) = val else {
+            return Ok(vec![]);
+        };
+        let users: Vec<UserCatchingData> = serde_json::from_str(&data)?;
+        Ok(users.into_iter().map(Into::into).collect())
+    }
+    #[allow(refining_impl_trait)]
+    async fn set_users(&self, key: &str, users: Vec<ViewUserDate>) {
+        let users_data: Vec<UserCatchingData> = users.into_iter().map(Into::into).collect();
+        let u: String = serde_json::to_string(&users_data).unwrap_or_default();
+        let mut conn = self.conn.clone();
+        conn.set(key, u).await.ok();
+    }
+    async fn get_channels(
+        &self,
+        key: &str,
+    ) -> Result<Vec<Channel>, Box<dyn std::error::Error + Send + Sync>> {
+        let mut conn = self.conn.clone();
+        let val: Option<String> = conn.get(key).await?;
+        let Some(data) = val else {
+            return Ok(vec![]);
+        };
+        let channel: Vec<ChannelCatchingData> = serde_json::from_str(&data)?;
+        Ok(channel.into_iter().map(Into::into).collect())
+    }
+    #[allow(refining_impl_trait)]
+    async fn set_channels(&self, key: &str, channels: Vec<Channel>) {
+        let channels_data: Vec<ChannelCatchingData> =
+            channels.into_iter().map(Into::into).collect();
+        let c: String = serde_json::to_string(&channels_data).unwrap_or_default();
+        let mut conn = self.conn.clone();
+        conn.set(key, c).await.ok();
+    }
+    async fn get_api_keys(
+        &self,
+        key: &str,
+    ) -> Result<Vec<APIKey>, Box<dyn std::error::Error + Send + Sync>> {
+        let mut conn = self.conn.clone();
+        let val: Option<String> = conn.get(key).await?;
+        let Some(data) = val else {
+            return Ok(vec![]);
+        };
+        let api_keys: Vec<APIKeyCatchingData> = serde_json::from_str(&data).unwrap_or_default();
+        Ok(api_keys.into_iter().map(Into::into).collect())
+    }
+    #[allow(refining_impl_trait)]
+    async fn set_api_keys(&self, key: &str, api_key: Vec<APIKey>) {
+        let api_key_data: Vec<APIKeyCatchingData> = api_key.into_iter().map(Into::into).collect();
+        let c: String = serde_json::to_string(&api_key_data).unwrap_or_default();
+        let mut conn = self.conn.clone();
+        conn.set(key, c).await.ok();
     }
 }

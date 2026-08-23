@@ -75,6 +75,18 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         channel_id: i64,
     ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
+
+    fn get_all_api_keys(
+        &self,
+        page: u32,
+        user_id: i64,
+    ) -> impl Future<Output = Result<(Vec<APIKey>, i64), APIKeyError>> + Send;
+
+    fn get_api_key_details(
+        &self,
+        id: Uuid,
+        user_id: i64,
+    ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -141,11 +153,12 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         page: i64,
         user_id: i32,
-    ) -> impl Future<Output = Result<Vec<APIKey>, APIKeyError>> + Send;
+    ) -> impl Future<Output = Result<(Vec<APIKey>, i64), APIKeyError>> + Send;
 
     fn get_api_key_by_id(
         &self,
         id: Uuid,
+        user_id: i32,
     ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
 }
 
@@ -191,6 +204,13 @@ pub trait Catching: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<Vec<Channel>, Box<dyn std::error::Error + Send + Sync>>> + Send;
 
     fn set_channels(&self, key: &str, channels: Vec<Channel>) -> impl Future + Send;
+
+    fn get_api_keys(
+        &self,
+        key: &str,
+    ) -> impl Future<Output = Result<Vec<APIKey>, Box<dyn std::error::Error + Send + Sync>>> + Send;
+
+    fn set_api_keys(&self, key: &str, api_key: Vec<APIKey>) -> impl Future + Send;
 
     fn reset_catching_key(&self, key: &str) -> impl Future + Send;
 }

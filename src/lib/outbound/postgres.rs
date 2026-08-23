@@ -613,7 +613,11 @@ impl UserRepository for PostgreSQL {
             Err(err) => Err(ChannelErrorRequest::Unknown(Box::new(err))),
         }
     }
-    async fn get_api_keys(&self, page: i64, user_id: i32) -> Result<Vec<APIKey>, APIKeyError> {
+    async fn get_api_keys(
+        &self,
+        page: i64,
+        user_id: i32,
+    ) -> Result<(Vec<APIKey>, i64), APIKeyError> {
         let res = query!(
             "
                 select
@@ -622,9 +626,16 @@ impl UserRepository for PostgreSQL {
                     user_id,
                     expires_at,
                     created_at,
-                    disabled
+                    disabled,
+                    total.c as total
                 from
                     api_key
+                cross join (
+                    select count(1) as c
+                    from api_key
+                    where
+                        user_id = $1
+                ) total
                 where
                     user_id = $1
                 order by id asc
@@ -655,12 +666,14 @@ impl UserRepository for PostgreSQL {
                         )
                     })
                     .collect();
-                return Ok(coll);
+                let total = data.first().map(|d| d.total).unwrap_or_default();
+
+                return Ok((coll, total.unwrap_or_default()));
             }
             Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
         }
     }
-    async fn get_api_key_by_id(&self, id: Uuid) -> Result<APIKey, APIKeyError> {
+    async fn get_api_key_by_id(&self, id: Uuid, user_id: i32) -> Result<APIKey, APIKeyError> {
         let res = query!(
             "
                 select
@@ -674,8 +687,10 @@ impl UserRepository for PostgreSQL {
                     api_key
                 where
                     id = $1
+                    and user_id = $2
             ",
             id,
+            user_id,
         )
         .fetch_one(&self.conn)
         .await;

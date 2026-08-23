@@ -27,7 +27,10 @@ use crate::{
         http::{
             docs::docs_routes,
             handler::{
-                api_key::{create_api_key, create_api_key_doc},
+                api_key::{
+                    create_api_key, create_api_key_doc, get_api_key, get_api_key_doc, get_api_keys,
+                    get_api_keys_doc,
+                },
                 channel::{
                     create_channel, create_channels_docs, get_channel, get_channel_docs,
                     get_channels, get_channels_docs,
@@ -185,7 +188,12 @@ fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> ApiRouter<AppState<UB>> {
         )
         .api_route(
             "/api-key",
-            post_with(create_api_key::<UB>, create_api_key_doc::<UB>),
+            post_with(create_api_key::<UB>, create_api_key_doc::<UB>)
+                .get_with(get_api_keys::<UB>, get_api_keys_doc::<UB>),
+        )
+        .api_route(
+            "/api-key/{id}",
+            get_with(get_api_key::<UB>, get_api_key_doc::<UB>),
         )
         .api_route(
             "/session",

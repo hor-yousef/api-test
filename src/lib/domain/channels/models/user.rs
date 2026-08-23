@@ -58,7 +58,7 @@ pub struct User {
     last_name: LastName,
     username: Username,
 }
-
+#[derive(Debug, Clone)]
 pub struct APIKey {
     id: String,
     user_id: i64,

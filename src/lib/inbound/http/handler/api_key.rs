@@ -1,9 +1,16 @@
+use std::str::FromStr;
+
 use aide::transform::TransformOperation;
-use axum::{Extension, Json, extract::State, http::StatusCode};
+use axum::{
+    Extension, Json,
+    extract::{Path, Query, State},
+    http::StatusCode,
+};
 use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
+use uuid::Uuid;
 
 use crate::{
     domain::channels::{
@@ -18,8 +25,11 @@ use crate::{
 use thiserror;
 #[derive(Debug, Deserialize, Clone, PartialEq, Eq, JsonSchema)]
 pub struct APIKeyRequestBody {
+    #[schemars(example = "My API Key")]
     title: String,
+    #[schemars(example = false)]
     disabled: bool,
+    #[schemars(example = "2028-01-01T00:00:00Z")]
     expires_at: DateTime<Utc>,
 }
 
@@ -40,16 +50,30 @@ impl APIKeyRequestBody {
 }
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, JsonSchema)]
 pub struct APIResponse {
+    #[schemars(example = "5c03ceb8-c1e5-4bc4-8073-1ff0a2804f96")]
     id: String,
+    #[schemars(example = "My API Key")]
     title: String,
+    #[schemars(example = 1)]
     user_id: i64,
+    #[schemars(example = false)]
     disabled: bool,
+    #[schemars(example = "2028-01-01T00:00:00Z")]
     expires_at: DateTime<Utc>,
+    #[schemars(example = "2026-01-01T00:00:00Z")]
     created_at: DateTime<Utc>,
 }
+#[derive(Debug, Serialize, Clone, PartialEq, Eq, JsonSchema)]
+pub struct APIResponseVec {
+    #[schemars(example = 0)]
+    page: i64,
+    #[schemars(example = 10)]
+    total: i64,
+    data: Vec<APIResponse>,
+}
 
-impl From<APIKey> for APIResponse {
-    fn from(value: APIKey) -> Self {
+impl From<&APIKey> for APIResponse {
+    fn from(value: &APIKey) -> Self {
         APIResponse {
             id: (*value.id()).clone().to_string(),
             title: value.title().to_string(),
@@ -100,13 +124,14 @@ pub async fn create_api_key<UB: UserService>(
         .create_api_key(&req)
         .await
         .map_err(ApiError::from)
-        .map(|val| ApiSuccess::new(StatusCode::CREATED, val.into()))
+        .map(|val| ApiSuccess::new(StatusCode::CREATED, (&val).into()))
 }
 pub fn create_api_key_doc<US>(op: TransformOperation) -> TransformOperation
 where
     US: UserService,
 {
     op.description("Create a new API Key")
+        .security_requirement("Bearer")
         .response::<200, Json<ApiResponseBody<APIResponse>>>()
         .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
             res.description("Unauthorized - Invalid or missing token")
@@ -124,37 +149,100 @@ where
         })
 }
 
-// pub struct GetAPIKeysParam {
-//     page: u32,
-// }
-// pub async fn get_api_keys<UB: UserService>(
-//     State(state): State<AppState<UB>>,
-//     Extension(auth_uer): Extension<AuthUser>,
-//     Query(param): Query<GetAPIKeysParam>,
-// ) -> Result<ApiSuccess<Vec<APIResponse>>, ApiError> {
-//     let req = param.page;
-//     state
-//         .user_service
-//         .create_api_key(&req)
-//         .await
-//         .map_err(ApiError::from)
-//         .map(|val| ApiSuccess::new(StatusCode::CREATED, val.into()))
-// }
-// pub fn get_api_keys_doc(op: TransformOperation) -> TransformOperation {
-//     op.description("Create a new API Key")
-//         .response::<200, Json<ApiResponseBody<APIResponse>>>()
-//         .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
-//             res.description("Unauthorized - Invalid or missing token")
-//                 .example(ApiResponseBody::new_error(
-//                     StatusCode::UNAUTHORIZED,
-//                     "Unauthorized access".to_string(),
-//                 ))
-//         })
-//         .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
-//             res.description("API Key Title should pass")
-//                 .example(ApiResponseBody::new_error(
-//                     StatusCode::UNPROCESSABLE_ENTITY,
-//                     "API Key title can't be empty".to_string(),
-//                 ))
-//         })
-// }
+#[derive(JsonSchema, Deserialize)]
+pub struct GetAPIKeysParam {
+    #[schemars(example = 0)]
+    page: u32,
+}
+pub async fn get_api_keys<UB: UserService>(
+    State(state): State<AppState<UB>>,
+    Extension(auth_uer): Extension<AuthUser>,
+    Query(param): Query<GetAPIKeysParam>,
+) -> Result<ApiSuccess<APIResponseVec>, ApiError> {
+    let req = param.page;
+    state
+        .user_service
+        .get_all_api_keys(req, auth_uer.user_id)
+        .await
+        .map_err(ApiError::from)
+        .map(|val| {
+            ApiSuccess::new(
+                StatusCode::OK,
+                APIResponseVec {
+                    page: req.into(),
+                    total: val.1,
+                    data: val.0.iter().map(Into::into).collect(),
+                },
+            )
+        })
+}
+pub fn get_api_keys_doc<US>(op: TransformOperation) -> TransformOperation
+where
+    US: UserService,
+{
+    op.description("Create a new API Key")
+        .security_requirement("Bearer")
+        .response::<200, Json<ApiResponseBody<APIResponseVec>>>()
+        .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Unauthorized - Invalid or missing token")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNAUTHORIZED,
+                    "Unauthorized access".to_string(),
+                ))
+        })
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("API Key Title should pass")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "API Key title can't be empty".to_string(),
+                ))
+        })
+}
+#[derive(JsonSchema, Deserialize)]
+pub struct GetAPIKeyPath {
+    #[schemars(example = "5c03ceb8-c1e5-4bc4-8073-1ff0a2804f96")]
+    id: String,
+}
+pub async fn get_api_key<UB: UserService>(
+    State(state): State<AppState<UB>>,
+    Extension(auth_uer): Extension<AuthUser>,
+    Path(param): Path<GetAPIKeyPath>,
+) -> Result<ApiSuccess<APIResponse>, ApiError> {
+    let req =
+        Uuid::from_str(&param.id).map_err(|err| ApiError::UnprocessableEntity(err.to_string()))?;
+    state
+        .user_service
+        .get_api_key_details(req, auth_uer.user_id.into())
+        .await
+        .map_err(ApiError::from)
+        .map(|e| ApiSuccess::new(StatusCode::OK, (&e).into()))
+}
+pub fn get_api_key_doc<US>(op: TransformOperation) -> TransformOperation
+where
+    US: UserService,
+{
+    op.description("Create a new API Key")
+        .security_requirement("Bearer")
+        .response::<200, Json<ApiResponseBody<APIResponse>>>()
+        .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Unauthorized - Invalid or missing token")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNAUTHORIZED,
+                    "Unauthorized access".to_string(),
+                ))
+        })
+        .response_with::<404, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("API Key not found")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::NOT_FOUND,
+                    "API Key not found".to_string(),
+                ))
+        })
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("API Key Title should pass")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "API Key title can't be empty".to_string(),
+                ))
+        })
+}

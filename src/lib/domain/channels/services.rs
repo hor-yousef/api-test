@@ -1,3 +1,5 @@
+use uuid::Uuid;
+
 use crate::domain::channels::{
     models::{
         channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
@@ -235,5 +237,43 @@ where
     }
     async fn get_channel_details(&self, channel_id: i64) -> Result<Channel, ChannelErrorRequest> {
         self.repo.get_channel_by_id(channel_id).await
+    }
+    async fn get_all_api_keys(
+        &self,
+        page: u32,
+        user_id: i64,
+    ) -> Result<(Vec<APIKey>, i64), APIKeyError> {
+        let key = format!("channels:page:{}", page);
+        match self.catching.get_api_keys(&key).await {
+            Ok(api_keys) => {
+                let len = api_keys.len() as i64;
+                if len == 0 {
+                    let (api_keys, total) = self
+                        .repo
+                        .get_api_keys(page.into(), user_id.try_into().unwrap())
+                        .await?;
+                    self.catching.set_api_keys(&key, api_keys.clone()).await;
+                    Ok((api_keys, total))
+                } else {
+                    Ok((api_keys, len))
+                }
+            }
+            Err(_) => {
+                let (api_keys, total) = self
+                    .repo
+                    .get_api_keys(page.into(), user_id.try_into().unwrap())
+                    .await?;
+                self.catching.set_api_keys(&key, api_keys.clone()).await;
+                Ok((api_keys, total))
+            }
+        }
+        // self.repo
+        //     .get_api_keys(page.into(), user_id.try_into().unwrap())
+        //     .await
+    }
+    async fn get_api_key_details(&self, id: Uuid, user_id: i64) -> Result<APIKey, APIKeyError> {
+        self.repo
+            .get_api_key_by_id(id, user_id.try_into().unwrap())
+            .await
     }
 }

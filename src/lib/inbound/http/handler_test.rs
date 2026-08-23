@@ -6,6 +6,7 @@ mod tests {
     };
 
     use axum::http::StatusCode;
+    use uuid::Uuid;
 
     use crate::{
         domain::channels::{
@@ -98,6 +99,16 @@ mod tests {
             todo!()
         }
         async fn get_user_details(&self, _: i64) -> Result<ViewUserDate, GetUserError> {
+            todo!()
+        }
+        async fn get_all_api_keys(
+            &self,
+            _: u32,
+            _: i64,
+        ) -> Result<(Vec<APIKey>, i64), APIKeyError> {
+            todo!()
+        }
+        async fn get_api_key_details(&self, _: Uuid, _: i64) -> Result<APIKey, APIKeyError> {
             todo!()
         }
     }
