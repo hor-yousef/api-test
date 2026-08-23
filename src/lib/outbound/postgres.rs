@@ -5,16 +5,17 @@ use sqlx::{
     Error, Executor, PgPool, Transaction,
     postgres::{self, PgConnectOptions},
     query, query_scalar,
+    types::Uuid,
 };
 
 use crate::domain::channels::{
     models::{
         channel::{Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest},
         user::{
-            APIKey, APIKeyError, CreateAPIKeyRequest, CreateUserError, CreateUserSessionError,
-            EmailAddress, FirstName, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
-            LastName, Password, Session, SessionCreateRequest, Token, User, UserCreateRequest,
-            Username, ViewUserDate,
+            APIKey, APIKeyError, APIKeyTitle, CreateAPIKeyRequest, CreateUserError,
+            CreateUserSessionError, EmailAddress, FirstName, GetSessionError, GetUserError,
+            GetUserRequest, GetUsersError, LastName, Password, Session, SessionCreateRequest,
+            Token, User, UserCreateRequest, Username, ViewUserDate,
         },
     },
     ports::UserRepository,
@@ -610,6 +611,90 @@ impl UserRepository for PostgreSQL {
             )),
             Err(sqlx::Error::RowNotFound) => Err(ChannelErrorRequest::NotFound),
             Err(err) => Err(ChannelErrorRequest::Unknown(Box::new(err))),
+        }
+    }
+    async fn get_api_keys(&self, page: i64, user_id: i32) -> Result<Vec<APIKey>, APIKeyError> {
+        let res = query!(
+            "
+                select
+                    id,
+                    title,
+                    user_id,
+                    expires_at,
+                    created_at,
+                    disabled
+                from
+                    api_key
+                where
+                    user_id = $1
+                order by id asc
+                LIMIT 10 OFFSET $2
+            ",
+            user_id,
+            &page
+        )
+        .fetch_all(&self.conn)
+        .await;
+        match res {
+            Err(sqlx::Error::RowNotFound) => Err(APIKeyError::NotFound),
+            Ok(data) => {
+                let coll = data
+                    .iter()
+                    .map(|d| {
+                        let title = APIKeyTitle::new(&d.title).unwrap();
+                        let created_at =
+                            DateTime::from_naive_utc_and_offset(d.created_at.unwrap(), Utc);
+                        let expires_at = DateTime::from_naive_utc_and_offset(d.expires_at, Utc);
+                        APIKey::new(
+                            d.user_id.into(),
+                            title,
+                            created_at,
+                            expires_at,
+                            d.disabled.unwrap_or_default(),
+                            d.id.to_string(),
+                        )
+                    })
+                    .collect();
+                return Ok(coll);
+            }
+            Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
+        }
+    }
+    async fn get_api_key_by_id(&self, id: Uuid) -> Result<APIKey, APIKeyError> {
+        let res = query!(
+            "
+                select
+                    id,
+                    title,
+                    user_id,
+                    expires_at,
+                    created_at,
+                    disabled
+                from
+                    api_key
+                where
+                    id = $1
+            ",
+            id,
+        )
+        .fetch_one(&self.conn)
+        .await;
+        match res {
+            Err(sqlx::Error::RowNotFound) => Err(APIKeyError::NotFound),
+            Ok(d) => {
+                let title = APIKeyTitle::new(&d.title).unwrap();
+                let created_at = DateTime::from_naive_utc_and_offset(d.created_at.unwrap(), Utc);
+                let expires_at = DateTime::from_naive_utc_and_offset(d.expires_at, Utc);
+                return Ok(APIKey::new(
+                    d.user_id.into(),
+                    title,
+                    created_at,
+                    expires_at,
+                    d.disabled.unwrap_or_default(),
+                    d.id.to_string(),
+                ));
+            }
+            Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
         }
     }
 }

@@ -500,6 +500,9 @@ pub enum APIKeyError {
     #[error("expired api key")]
     ExpiredAPIKey,
 
+    #[error("not found api key")]
+    NotFound,
+
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }

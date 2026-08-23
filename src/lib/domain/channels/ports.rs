@@ -1,3 +1,5 @@
+use uuid::Uuid;
+
 use crate::domain::channels::models::{
     channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
     user::{
@@ -135,6 +137,16 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         channel_id: i64,
     ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
+    fn get_api_keys(
+        &self,
+        page: i64,
+        user_id: i32,
+    ) -> impl Future<Output = Result<Vec<APIKey>, APIKeyError>> + Send;
+
+    fn get_api_key_by_id(
+        &self,
+        id: Uuid,
+    ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {
