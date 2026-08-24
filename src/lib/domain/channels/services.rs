@@ -272,8 +272,17 @@ where
         //     .await
     }
     async fn get_api_key_details(&self, id: Uuid, user_id: i64) -> Result<APIKey, APIKeyError> {
-        self.repo
-            .get_api_key_by_id(id, user_id.try_into().unwrap())
-            .await
+        let key = format!("api-key:{id}");
+        let user_id = user_id.try_into().unwrap();
+        let cached = self.catching.get_api_key(&key).await;
+        match cached {
+            Ok((Some(data), _)) => Ok(data),
+            Ok((None, true)) => Err(APIKeyError::NotFound),
+            Ok((None, false)) | Err(_) => {
+                let data = self.repo.get_api_key_by_id(id, user_id).await?;
+                self.catching.set_api_key(&key, Some(data.clone())).await;
+                Ok(data)
+            }
+        }
     }
 }

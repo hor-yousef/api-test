@@ -209,4 +209,38 @@ impl Catching for RedisCatching {
         let mut conn = self.conn.clone();
         conn.set(key, c).await.ok();
     }
+    async fn get_api_key(
+        &self,
+        key: &str,
+    ) -> Result<(Option<APIKey>, bool), Box<dyn std::error::Error + Send + Sync>> {
+        let mut conn = self.conn.clone();
+        let val = conn.get(key).await?;
+        let Some(data) = val else {
+            return Ok((None, false));
+        };
+        if data == "-1" {
+            return Ok((None, true));
+        } else {
+            let Some(api_key): Option<APIKeyCatchingData> = serde_json::from_str(&data)? else {
+                return Ok((None, false));
+            };
+            return Ok((Some(api_key.into()), false));
+        }
+    }
+    #[allow(refining_impl_trait)]
+    async fn set_api_key(&self, key: &str, api_key: Option<APIKey>) {
+        let mut conn = self.conn.clone();
+        match api_key {
+            None => {
+                conn.set_ex(key, "-1", 60 * 3).await.ok();
+            }
+            Some(val) => {
+                let api: APIKeyCatchingData = val.into();
+                let data = serde_json::to_string(&api);
+                if !data.is_err() {
+                    conn.set_ex(key, &data.unwrap(), 60 * 60 * 12).await.ok();
+                }
+            }
+        };
+    }
 }

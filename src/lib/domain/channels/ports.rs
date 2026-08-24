@@ -191,6 +191,7 @@ pub trait MemoryBrokerCatching: Clone + Send + Sync + 'static {
 }
 
 pub trait Catching: Clone + Send + Sync + 'static {
+    fn reset_catching_key(&self, key: &str) -> impl Future + Send;
     fn get_users(
         &self,
         key: &str,
@@ -212,5 +213,12 @@ pub trait Catching: Clone + Send + Sync + 'static {
 
     fn set_api_keys(&self, key: &str, api_key: Vec<APIKey>) -> impl Future + Send;
 
-    fn reset_catching_key(&self, key: &str) -> impl Future + Send;
+    fn get_api_key(
+        &self,
+        key: &str,
+    ) -> impl Future<
+        Output = Result<(Option<APIKey>, bool), Box<dyn std::error::Error + Send + Sync>>,
+    > + Send;
+
+    fn set_api_key(&self, key: &str, api_key: Option<APIKey>) -> impl Future + Send;
 }
