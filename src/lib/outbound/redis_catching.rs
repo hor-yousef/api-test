@@ -238,7 +238,7 @@ impl Catching for RedisCatching {
                 let api: APIKeyCatchingData = val.into();
                 let data = serde_json::to_string(&api);
                 if !data.is_err() {
-                    conn.set_ex(key, &data.unwrap(), 60 * 60 * 12).await.ok();
+                    conn.set_ex(key, &data.unwrap(), 60 * 3).await.ok();
                 }
             }
         };

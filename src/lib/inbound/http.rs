@@ -18,6 +18,8 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
+use axum_session::{SessionLayer, SessionStore};
+use axum_session_redispool::SessionRedisPool;
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
 
@@ -37,6 +39,7 @@ use crate::{
                 },
                 channels_html::channels_html,
                 create_user::create_user,
+                login_html::login_html,
                 session::{get_sessions, get_sessions_docs, refresh_token},
                 user_login::login_user,
                 users::{get_user, get_user_docs, get_users, get_users_docs},
@@ -57,7 +60,23 @@ mod response;
 pub struct AuthUser {
     pub user_id: i64,
 }
-async fn auth<U: UserService>(
+
+async fn auth<U: UserService>(req: Request<Body>, next: Next, user_service: Arc<U>) -> Response {
+    // Check if api-key header exists first
+    if let Some(api_key) = req
+        .headers()
+        .get("X-Auth-Key")
+        .and_then(|h| h.to_str().ok())
+    {
+        // Extract string slice or clone string if needed without consuming req prematurely
+        let api_key = api_key.to_string();
+        auth_api_key(req, next, user_service, api_key).await
+    } else {
+        auth_bearer(req, next, user_service).await
+    }
+}
+
+async fn auth_bearer<U: UserService>(
     mut req: Request<Body>,
     next: Next,
     user_service: Arc<U>,
@@ -67,36 +86,53 @@ async fn auth<U: UserService>(
     let Some(auth_header) = req
         .headers()
         .get(AUTHORIZATION)
-        .and_then(|header| header.to_str().ok())
+        .and_then(|h| h.to_str().ok())
     else {
         return err.into_response();
     };
 
-    let mut token = match Token::new(auth_header) {
-        Ok(token) => token,
-        Err(_) => return err.clone().into_response(),
-    };
-    let has_barer = auth_header.contains("Bearer ");
+    // Strip "Bearer " prefix if present cleanly
+    let token_str = auth_header.strip_prefix("Bearer ").unwrap_or(auth_header);
 
-    if has_barer {
-        token = match Token::new(&auth_header[7..]) {
-            Ok(token) => token,
-            Err(_) => return err.clone().into_response(),
-        };
-    }
-    let result = user_service.verify_identity(&token).await;
-    if result.is_err() {
-        return err.into_response();
-    }
+    let token = match Token::new(token_str) {
+        Ok(token) => token,
+        Err(_) => return err.into_response(),
+    };
+
+    let user_id = match user_service.verify_identity(&token).await {
+        Ok(id) => id,
+        Err(_) => return err.into_response(),
+    };
+
+    req.extensions_mut().insert(AuthUser { user_id });
+    next.run(req).await
+}
+
+async fn auth_api_key<U: UserService>(
+    mut req: Request<Body>,
+    next: Next,
+    user_service: Arc<U>,
+    api_key_str: String,
+) -> Response {
+    let err = ApiError::Unauthorized("Unauthorized Access".to_string());
+
+    let api_key = match uuid::Uuid::parse_str(&api_key_str) {
+        Ok(api_key) => api_key,
+        Err(_) => return err.into_response(),
+    };
+
+    let details = match user_service.get_valid_api_key_details(api_key).await {
+        Ok(details) => details,
+        Err(_) => return err.into_response(),
+    };
 
     req.extensions_mut().insert(AuthUser {
-        user_id: result.unwrap(),
+        user_id: *details.user_id(),
     });
+
     next.run(req).await
-    // } else {
-    //     Err(StatusCode::UNAUTHORIZED)
-    // }
 }
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HttpServerConfig<'a> {
     pub port: &'a str,
@@ -116,6 +152,7 @@ impl HttpServer {
         user_service: Arc<impl UserService>,
         config: HttpServerConfig<'_>,
         websocket_channel: Arc<InMemoryChannelBroker>,
+        redis_client: SessionStore<SessionRedisPool>,
     ) -> Result<Self, std::io::Error> {
         let trace_layers = tower_http::trace::TraceLayer::new_for_http().make_span_with(
             |request: &axum::extract::Request<_>| {
@@ -134,7 +171,7 @@ impl HttpServer {
         let mut api = OpenApi::default();
         let router = ApiRouter::new()
             .nest_api_service("/docs", docs_routes(state.clone()))
-            .merge(ui_route())
+            .merge(ui_route(redis_client))
             .nest(
                 "/api/v1",
                 ApiRouter::new()
@@ -237,8 +274,11 @@ fn ws_route<UB: UserService>(
         }))
 }
 
-fn ui_route<UB: UserService>() -> Router<AppState<UB>> {
-    Router::new().route("/channel", get(channels_html::<UB>))
+fn ui_route<UB: UserService>(session: SessionStore<SessionRedisPool>) -> Router<AppState<UB>> {
+    Router::new()
+        .route("/channel", get(channels_html::<UB>))
+        .route("/login", get(login_html::<UB>))
+        .layer(SessionLayer::new(session))
 }
 
 fn api_docs(api: TransformOpenApi) -> TransformOpenApi {
@@ -250,15 +290,15 @@ fn api_docs(api: TransformOpenApi) -> TransformOpenApi {
             description: Some("Manage unlimited realtime channels".into()),
             ..Default::default()
         })
-        // .security_scheme(
-        //     "ApiKey",
-        //     aide::openapi::SecurityScheme::ApiKey {
-        //         location: aide::openapi::ApiKeyLocation::Header,
-        //         name: "X-Auth-Key".into(),
-        //         description: Some("A key that is ignored.".into()),
-        //         extensions: Default::default(),
-        //     },
-        // )
+        .security_scheme(
+            "ApiKey",
+            aide::openapi::SecurityScheme::ApiKey {
+                location: aide::openapi::ApiKeyLocation::Header,
+                name: "X-Auth-Key".into(),
+                description: Some("A key that is ignored.".into()),
+                extensions: Default::default(),
+            },
+        )
         .security_scheme(
             "Bearer",
             aide::openapi::SecurityScheme::Http {

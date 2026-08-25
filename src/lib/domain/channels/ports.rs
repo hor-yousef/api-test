@@ -82,10 +82,14 @@ pub trait UserService: Clone + Send + Sync + 'static {
         user_id: i64,
     ) -> impl Future<Output = Result<(Vec<APIKey>, i64), APIKeyError>> + Send;
 
-    fn get_api_key_details(
+    fn get_user_api_key_details(
         &self,
         id: Uuid,
         user_id: i64,
+    ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
+    fn get_valid_api_key_details(
+        &self,
+        id: Uuid,
     ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
 }
 
@@ -155,7 +159,11 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         user_id: i32,
     ) -> impl Future<Output = Result<(Vec<APIKey>, i64), APIKeyError>> + Send;
 
-    fn get_api_key_by_id(
+    fn get_valid_api_key_by_id(
+        &self,
+        id: Uuid,
+    ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
+    fn get_user_api_key_by_id(
         &self,
         id: Uuid,
         user_id: i32,

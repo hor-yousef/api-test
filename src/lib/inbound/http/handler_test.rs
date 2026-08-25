@@ -108,7 +108,10 @@ mod tests {
         ) -> Result<(Vec<APIKey>, i64), APIKeyError> {
             todo!()
         }
-        async fn get_api_key_details(&self, _: Uuid, _: i64) -> Result<APIKey, APIKeyError> {
+        async fn get_user_api_key_details(&self, _: Uuid, _: i64) -> Result<APIKey, APIKeyError> {
+            todo!()
+        }
+        async fn get_valid_api_key_details(&self, _: Uuid) -> Result<APIKey, APIKeyError> {
             todo!()
         }
     }

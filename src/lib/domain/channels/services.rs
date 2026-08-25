@@ -271,18 +271,52 @@ where
         //     .get_api_keys(page.into(), user_id.try_into().unwrap())
         //     .await
     }
-    async fn get_api_key_details(&self, id: Uuid, user_id: i64) -> Result<APIKey, APIKeyError> {
+    async fn get_valid_api_key_details(&self, id: Uuid) -> Result<APIKey, APIKeyError> {
+        let key = format!("api-key:{id}");
+        let cached = self.catching.get_api_key(&key).await;
+        match cached {
+            Ok((Some(data), _)) => Ok(data),
+            Ok((None, true)) => Err(APIKeyError::NotFound),
+            Ok((None, false)) | Err(_) => match self.repo.get_valid_api_key_by_id(id).await {
+                Err(APIKeyError::NotFound) | Err(APIKeyError::InvalidAPIKey) => {
+                    self.catching.set_api_key(&key, None).await;
+                    return Err(APIKeyError::NotFound);
+                }
+                Err(err) => {
+                    return Err(err.into());
+                }
+                Ok(data) => {
+                    self.catching.set_api_key(&key, Some(data.clone())).await;
+                    Ok(data)
+                }
+            },
+        }
+    }
+    async fn get_user_api_key_details(
+        &self,
+        id: Uuid,
+        user_id: i64,
+    ) -> Result<APIKey, APIKeyError> {
         let key = format!("api-key:{id}");
         let user_id = user_id.try_into().unwrap();
         let cached = self.catching.get_api_key(&key).await;
         match cached {
             Ok((Some(data), _)) => Ok(data),
             Ok((None, true)) => Err(APIKeyError::NotFound),
-            Ok((None, false)) | Err(_) => {
-                let data = self.repo.get_api_key_by_id(id, user_id).await?;
-                self.catching.set_api_key(&key, Some(data.clone())).await;
-                Ok(data)
-            }
+            Ok((None, false)) | Err(_) => match self.repo.get_user_api_key_by_id(id, user_id).await
+            {
+                Err(APIKeyError::NotFound) | Err(APIKeyError::InvalidAPIKey) => {
+                    self.catching.set_api_key(&key, None).await;
+                    return Err(APIKeyError::NotFound);
+                }
+                Err(err) => {
+                    return Err(err.into());
+                }
+                Ok(data) => {
+                    self.catching.set_api_key(&key, Some(data.clone())).await;
+                    Ok(data)
+                }
+            },
         }
     }
 }

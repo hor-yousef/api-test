@@ -673,7 +673,7 @@ impl UserRepository for PostgreSQL {
             Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
         }
     }
-    async fn get_api_key_by_id(&self, id: Uuid, user_id: i32) -> Result<APIKey, APIKeyError> {
+    async fn get_user_api_key_by_id(&self, id: Uuid, user_id: i32) -> Result<APIKey, APIKeyError> {
         let res = query!(
             "
                 select
@@ -691,6 +691,44 @@ impl UserRepository for PostgreSQL {
             ",
             id,
             user_id,
+        )
+        .fetch_one(&self.conn)
+        .await;
+        match res {
+            Err(sqlx::Error::RowNotFound) => Err(APIKeyError::NotFound),
+            Ok(d) => {
+                let title = APIKeyTitle::new(&d.title).unwrap();
+                let created_at = DateTime::from_naive_utc_and_offset(d.created_at.unwrap(), Utc);
+                let expires_at = DateTime::from_naive_utc_and_offset(d.expires_at, Utc);
+                return Ok(APIKey::new(
+                    d.user_id.into(),
+                    title,
+                    created_at,
+                    expires_at,
+                    d.disabled.unwrap_or_default(),
+                    d.id.to_string(),
+                ));
+            }
+            Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
+        }
+    }
+    async fn get_valid_api_key_by_id(&self, id: Uuid) -> Result<APIKey, APIKeyError> {
+        let res = query!(
+            "
+                select
+                    id,
+                    title,
+                    user_id,
+                    expires_at,
+                    created_at,
+                    disabled
+                from
+                    api_key
+                where
+                    id = $1
+                    and expires_at > now()
+            ",
+            id,
         )
         .fetch_one(&self.conn)
         .await;

@@ -152,14 +152,14 @@ where
 #[derive(JsonSchema, Deserialize)]
 pub struct GetAPIKeysParam {
     #[schemars(example = 0)]
-    page: u32,
+    page: Option<u32>,
 }
 pub async fn get_api_keys<UB: UserService>(
     State(state): State<AppState<UB>>,
     Extension(auth_uer): Extension<AuthUser>,
     Query(param): Query<GetAPIKeysParam>,
 ) -> Result<ApiSuccess<APIResponseVec>, ApiError> {
-    let req = param.page;
+    let req = param.page.unwrap_or(0);
     state
         .user_service
         .get_all_api_keys(req, auth_uer.user_id)
@@ -212,7 +212,7 @@ pub async fn get_api_key<UB: UserService>(
         Uuid::from_str(&param.id).map_err(|err| ApiError::UnprocessableEntity(err.to_string()))?;
     state
         .user_service
-        .get_api_key_details(req, auth_uer.user_id.into())
+        .get_user_api_key_details(req, auth_uer.user_id.into())
         .await
         .map_err(ApiError::from)
         .map(|e| ApiSuccess::new(StatusCode::OK, (&e).into()))

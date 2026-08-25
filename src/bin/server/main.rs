@@ -12,6 +12,9 @@ use api::{
         prometheus::Prometheus, redis_catching::RedisCatching,
     },
 };
+use axum_session::{SessionConfig, SessionStore};
+use axum_session_redispool::SessionRedisPool;
+use redis_pool::RedisPool;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -23,7 +26,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pass_hash = PasswordHash::new(config.password_salt);
     let ws = Arc::new(InMemoryChannelBroker::new());
     let jwt_auth = JWTTokenAuthentication::new(config.jwt_token_secret);
-    let catch = RedisCatching::new(config.redis_client).await?;
+    let catch = RedisCatching::new(config.redis_client.clone()).await?;
     let user_ser = Service::new(
         postgres,
         prometheus,
@@ -36,7 +39,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let http_server_cfg = HttpServerConfig {
         port: &config.server_port,
     };
-    let http_server = HttpServer::new(Arc::new(user_ser), http_server_cfg, Arc::clone(&ws)).await?;
+    let client = redis::Client::open(config.redis_client).expect("Invalid Redis URL");
+    let session_pool = SessionRedisPool::from(RedisPool::from(client));
+    let config = SessionConfig::default();
+
+    let session_store = SessionStore::<SessionRedisPool>::new(Some(session_pool), config).await?;
+    let http_server = HttpServer::new(
+        Arc::new(user_ser),
+        http_server_cfg,
+        Arc::clone(&ws),
+        session_store,
+    )
+    .await?;
     http_server.run().await?;
     Ok(())
 }
