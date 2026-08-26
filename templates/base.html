@@ -3,41 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>
         {% block title %}Channel API{% endblock %}
     </title>
-
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-
 <body class="min-h-screen flex flex-col bg-gray-50 text-gray-900">
-
     <!-- Header -->
     {% block header %}{% endblock %}
-
     <!-- Main Content -->
     <main class="flex-1">
         <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-
             {% block content %}{% endblock %}
-
         </div>
     </main>
-
-
     <!-- Footer -->
     <footer class="mt-auto border-t border-gray-200 bg-white">
-
         <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-
             <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
-
                 <!-- Footer Logo -->
                 <a href="/" class="flex items-center gap-2">
-
                     <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600">
-
                         <svg
                             class="h-5 w-5 text-white"
                             viewBox="0 0 24 24"
@@ -49,7 +35,6 @@
                                 stroke="currentColor"
                                 stroke-width="1.8"
                             />
-
                             <path
                                 d="M8 9L11 12L8 15"
                                 stroke="currentColor"
@@ -57,7 +42,6 @@
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
                             />
-
                             <path
                                 d="M13 15H16"
                                 stroke="currentColor"
@@ -65,26 +49,17 @@
                                 stroke-linecap="round"
                             />
                         </svg>
-
                     </div>
-
                     <span class="font-semibold text-gray-900">
                         Channel <span class="text-teal-600">API</span>
                     </span>
-
                 </a>
-
-
                 <!-- Copyright -->
                 <p class="text-center text-sm text-gray-500">
                     Copyright &copy; 2026 Channel API. All rights reserved.
                 </p>
-
             </div>
-
         </div>
-
     </footer>
-
 </body>
 </html>

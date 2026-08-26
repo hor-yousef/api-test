@@ -1,7 +1,11 @@
 use std::time::Duration;
 
 use askama::Template;
-use axum::{Form, extract::State, response::Html};
+use axum::{
+    Form,
+    extract::State,
+    response::{Html, IntoResponse, Redirect},
+};
 use axum_session::Session;
 use axum_session_redispool::SessionRedisPool;
 use chrono::{DateTime, Utc};
@@ -50,7 +54,7 @@ pub async fn login_html_submit<US: UserService>(
     State(state): State<AppState<US>>,
     session: Session<SessionRedisPool>,
     Form(form): Form<LoginFormRequest>,
-) -> Html<String> {
+) -> impl IntoResponse {
     let domain_req = form.try_into_domain();
     if domain_req.is_err() {
         let error = domain_req.err().unwrap().to_string();
@@ -61,7 +65,8 @@ pub async fn login_html_submit<US: UserService>(
             }
             .render()
             .unwrap(),
-        );
+        )
+        .into_response();
     }
     let user = state.user_service.get_user(&domain_req.unwrap()).await;
 
@@ -74,7 +79,8 @@ pub async fn login_html_submit<US: UserService>(
             }
             .render()
             .unwrap(),
-        );
+        )
+        .into_response();
     }
     let user_data = user.unwrap();
     let user_id = user_data.clone().0.id().clone();
@@ -96,14 +102,9 @@ pub async fn login_html_submit<US: UserService>(
             }
             .render()
             .unwrap(),
-        );
+        )
+        .into_response();
     }
     session.set("user_id", user_id);
-    let html = LoginTemplate {
-        page_title: "User login",
-        error: "",
-    }
-    .render()
-    .unwrap();
-    Html(html)
+    Redirect::to("/channel").into_response()
 }
