@@ -39,7 +39,7 @@ use crate::{
                 },
                 channels_html::channels_html,
                 create_user::create_user,
-                login_html::login_html,
+                login_html::{login_html, login_html_submit},
                 session::{get_sessions, get_sessions_docs, refresh_token},
                 user_login::login_user,
                 users::{get_user, get_user_docs, get_users, get_users_docs},
@@ -277,7 +277,10 @@ fn ws_route<UB: UserService>(
 fn ui_route<UB: UserService>(session: SessionStore<SessionRedisPool>) -> Router<AppState<UB>> {
     Router::new()
         .route("/channel", get(channels_html::<UB>))
-        .route("/login", get(login_html::<UB>))
+        .route(
+            "/login",
+            get(login_html::<UB>).post(login_html_submit::<UB>),
+        )
         .layer(SessionLayer::new(session))
 }
 
