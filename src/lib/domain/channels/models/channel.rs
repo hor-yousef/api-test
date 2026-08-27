@@ -7,7 +7,7 @@ pub struct ChannelMessage {
     pub channel: String,
     pub content: String,
 }
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Default)]
 pub struct ChannelTitle(String);
 impl ChannelTitle {
     pub fn new(raw: String) -> Result<ChannelTitle, ChannelTitleError> {
@@ -27,7 +27,7 @@ impl Display for ChannelTitle {
         write!(f, "{}", self.0)
     }
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Channel {
     id: i64,
     title: ChannelTitle,

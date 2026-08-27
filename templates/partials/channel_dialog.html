@@ -1,0 +1,224 @@
+<div
+    id="channelDialog"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 px-4"
+>
+    <div
+        class="w-full max-w-lg rounded-2xl bg-white shadow-xl"
+        onclick="event.stopPropagation()"
+    >
+
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b border-gray-200 px-6 py-5">
+
+            <div>
+                <h2 class="text-lg font-semibold text-gray-900">
+                    {{ channel_dialog_title }}
+                </h2>
+
+                <p class="mt-1 text-sm text-gray-500">
+                    {% if channel_dialog_mode == "create" %}
+                        Create a new channel.
+                    {% else %}
+                        Update the channel configuration.
+                    {% endif %}
+                </p>
+            </div>
+
+            <button
+                type="button"
+                onclick="closeChannelDialog()"
+                class="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+                aria-label="Close"
+            >
+                <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                >
+                    <path
+                        d="M6 6L18 18"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    />
+                    <path
+                        d="M18 6L6 18"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    />
+                </svg>
+            </button>
+
+        </div>
+
+
+        <!-- Form -->
+        <form
+            method="post"
+            action="{{ channel_dialog_action }}"
+        >
+
+            <div class="space-y-5 px-6 py-6">
+
+                {% if channel_dialog_mode == "update" %}
+
+                <!-- ID -->
+                <div>
+                    <label
+                        for="channel_id"
+                        class="mb-2 block text-sm font-medium text-gray-700"
+                    >
+                        Channel ID
+                    </label>
+
+                    <input
+                        id="channel_id"
+                        type="text"
+                        value="{{ channel.id() }}"
+                        disabled
+                        class="w-full rounded-lg border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500"
+                    >
+                </div>
+
+                {% endif %}
+
+
+                <!-- Title -->
+                <div>
+                    <label
+                        for="channel_title"
+                        class="mb-2 block text-sm font-medium text-gray-700"
+                    >
+                        Title
+                    </label>
+
+                    <input
+                        id="channel_title"
+                        name="title"
+                        type="text"
+                        value="{{ channel.title() }}"
+                        required
+                        autocomplete="off"
+                        placeholder="Channel title"
+                        class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                    >
+                </div>
+
+
+                <!-- Required Authentication -->
+                <div class="flex items-start gap-3">
+
+                    <input
+                        id="channel_required_auth"
+                        name="required_auth"
+                        type="checkbox"
+                        value="true"
+                        {% if channel.required_auth() %}
+                        checked
+                        {% endif %}
+                        class="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    >
+
+                    <div>
+                        <label
+                            for="channel_required_auth"
+                            class="text-sm font-medium text-gray-700"
+                        >
+                            Require Authentication
+                        </label>
+
+                        <p class="mt-1 text-sm text-gray-500">
+                            Clients must be authenticated before accessing this channel.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <!-- Disabled -->
+                <div class="flex items-start gap-3">
+
+                    <input
+                        id="channel_disabled"
+                        name="disabled"
+                        type="checkbox"
+                        value="true"
+                        {% if channel.disabled() %}
+                        checked
+                        {% endif %}
+                        class="mt-1 h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500"
+                    >
+
+                    <div>
+                        <label
+                            for="channel_disabled"
+                            class="text-sm font-medium text-gray-700"
+                        >
+                            Disable Channel
+                        </label>
+
+                        <p class="mt-1 text-sm text-gray-500">
+                            Disabled channels cannot be used by clients.
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Footer -->
+            <div class="flex items-center justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+
+                <button
+                    type="button"
+                    onclick="closeChannelDialog()"
+                    class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700"
+                >
+                    {% if channel_dialog_mode == "create" %}
+                        Create Channel
+                    {% else %}
+                        Save Changes
+                    {% endif %}
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+
+<script>
+    const channelDialog = document.getElementById("channelDialog");
+
+    function openChannelDialog() {
+        channelDialog.classList.remove("hidden");
+        channelDialog.classList.add("flex");
+    }
+
+    function closeChannelDialog() {
+        channelDialog.classList.add("hidden");
+        channelDialog.classList.remove("flex");
+    }
+
+    channelDialog.addEventListener("click", function (event) {
+        if (event.target === channelDialog) {
+            closeChannelDialog();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            closeChannelDialog();
+        }
+    });
+</script>

@@ -24,6 +24,7 @@ use crate::{
 struct LoginTemplate<'a> {
     page_title: &'a str,
     error: &'a str,
+    login_result: &'a str,
 }
 
 pub async fn login_html<US: UserService>(// State(state): State<AppState<US>>,
@@ -32,6 +33,7 @@ pub async fn login_html<US: UserService>(// State(state): State<AppState<US>>,
     let html = LoginTemplate {
         page_title: "User login",
         error: "",
+        login_result: "",
     }
     .render()
     .unwrap();
@@ -61,7 +63,8 @@ pub async fn login_html_submit<US: UserService>(
         return Html(
             LoginTemplate {
                 page_title: "User login",
-                error: &error,
+                login_result: &error,
+                error: "",
             }
             .render()
             .unwrap(),
@@ -75,7 +78,8 @@ pub async fn login_html_submit<US: UserService>(
         return Html(
             LoginTemplate {
                 page_title: "User login",
-                error: &error,
+                login_result: &error,
+                error: "",
             }
             .render()
             .unwrap(),
@@ -98,7 +102,8 @@ pub async fn login_html_submit<US: UserService>(
         return Html(
             LoginTemplate {
                 page_title: "User login",
-                error: &error,
+                login_result: &error,
+                error: "",
             }
             .render()
             .unwrap(),

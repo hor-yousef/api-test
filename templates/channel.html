@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}
+{{ page_title }}
+{% endblock %}
+
+{% block header %}
+
+{% include "nav.html" %}
+
+{% endblock %}
+
+{% block content %}
+
+{% if error != "" %}
+
+<div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
+    <p class="text-sm font-medium text-red-700">
+        {{ error }}
+    </p>
+</div>
+
+{% else %}
+
+<!-- Header -->
+<div class="mb-8 flex items-start justify-between">
+
+    <div>
+        <div class="mb-2">
+            <a
+                href="/channels"
+                class="text-sm font-medium text-blue-600 hover:text-blue-700"
+            >
+                ← Back to Channels
+            </a>
+        </div>
+
+        <h1 class="text-3xl font-bold tracking-tight text-gray-900">
+            {{ channel.title() }}
+        </h1>
+
+        <p class="mt-2 text-gray-600">
+            Channel details and configuration.
+        </p>
+    </div>
+
+    <button
+        type="button"
+        onclick="openChannelDialog()"
+        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700"
+    >
+        Edit Channel
+    </button>
+
+</div>
+
+
+<!-- Channel Details -->
+<div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+
+    <div class="border-b border-gray-200 px-6 py-5">
+        <h2 class="text-lg font-semibold text-gray-900">
+            Channel Information
+        </h2>
+
+        <p class="mt-1 text-sm text-gray-500">
+            Basic information and authentication settings.
+        </p>
+    </div>
+
+
+    <div class="divide-y divide-gray-100">
+
+        <!-- ID -->
+        <div class="grid grid-cols-1 gap-2 px-6 py-5 sm:grid-cols-3">
+
+            <div class="text-sm font-medium text-gray-500">
+                ID
+            </div>
+
+            <div class="text-sm font-medium text-gray-900 sm:col-span-2">
+                {{ channel.id() }}
+            </div>
+
+        </div>
+
+
+        <!-- Title -->
+        <div class="grid grid-cols-1 gap-2 px-6 py-5 sm:grid-cols-3">
+
+            <div class="text-sm font-medium text-gray-500">
+                Title
+            </div>
+
+            <div class="text-sm font-medium text-gray-900 sm:col-span-2">
+                {{ channel.title() }}
+            </div>
+
+        </div>
+
+
+        <!-- User ID -->
+        <div class="grid grid-cols-1 gap-2 px-6 py-5 sm:grid-cols-3">
+
+            <div class="text-sm font-medium text-gray-500">
+                User ID
+            </div>
+
+            <div class="text-sm font-medium text-gray-900 sm:col-span-2">
+                {{ channel.user_id() }}
+            </div>
+
+        </div>
+
+
+        <!-- Authentication -->
+        <div class="grid grid-cols-1 gap-2 px-6 py-5 sm:grid-cols-3">
+
+            <div class="text-sm font-medium text-gray-500">
+                Authentication
+            </div>
+
+            <div class="sm:col-span-2">
+
+                {% if channel.required_auth() %}
+
+                <span class="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-700">
+                    Required
+                </span>
+
+                {% else %}
+
+                <span class="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
+                    Not Required
+                </span>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        <!-- Status -->
+        <div class="grid grid-cols-1 gap-2 px-6 py-5 sm:grid-cols-3">
+
+            <div class="text-sm font-medium text-gray-500">
+                Status
+            </div>
+
+            <div class="sm:col-span-2">
+
+                {% if channel.disabled() %}
+
+                <span class="inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-700">
+                    Disabled
+                </span>
+
+                {% else %}
+
+                <span class="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">
+                    Active
+                </span>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% include "partials/channel_dialog.html" %}
+
+{% endif %}
+
+{% endblock %}
