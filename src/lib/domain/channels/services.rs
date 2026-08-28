@@ -182,24 +182,30 @@ where
     async fn verify_identity(&self, token: &Token) -> Result<i64, AuthenticationTokenError> {
         self.auth_token.verify_access_token(token).await
     }
-    async fn get_all_channel(&self, page: i64) -> Result<(Vec<Channel>, i64), ChannelErrorRequest> {
+    async fn get_all_channel(
+        &self,
+        page: i64,
+        user_id: i64,
+    ) -> Result<(Vec<Channel>, i64), ChannelErrorRequest> {
         let key = format!("channels:page:{}", page);
         match self.catching.get_channels(&key).await {
-            Ok(channels) => {
-                let len = channels.len() as i64;
+            Ok((channels, total)) => {
+                let len = total;
                 if len == 0 {
-                    let channel = self.repo.get_all_channel(page).await?;
-                    let total = self.repo.get_channel_total().await?;
-                    self.catching.set_channels(&key, channel.clone()).await;
+                    let (channel, total) = self.repo.get_all_channel(page, user_id.into()).await?;
+                    self.catching
+                        .set_channels(&key, channel.clone(), total)
+                        .await;
                     Ok((channel, total))
                 } else {
                     Ok((channels, len))
                 }
             }
             Err(_) => {
-                let channel = self.repo.get_all_channel(page).await?;
-                let total = self.repo.get_channel_total().await?;
-                self.catching.set_channels(&key, channel.clone()).await;
+                let (channel, total) = self.repo.get_all_channel(page, user_id.into()).await?;
+                self.catching
+                    .set_channels(&key, channel.clone(), total)
+                    .await;
                 Ok((channel, total))
             }
         }

@@ -50,6 +50,7 @@ pub trait UserService: Clone + Send + Sync + 'static {
     fn get_all_channel(
         &self,
         page: i64,
+        user_id: i64,
     ) -> impl Future<Output = Result<(Vec<Channel>, i64), ChannelErrorRequest>> + Send;
     fn create_api_key(
         &self,
@@ -134,7 +135,8 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     fn get_all_channel(
         &self,
         page: i64,
-    ) -> impl Future<Output = Result<Vec<Channel>, ChannelErrorRequest>> + Send;
+        user_id: i64,
+    ) -> impl Future<Output = Result<(Vec<Channel>, i64), ChannelErrorRequest>> + Send;
     fn get_all_no_pagination(
         &self,
     ) -> impl Future<Output = Result<Vec<Channel>, ChannelErrorRequest>> + Send;
@@ -231,9 +233,9 @@ pub trait Catching: Clone + Send + Sync + 'static {
     fn get_channels(
         &self,
         key: &str,
-    ) -> impl Future<Output = Result<Vec<Channel>, Box<dyn std::error::Error + Send + Sync>>> + Send;
+    ) -> impl Future<Output = Result<(Vec<Channel>, i64), Box<dyn std::error::Error + Send + Sync>>> + Send;
 
-    fn set_channels(&self, key: &str, channels: Vec<Channel>) -> impl Future + Send;
+    fn set_channels(&self, key: &str, channels: Vec<Channel>, total: i64) -> impl Future + Send;
 
     fn get_api_keys(
         &self,

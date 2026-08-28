@@ -170,11 +170,13 @@ where
 pub async fn get_channels<UB: UserService>(
     State(state): State<AppState<UB>>,
     Query(params): Query<ChannelParams>,
+    Extension(auth): Extension<AuthUser>,
 ) -> Result<ApiSuccess<ChannelsResponse>, ApiError> {
-    let page = params.page.unwrap_or_else(|| 0);
+    let page = params.page.unwrap_or_else(|| 1);
+    let user_id = auth.user_id;
     state
         .user_service
-        .get_all_channel(page)
+        .get_all_channel(page, user_id.into())
         .await
         .map_err(ApiError::from)
         .map(|ref channels| {

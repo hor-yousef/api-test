@@ -65,7 +65,7 @@ pub struct APIResponse {
 }
 #[derive(Debug, Serialize, Clone, PartialEq, Eq, JsonSchema)]
 pub struct APIResponseVec {
-    #[schemars(example = 0)]
+    #[schemars(example = 1)]
     page: i64,
     #[schemars(example = 10)]
     total: i64,
@@ -151,7 +151,7 @@ where
 
 #[derive(JsonSchema, Deserialize)]
 pub struct GetAPIKeysParam {
-    #[schemars(example = 0)]
+    #[schemars(example = 1)]
     page: Option<u32>,
 }
 pub async fn get_api_keys<UB: UserService>(
@@ -159,7 +159,7 @@ pub async fn get_api_keys<UB: UserService>(
     Extension(auth_uer): Extension<AuthUser>,
     Query(param): Query<GetAPIKeysParam>,
 ) -> Result<ApiSuccess<APIResponseVec>, ApiError> {
-    let req = param.page.unwrap_or(0);
+    let req = param.page.unwrap_or(1);
     state
         .user_service
         .get_all_api_keys(req, auth_uer.user_id)

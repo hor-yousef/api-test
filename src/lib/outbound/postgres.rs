@@ -34,6 +34,7 @@ pub struct DBChannel {
     pub disabled: Option<bool>, // Changed from bool to Option<bool>
     pub user_id: i64,
     pub required_auth: Option<bool>,
+    pub total: Option<i64>,
 }
 #[derive(sqlx::FromRow)]
 pub struct ViewUserDateDB {
@@ -143,7 +144,7 @@ impl UserRepository for PostgreSQL {
         let rows: Vec<ViewUserDateDB> = sqlx::query_as!(
             ViewUserDateDB,
             "SELECT first_name, last_name, email, username, id FROM users order by id asc LIMIT 10 OFFSET $1",
-            page * 10,
+            (page - 1) * 10,
         )
         .fetch_all(&self.conn)
         .await
@@ -337,7 +338,11 @@ impl UserRepository for PostgreSQL {
         })
     }
 
-    async fn get_all_channel(&self, page: i64) -> Result<Vec<Channel>, ChannelErrorRequest> {
+    async fn get_all_channel(
+        &self,
+        page: i64,
+        user_id: i64,
+    ) -> Result<(Vec<Channel>, i64), ChannelErrorRequest> {
         let rows: Vec<DBChannel> = sqlx::query_as!(
             DBChannel,
             r#"SELECT
@@ -345,17 +350,28 @@ impl UserRepository for PostgreSQL {
                     title,
                     disabled AS "disabled: bool",
                     user_id,
-                    required_auth
+                    required_auth,
+                    total.c as total
                 FROM
                     channel
+                cross join (
+                    select count(1) as c
+                    from channel
+                    where
+                        user_id = $1
+                ) total
+                where
+                    user_id = $1
                 order by id asc
-                LIMIT 10 OFFSET $1
+                LIMIT 10 OFFSET $2
             "#,
-            page * 10
+            user_id,
+            (page - 1) * 10,
         )
         .fetch_all(&self.conn)
         .await
         .map_err(|err| ChannelErrorRequest::Unknown(Box::new(err)))?;
+        let total = rows.first().and_then(|channel| channel.total).unwrap_or(0);
         let channel = rows
             .into_iter()
             .map(|channel| {
@@ -368,12 +384,12 @@ impl UserRepository for PostgreSQL {
                 )
             })
             .collect();
-        Ok(channel)
+        Ok((channel, total))
     }
     async fn get_all_no_pagination(&self) -> Result<Vec<Channel>, ChannelErrorRequest> {
         let rows: Vec<DBChannel> = sqlx::query_as!(
             DBChannel,
-            r#"SELECT id, title, disabled AS "disabled: bool", user_id, required_auth FROM channel"#
+            r#"SELECT id, title, disabled AS "disabled: bool", user_id, required_auth, 0::bigint as total FROM channel"#
         )
         .fetch_all(&self.conn)
         .await
@@ -472,7 +488,7 @@ impl UserRepository for PostgreSQL {
             LIMIT 10 OFFSET $2
             "#,
             user_id,
-            page,
+            (page - 1) * 10,
         )
         .fetch_all(&self.conn)
         .await
@@ -645,7 +661,7 @@ impl UserRepository for PostgreSQL {
                 LIMIT 10 OFFSET $2
             ",
             user_id,
-            &page
+            (&page - 1) * 10
         )
         .fetch_all(&self.conn)
         .await;

@@ -38,7 +38,7 @@ pub struct UserResponseData {
 #[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct UserResponse {
     data: Vec<UserResponseData>,
-    #[schemars(example = "0")]
+    #[schemars(example = 1)]
     page: i64,
     #[schemars(example = "10")]
     total: i64,
@@ -83,7 +83,7 @@ pub async fn get_users<UB>(
 where
     UB: UserService,
 {
-    let page = params.page.unwrap_or_else(|| 0);
+    let page = params.page.unwrap_or_else(|| 1);
     state
         .user_service
         .get_all_user(page)

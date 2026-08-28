@@ -41,10 +41,17 @@ struct ChannelsTemplate<'a> {
     error: String,
     error_type: Option<ErrorType>,
     success: String,
+    total_pages: u32,
+    current_page: u32,
+    total_count: u32,
 }
-
+#[derive(Deserialize)]
+pub struct ChannelsQuery {
+    page: Option<u32>,
+}
 pub async fn channels_html<US: UserService>(
     State(state): State<AppState<US>>,
+    Query(para): Query<ChannelsQuery>,
     session: Session<SessionRedisPool>,
 ) -> Html<String> {
     let user_id: usize = session.get("user_id").unwrap_or(0);
@@ -56,13 +63,19 @@ pub async fn channels_html<US: UserService>(
                 error: "You must be logged in to view channels.".to_string(),
                 error_type: Some(ErrorType::Unauthorized),
                 success: "".to_string(),
+                total_pages: 0,
+                total_count: 0,
+                current_page: 0,
             }
             .render()
             .unwrap(),
         );
     }
-
-    let channels = state.user_service.get_all_channel(0).await;
+    let page = para.page.unwrap_or(1);
+    let channels = state
+        .user_service
+        .get_all_channel(page.into(), user_id.try_into().unwrap())
+        .await;
 
     if let Err(err) = channels {
         let error = err.to_string();
@@ -74,18 +87,24 @@ pub async fn channels_html<US: UserService>(
                 error: error.to_string(),
                 error_type: Some(ErrorType::Server),
                 success: "".to_string(),
+                total_pages: 0,
+                total_count: 0,
+                current_page: 0,
             }
             .render()
             .unwrap(),
         );
     }
-
+    let (channels, total) = channels.unwrap();
     let html = ChannelsTemplate {
         page_title: "All Channels",
-        channels: channels.unwrap().0,
+        channels: channels,
         error: "".to_string(),
         error_type: None,
         success: "".to_string(),
+        total_pages: ((total + 10 - 1) / 10) as u32,
+        total_count: total.try_into().unwrap(),
+        current_page: page,
     }
     .render()
     .unwrap();
@@ -93,7 +112,7 @@ pub async fn channels_html<US: UserService>(
     Html(html)
 }
 #[derive(Template)]
-#[template(path = "channel.html")]
+#[template(path = "channel_form.html")]
 struct ChannelTemplate<'a> {
     page_title: &'a str,
     channel: Channel,

@@ -13,7 +13,7 @@ pub struct FirstName(String);
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
 pub struct LastName(String);
 
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Default)]
 pub struct APIKeyTitle(String);
 
 #[derive(Debug, Clone, Error)]
@@ -58,7 +58,7 @@ pub struct User {
     last_name: LastName,
     username: Username,
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct APIKey {
     id: String,
     user_id: i64,

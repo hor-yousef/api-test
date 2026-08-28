@@ -118,7 +118,7 @@ pub struct SessionsResponse {
     data: Vec<ViewSession>,
     #[schemars(example = "10")]
     total: u32,
-    #[schemars(example = "0")]
+    #[schemars(example = "1")]
     page: u32,
 }
 #[derive(Deserialize, PartialEq, Eq, JsonSchema)]
@@ -145,7 +145,7 @@ pub async fn get_sessions<UB>(
 where
     UB: UserService,
 {
-    let page = param.page.unwrap_or(0);
+    let page = param.page.unwrap_or(1);
     state
         .user_service
         .get_all_user_session(page, auth_uer.user_id)

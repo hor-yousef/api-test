@@ -173,22 +173,29 @@ impl Catching for RedisCatching {
     async fn get_channels(
         &self,
         key: &str,
-    ) -> Result<Vec<Channel>, Box<dyn std::error::Error + Send + Sync>> {
+    ) -> Result<(Vec<Channel>, i64), Box<dyn std::error::Error + Send + Sync>> {
+        let total_key = format!("{}:{}", key, "total");
         let mut conn = self.conn.clone();
         let val: Option<String> = conn.get(key).await?;
         let Some(data) = val else {
-            return Ok(vec![]);
+            return Ok((vec![], 0));
         };
         let channel: Vec<ChannelCatchingData> = serde_json::from_str(&data)?;
-        Ok(channel.into_iter().map(Into::into).collect())
+        let total: Option<String> = conn.get(total_key).await?;
+        Ok((
+            channel.into_iter().map(Into::into).collect(),
+            total.unwrap_or("0".to_string()).parse::<i64>().unwrap(),
+        ))
     }
     #[allow(refining_impl_trait)]
-    async fn set_channels(&self, key: &str, channels: Vec<Channel>) {
+    async fn set_channels(&self, key: &str, channels: Vec<Channel>, total: i64) {
+        let total_key = format!("{}:{}", key, "total");
         let channels_data: Vec<ChannelCatchingData> =
             channels.into_iter().map(Into::into).collect();
         let c: String = serde_json::to_string(&channels_data).unwrap_or_default();
         let mut conn = self.conn.clone();
         conn.set(key, c).await.ok();
+        conn.set(total_key, total).await.ok();
     }
     async fn get_api_keys(
         &self,

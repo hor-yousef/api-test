@@ -1,0 +1,110 @@
+{% if total_pages > 1 %}
+<div class="flex flex-col items-center justify-between gap-4 border-t border-gray-200 bg-white px-6 py-4 sm:flex-row">
+  
+  <!-- Info Summary -->
+  <div class="text-xs text-gray-500">
+    <span data-i18n="showing">Showing page</span>
+    <span class="font-semibold text-gray-900">{{ current_page }}</span>
+    <span data-i18n="of">of</span>
+    <span class="font-semibold text-gray-900">{{ total_pages }}</span>
+    (<span class="font-semibold text-gray-900">{{ total_count }}</span> <span data-i18n="total_items">total</span>)
+  </div>
+
+  <!-- Pagination Controls -->
+  <div class="flex items-center gap-1.5" dir="ltr">
+    
+    <!-- Previous Link -->
+    {% if current_page > 1 %}
+      <a
+        href="?page={{ current_page - 1 }}"
+        class="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-teal-600"
+        data-i18n="previous"
+      >
+        <span class="rtl:rotate-180">&larr;</span>
+        <span>Prev</span>
+      </a>
+    {% else %}
+      <span class="inline-flex items-center gap-1 rounded-xl border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-300 cursor-not-allowed">
+        <span class="rtl:rotate-180">&larr;</span>
+        <span>Prev</span>
+      </span>
+    {% endif %}
+
+    <!-- Page Number Window -->
+    <div class="flex items-center gap-1">
+
+      <!-- Always show First Page -->
+      {% if current_page == 1 %}
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-teal-600 text-xs font-bold text-white shadow-sm">1</span>
+      {% else %}
+        <a href="?page=1" class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-teal-600">1</a>
+      {% endif %}
+
+      <!-- Left Ellipsis -->
+      {% if current_page > 4 %}
+        <span class="inline-flex h-8 w-8 items-center justify-center text-xs text-gray-400">...</span>
+      {% endif %}
+
+      <!-- Current - 2 -->
+      {% if current_page > 3 %}
+        <a href="?page={{ current_page - 2 }}" class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-teal-600">{{ current_page - 2 }}</a>
+      {% endif %}
+
+      <!-- Current - 1 -->
+      {% if current_page > 2 %}
+        <a href="?page={{ current_page - 1 }}" class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-teal-600">{{ current_page - 1 }}</a>
+      {% endif %}
+
+      <!-- Current Page (if not first and not last) -->
+      {% if current_page > 1 %}
+        {% if current_page < total_pages %}
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-teal-600 text-xs font-bold text-white shadow-sm">{{ current_page }}</span>
+        {% endif %}
+      {% endif %}
+
+      <!-- Current + 1 -->
+      {% if current_page < total_pages - 1 %}
+        <a href="?page={{ current_page + 1 }}" class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-teal-600">{{ current_page + 1 }}</a>
+      {% endif %}
+
+      <!-- Current + 2 -->
+      {% if current_page < total_pages - 2 %}
+        <a href="?page={{ current_page + 2 }}" class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-teal-600">{{ current_page + 2 }}</a>
+      {% endif %}
+
+      <!-- Right Ellipsis -->
+      {% if current_page < total_pages - 3 %}
+        <span class="inline-flex h-8 w-8 items-center justify-center text-xs text-gray-400">...</span>
+      {% endif %}
+
+      <!-- Always show Last Page -->
+      {% if total_pages > 1 %}
+        {% if current_page == total_pages %}
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-teal-600 text-xs font-bold text-white shadow-sm">{{ total_pages }}</span>
+        {% else %}
+          <a href="?page={{ total_pages }}" class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-teal-600">{{ total_pages }}</a>
+        {% endif %}
+      {% endif %}
+
+    </div>
+
+    <!-- Next Link -->
+    {% if current_page < total_pages %}
+      <a
+        href="?page={{ current_page + 1 }}"
+        class="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-teal-600"
+        data-i18n="next"
+      >
+        <span>Next</span>
+        <span class="rtl:rotate-180">&rarr;</span>
+      </a>
+    {% else %}
+      <span class="inline-flex items-center gap-1 rounded-xl border border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-300 cursor-not-allowed">
+        <span>Next</span>
+        <span class="rtl:rotate-180">&rarr;</span>
+      </span>
+    {% endif %}
+
+  </div>
+</div>
+{% endif %}

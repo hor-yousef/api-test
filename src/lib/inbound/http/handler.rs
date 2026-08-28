@@ -1,4 +1,5 @@
 pub mod api_key;
+pub mod api_key_html;
 pub mod channel;
 pub mod channels_html;
 pub mod create_user;

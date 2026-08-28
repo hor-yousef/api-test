@@ -80,6 +80,7 @@ mod tests {
         async fn get_all_channel(
             &self,
             _: i64,
+            _: i64,
         ) -> Result<(Vec<Channel>, i64), ChannelErrorRequest> {
             todo!()
         }
