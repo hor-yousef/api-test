@@ -10,7 +10,9 @@ use sqlx::{
 
 use crate::domain::channels::{
     models::{
-        channel::{Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest},
+        channel::{
+            Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest, UpdateChannelRequest,
+        },
         user::{
             APIKey, APIKeyError, APIKeyTitle, CreateAPIKeyRequest, CreateUserError,
             CreateUserSessionError, EmailAddress, FirstName, GetSessionError, GetUserError,
@@ -81,14 +83,15 @@ impl PostgreSQL {
         user_id: i64,
     ) -> Result<i64, Error> {
         let title = title.to_string();
-        let q = query!(
-            "INSERT INTO CHANNEL(user_id, title, disabled)VALUES($1, $2, $3)",
+        let q = query_scalar!(
+            "INSERT INTO CHANNEL(user_id, title, disabled)VALUES($1, $2, $3) returning id",
             user_id,
             title,
             disabled,
-        );
-        let result = tx.execute(q).await?;
-        Ok(result.rows_affected().try_into().unwrap())
+        )
+        .fetch_one(&mut **tx)
+        .await?;
+        Ok(q)
     }
     pub async fn save_session(
         &self,
@@ -748,6 +751,51 @@ impl UserRepository for PostgreSQL {
                 ));
             }
             Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
+        }
+    }
+    async fn delete_channel_by_id(&self, id: i64) -> Result<bool, ChannelErrorRequest> {
+        let q = query_scalar!(
+            "
+            delete from channel where id = $1
+            ",
+            id,
+        )
+        .execute(&self.conn)
+        .await;
+        match q {
+            Ok(_) => Ok(true),
+            Err(err) => Err(ChannelErrorRequest::Unknown(Box::new(err))),
+        }
+    }
+    async fn update_channel_by_id(
+        &self,
+        id: i64,
+        request: UpdateChannelRequest,
+    ) -> Result<i64, ChannelErrorRequest> {
+        let title = match request.title {
+            Some(v) => Some(v.to_string()),
+            None => None,
+        };
+        let q = query_scalar!(
+            "
+            update channel
+            set
+                title = COALESCE($2, title),
+                disabled = COALESCE($3, disabled),
+                required_auth = COALESCE($4, required_auth)
+            where id = $1
+            returning id
+            ",
+            id,
+            title,
+            request.disabled,
+            request.required_auth,
+        )
+        .fetch_one(&self.conn)
+        .await;
+        match q {
+            Ok(d) => Ok(d),
+            Err(err) => Err(ChannelErrorRequest::Unknown(Box::new(err))),
         }
     }
 }

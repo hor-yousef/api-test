@@ -11,7 +11,9 @@ mod tests {
     use crate::{
         domain::channels::{
             models::{
-                channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
+                channel::{
+                    Channel, ChannelErrorRequest, CreateChannelRequest, UpdateChannelRequest,
+                },
                 user::{
                     APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest,
                     CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUserError,
@@ -112,6 +114,16 @@ mod tests {
             todo!()
         }
         async fn get_valid_api_key_details(&self, _: Uuid) -> Result<APIKey, APIKeyError> {
+            todo!()
+        }
+        async fn delete_channel_by_id(&self, _: u32) -> Result<bool, ChannelErrorRequest> {
+            todo!()
+        }
+        async fn update_channel_by_id(
+            &self,
+            _: u32,
+            _: UpdateChannelRequest,
+        ) -> Result<i64, ChannelErrorRequest> {
             todo!()
         }
     }

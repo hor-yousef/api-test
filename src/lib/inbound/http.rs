@@ -37,7 +37,7 @@ use crate::{
                     create_channel, create_channels_docs, get_channel, get_channel_docs,
                     get_channels, get_channels_docs,
                 },
-                channels_html::channels_html,
+                channels_html::{channel_html, channels_html, post_channel_html},
                 create_user::create_user,
                 login_html::{login_html, login_html_submit},
                 session::{get_sessions, get_sessions_docs, refresh_token},
@@ -62,13 +62,11 @@ pub struct AuthUser {
 }
 
 async fn auth<U: UserService>(req: Request<Body>, next: Next, user_service: Arc<U>) -> Response {
-    // Check if api-key header exists first
     if let Some(api_key) = req
         .headers()
         .get("X-Auth-Key")
         .and_then(|h| h.to_str().ok())
     {
-        // Extract string slice or clone string if needed without consuming req prematurely
         let api_key = api_key.to_string();
         auth_api_key(req, next, user_service, api_key).await
     } else {
@@ -82,7 +80,6 @@ async fn auth_bearer<U: UserService>(
     user_service: Arc<U>,
 ) -> Response {
     let err = ApiError::Unauthorized("Unauthorized Access".to_string());
-
     let Some(auth_header) = req
         .headers()
         .get(AUTHORIZATION)
@@ -90,20 +87,15 @@ async fn auth_bearer<U: UserService>(
     else {
         return err.into_response();
     };
-
-    // Strip "Bearer " prefix if present cleanly
     let token_str = auth_header.strip_prefix("Bearer ").unwrap_or(auth_header);
-
     let token = match Token::new(token_str) {
         Ok(token) => token,
         Err(_) => return err.into_response(),
     };
-
     let user_id = match user_service.verify_identity(&token).await {
         Ok(id) => id,
         Err(_) => return err.into_response(),
     };
-
     req.extensions_mut().insert(AuthUser { user_id });
     next.run(req).await
 }
@@ -186,9 +178,6 @@ impl HttpServer {
             .finish_api_with(&mut api, api_docs)
             .layer(Extension(Arc::new(api)))
             .with_state(state);
-
-        // let router =
-        //     router.finish_api_with(&mut api, |api| api.title("Channel API").version("1.0.0"));
 
         let lis = TcpListener::bind(format!("0.0.0.0:{}", config.port)).await?;
         Ok(Self {
@@ -277,6 +266,10 @@ fn ws_route<UB: UserService>(
 fn ui_route<UB: UserService>(session: SessionStore<SessionRedisPool>) -> Router<AppState<UB>> {
     Router::new()
         .route("/channel", get(channels_html::<UB>))
+        .route(
+            "/channel/{id}/{mode}",
+            get(channel_html::<UB>).post(post_channel_html::<UB>),
+        )
         .route(
             "/login",
             get(login_html::<UB>).post(login_html_submit::<UB>),

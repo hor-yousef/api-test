@@ -1,0 +1,63 @@
+<div class="mt-8 space-y-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+  <div class="border-b border-gray-100 pb-4">
+    <h3 class="text-base font-semibold text-gray-900" data-i18n="integration_guide">
+      أمثلة التكامل البرمجي (JavaScript)
+    </h3>
+  </div>
+
+  <!-- Send Message -->
+  <div>
+    <div class="mb-2 flex items-center justify-between">
+      <h4 class="text-sm font-medium text-gray-700" data-i18n="send_message">إرسال رسالة إلى القناة</h4>
+      <span class="rounded bg-teal-50 px-2 py-0.5 font-mono text-xs font-semibold text-teal-700">HTTP POST</span>
+    </div>
+
+    <!-- Explicit dir="ltr" with inline style to override RTL inheritance completely -->
+    <div class="overflow-x-auto rounded-lg border border-gray-800 bg-gray-950 p-4" dir="ltr" style="direction: ltr; text-align: left;">
+      <pre class="font-mono text-xs leading-relaxed text-emerald-400"><code>// Send message to channel
+async function sendMessage(payload) {
+  const response = await fetch('/api/channels/{{ channel.id() }}/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'{% if channel.required_auth() %},
+      'Authorization': 'Bearer YOUR_AUTH_TOKEN'{% endif %}
+    },
+    body: JSON.stringify({
+      message: payload,
+      timestamp: Date.now()
+    })
+  });
+
+  return await response.json();
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- Receive Message -->
+  <div>
+    <div class="mb-2 flex items-center justify-between">
+      <h4 class="text-sm font-medium text-gray-700" data-i18n="receive_message">استقبال الرسائل اللحظية (WebSocket)</h4>
+      <span class="rounded bg-sky-50 px-2 py-0.5 font-mono text-xs font-semibold text-sky-700">WebSocket</span>
+    </div>
+
+    <!-- Explicit dir="ltr" with inline style -->
+    <div class="overflow-x-auto rounded-lg border border-gray-800 bg-gray-950 p-4" dir="ltr" style="direction: ltr; text-align: left;">
+      <pre class="font-mono text-xs leading-relaxed text-sky-300"><code>// Subscribe to channel stream
+const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+const socket = new WebSocket(`${protocol}//${window.location.host}/ws/channels/{{ channel.id() }}`);
+
+socket.addEventListener('open', () => {
+  console.log('Connected to channel: {{ channel.id() }}');
+});
+
+socket.addEventListener('message', (event) => {
+  const data = JSON.parse(event.data);
+  console.log('Received channel message:', data);
+});
+
+socket.addEventListener('close', () => {
+  console.log('Disconnected');
+});</code></pre>
+    </div>
+  </div>
+</div>

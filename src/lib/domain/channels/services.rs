@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use crate::domain::channels::{
     models::{
-        channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
+        channel::{Channel, ChannelErrorRequest, CreateChannelRequest, UpdateChannelRequest},
         user::{
             APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
             CreateUserSessionError, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
@@ -317,6 +317,28 @@ where
                     Ok(data)
                 }
             },
+        }
+    }
+    async fn delete_channel_by_id(&self, id: u32) -> Result<bool, ChannelErrorRequest> {
+        match self.repo.delete_channel_by_id(id.into()).await {
+            Err(err) => Err(err),
+            Ok(data) => {
+                self.catching.reset_catching_key("channels:page:*").await;
+                Ok(data)
+            }
+        }
+    }
+    async fn update_channel_by_id(
+        &self,
+        id: u32,
+        request: UpdateChannelRequest,
+    ) -> Result<i64, ChannelErrorRequest> {
+        match self.repo.update_channel_by_id(id.into(), request).await {
+            Err(err) => Err(err),
+            Ok(data) => {
+                self.catching.reset_catching_key("channels:page:*").await;
+                Ok(data)
+            }
         }
     }
 }

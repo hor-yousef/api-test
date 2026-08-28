@@ -42,6 +42,27 @@ pub struct CreateChannelRequest {
     pub user_id: i64,
     pub required_auth: bool,
 }
+
+pub struct UpdateChannelRequest {
+    pub title: Option<ChannelTitle>,
+    pub disabled: Option<bool>,
+    pub required_auth: Option<bool>,
+}
+
+impl UpdateChannelRequest {
+    pub fn new(
+        title: Option<ChannelTitle>,
+        disabled: Option<bool>,
+        required_auth: Option<bool>,
+    ) -> Self {
+        Self {
+            title,
+            disabled,
+            required_auth,
+        }
+    }
+}
+
 #[derive(Debug, Error)]
 pub enum ChannelErrorRequest {
     #[error("not allowed to access this resource")]

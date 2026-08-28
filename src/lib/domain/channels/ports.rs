@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
 use crate::domain::channels::models::{
-    channel::{Channel, ChannelErrorRequest, CreateChannelRequest},
+    channel::{Channel, ChannelErrorRequest, CreateChannelRequest, UpdateChannelRequest},
     user::{
         APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
         CreateUserSessionError, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
@@ -91,6 +91,16 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         id: Uuid,
     ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
+    fn update_channel_by_id(
+        &self,
+        id: u32,
+        request: UpdateChannelRequest,
+    ) -> impl Future<Output = Result<i64, ChannelErrorRequest>> + Send;
+
+    fn delete_channel_by_id(
+        &self,
+        id: u32,
+    ) -> impl Future<Output = Result<bool, ChannelErrorRequest>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -168,6 +178,17 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         id: Uuid,
         user_id: i32,
     ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
+
+    fn update_channel_by_id(
+        &self,
+        id: i64,
+        request: UpdateChannelRequest,
+    ) -> impl Future<Output = Result<i64, ChannelErrorRequest>> + Send;
+
+    fn delete_channel_by_id(
+        &self,
+        id: i64,
+    ) -> impl Future<Output = Result<bool, ChannelErrorRequest>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {
