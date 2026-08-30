@@ -181,6 +181,7 @@ impl HttpServer {
             .with_state(state);
 
         let lis = TcpListener::bind(format!("0.0.0.0:{}", config.port)).await?;
+        tracing::info!("About to bind server on 0.0.0.0:{}", config.port);
         Ok(Self {
             listener: lis,
             router: router,

@@ -16,7 +16,7 @@ pub struct Config {
 }
 impl Config {
     pub fn from_env() -> Result<Config, Box<dyn error::Error>> {
-        let server_port = load_env(SERVER_PORT_KEY)?;
+        let server_port = load_env(SERVER_PORT_KEY).unwrap_or("8080".to_string());
         let database_url = load_env(DATABASE_URL_KEY)?;
         let password_salt = load_env(PASSWORD_SALT_KEY)?;
         let jwt_token_secret = load_env(JWT_TOKEN_SECRET)?;

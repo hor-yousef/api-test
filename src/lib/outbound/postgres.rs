@@ -46,8 +46,16 @@ pub struct ViewUserDateDB {
 }
 impl PostgreSQL {
     pub async fn new(path: &str) -> Result<PostgreSQL, Error> {
-        let opts = PgConnectOptions::from_str(path)?;
+        tracing::info!("Connecting to PostgreSQL...");
+
+        let opts = PgConnectOptions::from_str(path)?.statement_cache_capacity(0);
+
+        tracing::info!("PgConnectOptions parsed");
+
         let conn = PgPool::connect_with(opts).await?;
+
+        tracing::info!("PostgreSQL pool connected");
+
         Ok(PostgreSQL { conn })
     }
 

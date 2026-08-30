@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT\n                    id,\n                    title,\n                    disabled AS \"disabled: bool\",\n                    user_id,\n                    required_auth\n                FROM\n                    channel\n                order by id asc\n                LIMIT 10 OFFSET $1\n            ",
+  "query": "SELECT id, title, disabled AS \"disabled: bool\", user_id, required_auth, 0::bigint as total FROM channel",
   "describe": {
     "columns": [
       {
@@ -27,20 +27,24 @@
         "ordinal": 4,
         "name": "required_auth",
         "type_info": "Bool"
+      },
+      {
+        "ordinal": 5,
+        "name": "total",
+        "type_info": "Int8"
       }
     ],
     "parameters": {
-      "Left": [
-        "Int8"
-      ]
+      "Left": []
     },
     "nullable": [
       false,
       false,
       true,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "7ad48031c16b8520b11c7990edfd305397c8fca13c44b71b841e78e91676d380"
+  "hash": "ef9b0800cd8e971733c4c58d3032a9531408e4df456500f1d519b567b6362ebd"
 }

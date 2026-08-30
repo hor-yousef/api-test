@@ -2,9 +2,8 @@ use std::fmt;
 
 use askama::Template;
 use axum::{
-    Form,
     extract::{Path, Query, State},
-    response::{Html, IntoResponse, Redirect},
+    response::Html,
 };
 use axum_session::Session;
 use axum_session_redispool::SessionRedisPool;
@@ -12,13 +11,7 @@ use serde::Deserialize;
 
 use crate::{
     domain::channels::{
-        models::{
-            channel::{
-                Channel, ChannelErrorRequest, ChannelTitle, ChannelTitleError,
-                CreateChannelRequest, UpdateChannelRequest,
-            },
-            user::APIKey,
-        },
+        models::user::{APIKey, APIKeyError},
         ports::UserService,
     },
     inbound::http::AppState,
@@ -178,7 +171,7 @@ pub async fn api_key_html<US: UserService>(
 
     if let Err(err) = api_key {
         let error = err.to_string();
-        if error == ChannelErrorRequest::NotFound.to_string() {
+        if error == APIKeyError::NotFound.to_string() {
             return Html(
                 APIKeyTemplate {
                     page_title: "APIKey",
@@ -220,33 +213,33 @@ pub async fn api_key_html<US: UserService>(
     Html(html)
 }
 
-#[derive(Deserialize)]
-pub struct ChannelRequestForm {
-    title: Option<String>,
-    required_auth: Option<bool>,
-    disabled: Option<bool>,
-}
+// #[derive(Deserialize)]
+// pub struct ChannelRequestForm {
+//     title: Option<String>,
+//     required_auth: Option<bool>,
+//     disabled: Option<bool>,
+// }
 
-impl ChannelRequestForm {
-    fn try_into_domain(&self, user_id: i64) -> Result<CreateChannelRequest, ChannelTitleError> {
-        let title = ChannelTitle::new(self.title.as_deref().unwrap_or("").to_string())?;
-        Ok(CreateChannelRequest::new(
-            title,
-            self.disabled.unwrap_or(false),
-            user_id,
-            self.required_auth.unwrap_or(false),
-        ))
-    }
-    fn try_into_update_domain(&self) -> Result<UpdateChannelRequest, ChannelTitleError> {
-        let title = self.title.as_deref().unwrap_or("").to_string();
-        let title = ChannelTitle::new(title)?;
-        Ok(UpdateChannelRequest::new(
-            Some(title),
-            self.disabled,
-            self.required_auth,
-        ))
-    }
-}
+// impl ChannelRequestForm {
+//     fn try_into_domain(&self, user_id: i64) -> Result<CreateChannelRequest, ChannelTitleError> {
+//         let title = ChannelTitle::new(self.title.as_deref().unwrap_or("").to_string())?;
+//         Ok(CreateChannelRequest::new(
+//             title,
+//             self.disabled.unwrap_or(false),
+//             user_id,
+//             self.required_auth.unwrap_or(false),
+//         ))
+//     }
+//     fn try_into_update_domain(&self) -> Result<UpdateChannelRequest, ChannelTitleError> {
+//         let title = self.title.as_deref().unwrap_or("").to_string();
+//         let title = ChannelTitle::new(title)?;
+//         Ok(UpdateChannelRequest::new(
+//             Some(title),
+//             self.disabled,
+//             self.required_auth,
+//         ))
+//     }
+// }
 
 // pub async fn post_channel_html<US: UserService>(
 //     State(state): State<AppState<US>>,

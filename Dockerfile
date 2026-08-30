@@ -14,7 +14,7 @@ RUN mkdir -p src/bin/server src/lib \
 
 COPY src ./src
 COPY templates ./templates
-# Touch the source files so Cargo realizes they are newer than the cached dummy build
+
 RUN touch src/lib/lib.rs src/bin/server/main.rs \
     && SQLX_OFFLINE=true cargo build --release --bin api_server \
     && strip target/release/api_server
@@ -26,6 +26,8 @@ FROM gcr.io/distroless/cc-debian13:nonroot
 WORKDIR /app
 
 COPY --from=builder /app/target/release/api_server ./api_server
+
+COPY --from=builder /app/templates ./templates
 
 EXPOSE 8080
 
