@@ -68,6 +68,34 @@ pub struct APIKey {
     expires_at: DateTime<Utc>,
 }
 
+pub struct UpdateAPIKeyRequest {
+    title: Option<APIKeyTitle>,
+    disabled: Option<bool>,
+    expires_at: Option<DateTime<Utc>>,
+}
+
+impl UpdateAPIKeyRequest {
+    pub fn new(
+        title: Option<APIKeyTitle>,
+        disabled: Option<bool>,
+        expires_at: Option<DateTime<Utc>>,
+    ) -> Self {
+        Self {
+            title,
+            disabled,
+            expires_at,
+        }
+    }
+    pub fn title(&self) -> &Option<APIKeyTitle> {
+        return &self.title;
+    }
+    pub fn disabled(&self) -> &Option<bool> {
+        return &self.disabled();
+    }
+    pub fn expires_at(&self) -> &Option<DateTime<Utc>> {
+        return &self.expires_at();
+    }
+}
 pub struct Session {
     id: i64,
     user_id: i64,

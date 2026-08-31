@@ -5,8 +5,8 @@ use crate::domain::channels::models::{
     user::{
         APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
         CreateUserSessionError, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
-        Password, PasswordHashingError, Session, SessionCreateRequest, Token, User,
-        UserCreateRequest, ViewUserDate,
+        Password, PasswordHashingError, Session, SessionCreateRequest, Token, UpdateAPIKeyRequest,
+        User, UserCreateRequest, ViewUserDate,
     },
 };
 
@@ -102,6 +102,12 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         id: u32,
     ) -> impl Future<Output = Result<bool, ChannelErrorRequest>> + Send;
+
+    fn update_api_key_by_id(
+        &self,
+        id: Uuid,
+        request: UpdateAPIKeyRequest,
+    ) -> impl Future<Output = Result<i64, APIKeyError>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -191,6 +197,11 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         id: i64,
     ) -> impl Future<Output = Result<bool, ChannelErrorRequest>> + Send;
+    fn update_api_key_by_id(
+        &self,
+        id: Uuid,
+        request: UpdateAPIKeyRequest,
+    ) -> impl Future<Output = Result<i64, APIKeyError>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {
