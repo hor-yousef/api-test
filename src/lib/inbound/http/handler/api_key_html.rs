@@ -1,9 +1,10 @@
-use std::fmt;
+use std::{fmt, time::Duration};
 
 use askama::Template;
 use axum::{
+    Form,
     extract::{Path, Query, State},
-    response::Html,
+    response::{Html, IntoResponse, Redirect},
 };
 use axum_session::Session;
 use axum_session_redispool::SessionRedisPool;
@@ -12,14 +13,10 @@ use serde::Deserialize;
 
 use crate::{
     domain::channels::{
-        models::{
-            channel::{
-                Channel, ChannelErrorRequest, ChannelTitle, ChannelTitleError,
-                CreateChannelRequest, UpdateChannelRequest,
-            },
-            user::{APIKey, APIKeyTitle, UpdateAPIKeyRequest},
+        models::user::{
+            APIKey, APIKeyError, APIKeyTitle, APIKeyTitleError, CreateAPIKeyRequest,
+            UpdateAPIKeyRequest,
         },
-        models::user::{APIKey, APIKeyError},
         ports::UserService,
     },
     inbound::http::AppState,
@@ -222,23 +219,25 @@ pub async fn api_key_html<US: UserService>(
 }
 
 #[derive(Deserialize)]
-pub struct ChannelRequestForm {
+pub struct APIKeyRequestForm {
     title: Option<String>,
     disabled: Option<bool>,
     expires_at: Option<DateTime<Utc>>,
 }
 
-impl ChannelRequestForm {
-    fn try_into_domain(&self, user_id: i64) -> Result<CreateChannelRequest, ChannelTitleError> {
-        let title = ChannelTitle::new(self.title.as_deref().unwrap_or("").to_string())?;
-        Ok(CreateChannelRequest::new(
-            title,
-            self.disabled.unwrap_or(false),
+impl APIKeyRequestForm {
+    fn try_into_domain(&self, user_id: i64) -> Result<CreateAPIKeyRequest, APIKeyTitleError> {
+        let title = APIKeyTitle::new(self.title.as_deref().unwrap_or(""))?;
+        Ok(CreateAPIKeyRequest::new(
             user_id,
-            self.required_auth.unwrap_or(false),
+            title,
+            Utc::now(),
+            self.expires_at
+                .unwrap_or(Utc::now() + Duration::from_secs(60 * 60 * 24 * 7)),
+            self.disabled.unwrap_or_default(),
         ))
     }
-    fn try_into_update_domain(&self) -> Result<UpdateAPIKeyRequest, ChannelTitleError> {
+    fn try_into_update_domain(&self) -> Result<UpdateAPIKeyRequest, APIKeyTitleError> {
         let title = self.title.as_deref().unwrap_or("").to_string();
         let title = APIKeyTitle::new(&title)?;
         Ok(UpdateAPIKeyRequest::new(
@@ -248,39 +247,12 @@ impl ChannelRequestForm {
         ))
     }
 }
-// #[derive(Deserialize)]
-// pub struct ChannelRequestForm {
-//     title: Option<String>,
-//     required_auth: Option<bool>,
-//     disabled: Option<bool>,
-// }
 
-// impl ChannelRequestForm {
-//     fn try_into_domain(&self, user_id: i64) -> Result<CreateChannelRequest, ChannelTitleError> {
-//         let title = ChannelTitle::new(self.title.as_deref().unwrap_or("").to_string())?;
-//         Ok(CreateChannelRequest::new(
-//             title,
-//             self.disabled.unwrap_or(false),
-//             user_id,
-//             self.required_auth.unwrap_or(false),
-//         ))
-//     }
-//     fn try_into_update_domain(&self) -> Result<UpdateChannelRequest, ChannelTitleError> {
-//         let title = self.title.as_deref().unwrap_or("").to_string();
-//         let title = ChannelTitle::new(title)?;
-//         Ok(UpdateChannelRequest::new(
-//             Some(title),
-//             self.disabled,
-//             self.required_auth,
-//         ))
-//     }
-// }
-
-pub async fn post_channel_html<US: UserService>(
+pub async fn post_api_key_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<APIKeyPath>,
     session: Session<SessionRedisPool>,
-    Form(form): Form<ChannelRequestForm>,
+    Form(form): Form<APIKeyRequestForm>,
 ) -> impl IntoResponse {
     let user_id: usize = session.get("user_id").unwrap_or(0);
     if user_id == 0 {
@@ -300,7 +272,7 @@ pub async fn post_channel_html<US: UserService>(
     }
 
     if path.mode == "create" {
-        let domain_channel = match form.try_into_domain(user_id.try_into().unwrap()) {
+        let domain_api = match form.try_into_domain(user_id.try_into().unwrap()) {
             Ok(c) => c,
             Err(_) => {
                 return Html(
@@ -319,7 +291,7 @@ pub async fn post_channel_html<US: UserService>(
             }
         };
 
-        let created_channel = match state.user_service.create_channel(&domain_channel).await {
+        let created_api = match state.user_service.create_api_key(&domain_api).await {
             Ok(c) => c,
             Err(err) => {
                 return Html(
@@ -338,7 +310,7 @@ pub async fn post_channel_html<US: UserService>(
             }
         };
 
-        return Redirect::to(&format!("/channel/{}/view", created_channel.id())).into_response();
+        return Redirect::to(&format!("/channel/{}/view", created_api.id())).into_response();
     } else if path.mode == "edit" {
         let update_request = form.try_into_update_domain();
         if let Err(err) = update_request {
@@ -406,7 +378,7 @@ pub async fn post_channel_html<US: UserService>(
         .await;
     if let Err(err) = api_key {
         let error = err.to_string();
-        if error == ChannelErrorRequest::NotFound.to_string() {
+        if error == APIKeyError::NotFound.to_string() {
             return Html(
                 APIKeyTemplate {
                     page_title: "APIKey",

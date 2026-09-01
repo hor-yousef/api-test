@@ -17,7 +17,7 @@ use crate::domain::channels::{
             APIKey, APIKeyError, APIKeyTitle, CreateAPIKeyRequest, CreateUserError,
             CreateUserSessionError, EmailAddress, FirstName, GetSessionError, GetUserError,
             GetUserRequest, GetUsersError, LastName, Password, Session, SessionCreateRequest,
-            Token, User, UserCreateRequest, Username, ViewUserDate,
+            Token, UpdateAPIKeyRequest, User, UserCreateRequest, Username, ViewUserDate,
         },
     },
     ports::UserRepository,
@@ -820,6 +820,41 @@ impl UserRepository for PostgreSQL {
         match q {
             Ok(d) => Ok(d),
             Err(err) => Err(ChannelErrorRequest::Unknown(Box::new(err))),
+        }
+    }
+    async fn update_api_key_by_id(
+        &self,
+        id: Uuid,
+        request: UpdateAPIKeyRequest,
+    ) -> Result<Uuid, APIKeyError> {
+        let title = match request.title() {
+            Some(v) => Some(v.to_string()),
+            None => None,
+        };
+        let disabled = request.disabled().clone();
+        let expires_at = request.expires_at().map(|dt| dt.naive_utc());
+
+        let q = query_scalar!(
+            "
+            update api_key
+            set
+                title = COALESCE($2, title),
+                disabled = COALESCE($3, disabled),
+                expires_at = COALESCE($4, expires_at)
+            where id = $1
+            returning id
+            ",
+            id,
+            title,
+            disabled,
+            expires_at,
+        )
+        .fetch_one(&self.conn)
+        .await;
+
+        match q {
+            Ok(d) => Ok(d),
+            Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
         }
     }
 }

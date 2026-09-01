@@ -90,10 +90,10 @@ impl UpdateAPIKeyRequest {
         return &self.title;
     }
     pub fn disabled(&self) -> &Option<bool> {
-        return &self.disabled();
+        return &self.disabled;
     }
     pub fn expires_at(&self) -> &Option<DateTime<Utc>> {
-        return &self.expires_at();
+        return &self.expires_at;
     }
 }
 pub struct Session {

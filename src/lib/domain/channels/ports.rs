@@ -107,7 +107,7 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         id: Uuid,
         request: UpdateAPIKeyRequest,
-    ) -> impl Future<Output = Result<i64, APIKeyError>> + Send;
+    ) -> impl Future<Output = Result<Uuid, APIKeyError>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -201,7 +201,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         id: Uuid,
         request: UpdateAPIKeyRequest,
-    ) -> impl Future<Output = Result<i64, APIKeyError>> + Send;
+    ) -> impl Future<Output = Result<Uuid, APIKeyError>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {

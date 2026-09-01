@@ -6,7 +6,8 @@ use crate::domain::channels::{
         user::{
             APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
             CreateUserSessionError, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
-            Password, Session, SessionCreateRequest, Token, User, UserCreateRequest, ViewUserDate,
+            Password, Session, SessionCreateRequest, Token, UpdateAPIKeyRequest, User,
+            UserCreateRequest, ViewUserDate,
         },
     },
     ports::{
@@ -340,6 +341,19 @@ where
         request: UpdateChannelRequest,
     ) -> Result<i64, ChannelErrorRequest> {
         match self.repo.update_channel_by_id(id.into(), request).await {
+            Err(err) => Err(err),
+            Ok(data) => {
+                self.catching.reset_catching_key("channels:page:*").await;
+                Ok(data)
+            }
+        }
+    }
+    async fn update_api_key_by_id(
+        &self,
+        id: Uuid,
+        request: UpdateAPIKeyRequest,
+    ) -> Result<Uuid, APIKeyError> {
+        match self.repo.update_api_key_by_id(id.into(), request).await {
             Err(err) => Err(err),
             Ok(data) => {
                 self.catching.reset_catching_key("channels:page:*").await;

@@ -18,7 +18,8 @@ mod tests {
                     APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest,
                     CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUserError,
                     GetUserRequest, GetUsersError, LastName, Password, Session,
-                    SessionCreateRequest, Token, User, UserCreateRequest, Username, ViewUserDate,
+                    SessionCreateRequest, Token, UpdateAPIKeyRequest, User, UserCreateRequest,
+                    Username, ViewUserDate,
                 },
             },
             ports::UserService,
@@ -125,6 +126,13 @@ mod tests {
             _: u32,
             _: UpdateChannelRequest,
         ) -> Result<i64, ChannelErrorRequest> {
+            todo!()
+        }
+        async fn update_api_key_by_id(
+            &self,
+            _: Uuid,
+            _: UpdateAPIKeyRequest,
+        ) -> Result<Uuid, APIKeyError> {
             todo!()
         }
     }
