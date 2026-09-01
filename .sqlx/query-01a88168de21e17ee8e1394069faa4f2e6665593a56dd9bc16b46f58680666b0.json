@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, title, disabled AS \"disabled: bool\", user_id, required_auth FROM channel",
+  "query": "SELECT\n                id,\n                title,\n                disabled AS \"disabled: bool\",\n                user_id,\n                required_auth\n            FROM channel\n            WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -30,7 +30,9 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Int8"
+      ]
     },
     "nullable": [
       false,
@@ -40,5 +42,5 @@
       false
     ]
   },
-  "hash": "14c03870de2d543c819a78567063832bbc384062dcdcc21ec73af8268dd802cf"
+  "hash": "01a88168de21e17ee8e1394069faa4f2e6665593a56dd9bc16b46f58680666b0"
 }

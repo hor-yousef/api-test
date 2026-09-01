@@ -26,7 +26,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pass_hash = PasswordHash::new(config.password_salt);
     let ws = Arc::new(InMemoryChannelBroker::new());
     let jwt_auth = JWTTokenAuthentication::new(config.jwt_token_secret);
+    tracing::info!("BEFORE RedisCatching");
+
     let catch = RedisCatching::new(config.redis_client.clone()).await?;
+
+    tracing::info!("AFTER RedisCatching");
+    tracing::info!("BEFORE Service::new");
+
     let user_ser = Service::new(
         postgres,
         prometheus,
@@ -36,14 +42,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         catch,
     )
     .await;
+
+    tracing::info!("AFTER Service::new");
     let http_server_cfg = HttpServerConfig {
         port: &config.server_port,
     };
+    tracing::info!("BEFORE RedisCatching Client");
     let client = redis::Client::open(config.redis_client).expect("Invalid Redis URL");
+    tracing::info!("AFTER RedisCatching Client");
     let session_pool = SessionRedisPool::from(RedisPool::from(client));
     let config = SessionConfig::default();
 
     let session_store = SessionStore::<SessionRedisPool>::new(Some(session_pool), config).await?;
+    tracing::info!("BEFORE HttpServer::new");
+
     let http_server = HttpServer::new(
         Arc::new(user_ser),
         http_server_cfg,
@@ -51,6 +63,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         session_store,
     )
     .await?;
+
+    tracing::info!("AFTER HttpServer::new");
     http_server.run().await?;
     Ok(())
 }
