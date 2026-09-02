@@ -18,8 +18,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use axum_session::{SessionLayer, SessionStore};
-use axum_session_redispool::SessionRedisPool;
+use axum_session::{SessionAnyPool, SessionLayer, SessionStore};
 use tokio::net::TcpListener;
 use tower_http::services::ServeDir;
 
@@ -33,7 +32,10 @@ use crate::{
                     create_api_key, create_api_key_doc, get_api_key, get_api_key_doc, get_api_keys,
                     get_api_keys_doc,
                 },
-                api_key_html::{api_key_html, api_keys_html, post_api_key_html},
+                api_key_html::{
+                    api_key_html, api_keys_html, create_get_api_key_html, create_post_api_key_html,
+                    post_api_key_html,
+                },
                 channel::{
                     create_channel, create_channels_docs, get_channel, get_channel_docs,
                     get_channels, get_channels_docs,
@@ -145,7 +147,7 @@ impl HttpServer {
         user_service: Arc<impl UserService>,
         config: HttpServerConfig<'_>,
         websocket_channel: Arc<InMemoryChannelBroker>,
-        redis_client: SessionStore<SessionRedisPool>,
+        redis_client: SessionStore<SessionAnyPool>,
     ) -> Result<Self, std::io::Error> {
         let trace_layers = tower_http::trace::TraceLayer::new_for_http().make_span_with(
             |request: &axum::extract::Request<_>| {
@@ -265,10 +267,14 @@ fn ws_route<UB: UserService>(
         }))
 }
 
-fn ui_route<UB: UserService>(session: SessionStore<SessionRedisPool>) -> Router<AppState<UB>> {
+fn ui_route<UB: UserService>(session: SessionStore<SessionAnyPool>) -> Router<AppState<UB>> {
     Router::new()
         .route("/channel", get(channels_html::<UB>))
         .route("/api-key", get(api_keys_html::<UB>))
+        .route(
+            "/api-key/create",
+            get(create_get_api_key_html::<UB>).post(create_post_api_key_html::<UB>),
+        )
         .route(
             "/channel/{id}/{mode}",
             get(channel_html::<UB>).post(post_channel_html::<UB>),

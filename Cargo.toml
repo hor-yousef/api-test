@@ -15,9 +15,9 @@ path = "src/bin/server/main.rs"
 aide = { version = "0.15.1", features= ["redoc", "swagger", "scalar", "axum-json", "macros","axum-query", "axum-extra"]}
 argon2 = "0.5.3"
 askama = "0.16.0"
+async-trait = "0.1.92"
 axum = { "version" = "0.8.9", features = ["macros", "ws", "http1"] }
-axum_session = { version = "0.21.0" }
-axum_session_redispool = {version = "0.12.0"}
+axum_session = { version = "0.21.0" , features = ["advanced"]}
 base64 = "0.22.1"
 chrono = {version = "0.4.45", features = ["serde"]}
 dotenvy = "0.15.7"
@@ -30,9 +30,9 @@ redis = { version = "1.6.0", default-features = false, features = [
     "cache-aio",
     "tokio-comp",
     "tls-rustls",
-    "tokio-rustls-comp"
+    "tokio-rustls-comp",
+    "bb8"
 ] }
-redis_pool = "0.10.1"
 # schemars = "0.9.0"
 schemars = { version = "0.9.0", features = ["chrono04"] }
 serde = {version = "1.0.228", features = ["derive"]}

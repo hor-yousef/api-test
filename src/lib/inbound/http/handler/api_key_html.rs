@@ -1,4 +1,4 @@
-use std::{fmt, time::Duration};
+use std::fmt;
 
 use askama::Template;
 use axum::{
@@ -6,9 +6,8 @@ use axum::{
     extract::{Path, Query, State},
     response::{Html, IntoResponse, Redirect},
 };
-use axum_session::Session;
-use axum_session_redispool::SessionRedisPool;
-use chrono::{DateTime, Utc};
+use axum_session::{Session, SessionAnyPool};
+use chrono::{NaiveDateTime, Utc};
 use serde::Deserialize;
 
 use crate::{
@@ -55,7 +54,7 @@ pub struct APIKeysQuery {
 pub async fn api_keys_html<US: UserService>(
     State(state): State<AppState<US>>,
     Query(para): Query<APIKeysQuery>,
-    session: Session<SessionRedisPool>,
+    session: Session<SessionAnyPool>,
 ) -> Html<String> {
     let user_id: usize = session.get("user_id").unwrap_or(0);
     if user_id == 0 {
@@ -130,6 +129,7 @@ pub struct APIKeyPath {
     mode: String,
     id: uuid::Uuid,
 }
+
 #[derive(Deserialize)]
 pub struct APIKeyQuery {
     pub msg: Option<String>,
@@ -137,7 +137,7 @@ pub struct APIKeyQuery {
 pub async fn api_key_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<APIKeyPath>,
-    session: Session<SessionRedisPool>,
+    session: Session<SessionAnyPool>,
     Query(params): Query<APIKeyQuery>,
 ) -> Html<String> {
     let user_id: usize = session.get("user_id").unwrap_or(0);
@@ -222,36 +222,139 @@ pub async fn api_key_html<US: UserService>(
 pub struct APIKeyRequestForm {
     title: Option<String>,
     disabled: Option<bool>,
-    expires_at: Option<DateTime<Utc>>,
+    expires_at: Option<NaiveDateTime>,
 }
 
 impl APIKeyRequestForm {
-    fn try_into_domain(&self, user_id: i64) -> Result<CreateAPIKeyRequest, APIKeyTitleError> {
-        let title = APIKeyTitle::new(self.title.as_deref().unwrap_or(""))?;
-        Ok(CreateAPIKeyRequest::new(
-            user_id,
-            title,
-            Utc::now(),
-            self.expires_at
-                .unwrap_or(Utc::now() + Duration::from_secs(60 * 60 * 24 * 7)),
-            self.disabled.unwrap_or_default(),
-        ))
-    }
     fn try_into_update_domain(&self) -> Result<UpdateAPIKeyRequest, APIKeyTitleError> {
         let title = self.title.as_deref().unwrap_or("").to_string();
         let title = APIKeyTitle::new(&title)?;
         Ok(UpdateAPIKeyRequest::new(
             Some(title),
             self.disabled,
-            self.expires_at,
+            self.expires_at.map(|t| t.and_utc()),
         ))
     }
 }
+pub async fn create_get_api_key_html<US: UserService>(
+    session: Session<SessionAnyPool>,
+) -> impl IntoResponse {
+    let user_id: usize = session.get("user_id").unwrap_or(0);
+    if user_id == 0 {
+        return Html(
+            APIKeyTemplate {
+                page_title: "APIKey",
+                api_key: APIKey::default(),
+                error: "You must be logged in to view api key.".to_string(),
+                error_type: Some(ErrorType::Unauthorized),
+                success: "".to_string(),
+                mode: "create",
+            }
+            .render()
+            .unwrap(),
+        )
+        .into_response();
+    }
 
+    Html(
+        APIKeyTemplate {
+            page_title: "APIKey",
+            api_key: APIKey::default(),
+            error: "".to_string(),
+            error_type: None,
+            success: "".to_string(),
+            mode: "create",
+        }
+        .render()
+        .unwrap(),
+    )
+    .into_response()
+}
+
+#[derive(Deserialize)]
+pub struct CreateAPIKeyRequestForm {
+    title: String,
+    disabled: Option<bool>,
+    expires_at: NaiveDateTime,
+}
+
+impl CreateAPIKeyRequestForm {
+    fn try_into_domain(&self, user_id: i64) -> Result<CreateAPIKeyRequest, APIKeyTitleError> {
+        let title = APIKeyTitle::new(&self.title)?;
+        Ok(CreateAPIKeyRequest::new(
+            user_id,
+            title,
+            Utc::now(),
+            self.expires_at.and_utc(),
+            self.disabled.unwrap_or_default(),
+        ))
+    }
+}
+pub async fn create_post_api_key_html<US: UserService>(
+    State(state): State<AppState<US>>,
+    session: Session<SessionAnyPool>,
+    Form(form): Form<CreateAPIKeyRequestForm>,
+) -> impl IntoResponse {
+    let user_id: usize = session.get("user_id").unwrap_or(0);
+    if user_id == 0 {
+        return Html(
+            APIKeyTemplate {
+                page_title: "APIKey",
+                api_key: APIKey::default(),
+                error: "You must be logged in to view api key.".to_string(),
+                error_type: Some(ErrorType::Unauthorized),
+                success: "".to_string(),
+                mode: "create",
+            }
+            .render()
+            .unwrap(),
+        )
+        .into_response();
+    }
+    let domain_api = match form.try_into_domain(user_id.try_into().unwrap()) {
+        Ok(c) => c,
+        Err(_) => {
+            return Html(
+                APIKeyTemplate {
+                    page_title: "APIKey",
+                    api_key: APIKey::default(),
+                    error: "Channel title is required.".to_string(),
+                    error_type: None,
+                    success: String::new(),
+                    mode: "create",
+                }
+                .render()
+                .unwrap(),
+            )
+            .into_response();
+        }
+    };
+
+    let created_api = match state.user_service.create_api_key(&domain_api).await {
+        Ok(c) => c,
+        Err(err) => {
+            return Html(
+                APIKeyTemplate {
+                    page_title: "APIKey",
+                    api_key: APIKey::default(),
+                    error: err.to_string(),
+                    error_type: None,
+                    success: String::new(),
+                    mode: "create",
+                }
+                .render()
+                .unwrap(),
+            )
+            .into_response();
+        }
+    };
+
+    return Redirect::to(&format!("/channel/{}/view", created_api.id())).into_response();
+}
 pub async fn post_api_key_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<APIKeyPath>,
-    session: Session<SessionRedisPool>,
+    session: Session<SessionAnyPool>,
     Form(form): Form<APIKeyRequestForm>,
 ) -> impl IntoResponse {
     let user_id: usize = session.get("user_id").unwrap_or(0);
@@ -269,48 +372,6 @@ pub async fn post_api_key_html<US: UserService>(
             .unwrap(),
         )
         .into_response();
-    }
-
-    if path.mode == "create" {
-        let domain_api = match form.try_into_domain(user_id.try_into().unwrap()) {
-            Ok(c) => c,
-            Err(_) => {
-                return Html(
-                    APIKeyTemplate {
-                        page_title: "APIKey",
-                        api_key: APIKey::default(),
-                        error: "Channel title is required.".to_string(),
-                        error_type: None,
-                        success: String::new(),
-                        mode: &path.mode,
-                    }
-                    .render()
-                    .unwrap(),
-                )
-                .into_response();
-            }
-        };
-
-        let created_api = match state.user_service.create_api_key(&domain_api).await {
-            Ok(c) => c,
-            Err(err) => {
-                return Html(
-                    APIKeyTemplate {
-                        page_title: "APIKey",
-                        api_key: APIKey::default(),
-                        error: err.to_string(),
-                        error_type: None,
-                        success: String::new(),
-                        mode: &path.mode,
-                    }
-                    .render()
-                    .unwrap(),
-                )
-                .into_response();
-            }
-        };
-
-        return Redirect::to(&format!("/channel/{}/view", created_api.id())).into_response();
     } else if path.mode == "edit" {
         let update_request = form.try_into_update_domain();
         if let Err(err) = update_request {

@@ -6,8 +6,7 @@ use axum::{
     extract::State,
     response::{Html, IntoResponse, Redirect},
 };
-use axum_session::Session;
-use axum_session_redispool::SessionRedisPool;
+use axum_session::{Session, SessionAnyPool};
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
@@ -52,7 +51,7 @@ impl LoginFormRequest {
 
 pub async fn login_html_submit<US: UserService>(
     State(state): State<AppState<US>>,
-    session: Session<SessionRedisPool>,
+    session: Session<SessionAnyPool>,
     Form(form): Form<LoginFormRequest>,
 ) -> impl IntoResponse {
     let domain_req = form.try_into_domain();

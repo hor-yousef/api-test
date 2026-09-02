@@ -6,8 +6,7 @@ use axum::{
     extract::{Path, Query, State},
     response::{Html, IntoResponse, Redirect},
 };
-use axum_session::Session;
-use axum_session_redispool::SessionRedisPool;
+use axum_session::{Session, SessionAnyPool};
 use serde::Deserialize;
 
 use crate::{
@@ -52,7 +51,7 @@ pub struct ChannelsQuery {
 pub async fn channels_html<US: UserService>(
     State(state): State<AppState<US>>,
     Query(para): Query<ChannelsQuery>,
-    session: Session<SessionRedisPool>,
+    session: Session<SessionAnyPool>,
 ) -> Html<String> {
     let user_id: usize = session.get("user_id").unwrap_or(0);
     if user_id == 0 {
@@ -133,7 +132,7 @@ pub struct ChannelQuery {
 pub async fn channel_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<ChannelPath>,
-    session: Session<SessionRedisPool>,
+    session: Session<SessionAnyPool>,
     Query(params): Query<ChannelQuery>,
 ) -> Html<String> {
     let user_id: usize = session.get("user_id").unwrap_or(0);
@@ -242,7 +241,7 @@ impl ChannelRequestForm {
 pub async fn post_channel_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<ChannelPath>,
-    session: Session<SessionRedisPool>,
+    session: Session<SessionAnyPool>,
     Form(form): Form<ChannelRequestForm>,
 ) -> impl IntoResponse {
     let user_id: usize = session.get("user_id").unwrap_or(0);
