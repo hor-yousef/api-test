@@ -27,11 +27,10 @@ password-hash = "0.6.1"
 rand = "0.10.1"
 redis = { version = "1.6.0", default-features = false, features = [
     "aio",
+    "cache-aio",
     "tokio-comp",
-    "tokio-rustls-comp",
-    "tls-native-tls",
-    "tokio-native-tls-comp",
-    "connection-manager"
+    "tls-rustls",
+    "tokio-rustls-comp"
 ] }
 redis_pool = "0.10.1"
 # schemars = "0.9.0"

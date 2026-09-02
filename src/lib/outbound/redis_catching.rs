@@ -1,5 +1,7 @@
+use std::time::Duration;
+
 use chrono::{DateTime, Utc};
-use redis::{AsyncTypedCommands, aio::ConnectionManager};
+use redis::{AsyncConnectionConfig, AsyncTypedCommands, aio::MultiplexedConnection};
 use serde::{Deserialize, Serialize};
 
 use crate::domain::channels::{
@@ -112,12 +114,18 @@ impl From<APIKeyCatchingData> for APIKey {
 }
 #[derive(Clone)]
 pub struct RedisCatching {
-    conn: ConnectionManager,
+    conn: MultiplexedConnection,
 }
 impl RedisCatching {
     pub async fn new(redis_client_url: String) -> Result<Self, redis::RedisError> {
+        let timeout = Duration::from_secs(5);
+        let cfg = AsyncConnectionConfig::new()
+            .set_connection_timeout(Some(timeout))
+            .set_response_timeout(Some(timeout));
         let client = redis::Client::open(redis_client_url)?;
-        let conn = ConnectionManager::new(client).await?;
+        let conn = client
+            .get_multiplexed_async_connection_with_config(&cfg)
+            .await?;
         Ok(Self { conn: conn })
     }
 }
