@@ -24,6 +24,10 @@ pub struct FirstNameError;
 #[error("title cannot be empty")]
 pub struct APIKeyTitleError;
 
+#[derive(Debug, Clone, Error)]
+#[error("Invalid date format")]
+pub struct APIKeyExpiredError;
+
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
 pub struct Username(String);
 

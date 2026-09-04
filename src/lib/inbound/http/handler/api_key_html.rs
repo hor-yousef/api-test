@@ -7,14 +7,14 @@ use axum::{
     response::{Html, IntoResponse, Redirect},
 };
 use axum_session::{Session, SessionAnyPool};
-use chrono::{NaiveDateTime, Utc};
+use chrono::{DateTime, NaiveDateTime, Utc};
 use serde::Deserialize;
 
 use crate::{
     domain::channels::{
-        models::user::{
-            APIKey, APIKeyError, APIKeyTitle, APIKeyTitleError, CreateAPIKeyRequest,
-            UpdateAPIKeyRequest,
+        models::{
+            base::ErrorType,
+            user::{APIKey, APIKeyError, APIKeyTitle, CreateAPIKeyRequest, UpdateAPIKeyRequest},
         },
         ports::UserService,
     },
@@ -27,12 +27,6 @@ impl fmt::Display for APIKey {
     }
 }
 
-#[derive(PartialEq, Debug, Clone)]
-pub enum ErrorType {
-    Unauthorized,
-    Server,
-    NotFound,
-}
 #[derive(Template)]
 #[template(path = "api_keys.html")]
 struct APIKeysTemplate<'a> {
@@ -222,18 +216,23 @@ pub async fn api_key_html<US: UserService>(
 pub struct APIKeyRequestForm {
     title: Option<String>,
     disabled: Option<bool>,
-    expires_at: Option<NaiveDateTime>,
+    expires_at: Option<String>,
 }
 
 impl APIKeyRequestForm {
-    fn try_into_update_domain(&self) -> Result<UpdateAPIKeyRequest, APIKeyTitleError> {
+    fn try_into_update_domain(&self) -> Result<UpdateAPIKeyRequest, APIKeyError> {
         let title = self.title.as_deref().unwrap_or("").to_string();
-        let title = APIKeyTitle::new(&title)?;
-        Ok(UpdateAPIKeyRequest::new(
-            Some(title),
-            self.disabled,
-            self.expires_at.map(|t| t.and_utc()),
-        ))
+        let title = APIKeyTitle::new(&title).map_err(|err| APIKeyError::Unknown(Box::new(err)))?;
+        let exp: Option<DateTime<Utc>> = self
+            .expires_at
+            .as_deref()
+            .map(|date_str| {
+                NaiveDateTime::parse_from_str(date_str, "%Y-%m-%dT%H:%M")
+                    .map(|dt| dt.and_utc())
+                    .map_err(|err| APIKeyError::Unknown(Box::new(err)))
+            })
+            .transpose()?;
+        Ok(UpdateAPIKeyRequest::new(Some(title), self.disabled, exp))
     }
 }
 pub async fn create_get_api_key_html<US: UserService>(
@@ -274,18 +273,24 @@ pub async fn create_get_api_key_html<US: UserService>(
 #[derive(Deserialize)]
 pub struct CreateAPIKeyRequestForm {
     title: String,
+    #[serde(default)]
     disabled: Option<bool>,
-    expires_at: NaiveDateTime,
+    expires_at: String,
 }
 
 impl CreateAPIKeyRequestForm {
-    fn try_into_domain(&self, user_id: i64) -> Result<CreateAPIKeyRequest, APIKeyTitleError> {
-        let title = APIKeyTitle::new(&self.title)?;
+    fn try_into_domain(&self, user_id: i64) -> Result<CreateAPIKeyRequest, APIKeyError> {
+        let title =
+            APIKeyTitle::new(&self.title).map_err(|err| APIKeyError::Unknown(Box::new(err)))?;
+
+        let expired = NaiveDateTime::parse_from_str(&self.expires_at, "%Y-%m-%dT%H:%M")
+            .map(|dt| dt.and_utc())
+            .map_err(|err| APIKeyError::Unknown(Box::new(err)))?;
         Ok(CreateAPIKeyRequest::new(
             user_id,
             title,
             Utc::now(),
-            self.expires_at.and_utc(),
+            expired.to_utc(),
             self.disabled.unwrap_or_default(),
         ))
     }
@@ -311,14 +316,15 @@ pub async fn create_post_api_key_html<US: UserService>(
         )
         .into_response();
     }
+    println!("{}", format!("date is: {}", form.expires_at));
     let domain_api = match form.try_into_domain(user_id.try_into().unwrap()) {
         Ok(c) => c,
-        Err(_) => {
+        Err(err) => {
             return Html(
                 APIKeyTemplate {
                     page_title: "APIKey",
                     api_key: APIKey::default(),
-                    error: "Channel title is required.".to_string(),
+                    error: err.to_string(),
                     error_type: None,
                     success: String::new(),
                     mode: "create",
@@ -349,7 +355,7 @@ pub async fn create_post_api_key_html<US: UserService>(
         }
     };
 
-    return Redirect::to(&format!("/channel/{}/view", created_api.id())).into_response();
+    return Redirect::to(&format!("/api-key/{}/view", created_api.id())).into_response();
 }
 pub async fn post_api_key_html<US: UserService>(
     State(state): State<AppState<US>>,
@@ -395,7 +401,7 @@ pub async fn post_api_key_html<US: UserService>(
             .await
             .ok();
         if let Some(id) = id {
-            return Redirect::to(&format!("/channel/{}/view", id)).into_response();
+            return Redirect::to(&format!("/api-key/{}/view", id)).into_response();
         }
         return Html(
             APIKeyTemplate {
@@ -431,7 +437,7 @@ pub async fn post_api_key_html<US: UserService>(
             )
             .into_response();
         }
-        return Redirect::to("/channel?msg=Channel+updated+successfully").into_response();
+        return Redirect::to("/api-key?msg=Channel+updated+successfully").into_response();
     }
     let api_key = state
         .user_service

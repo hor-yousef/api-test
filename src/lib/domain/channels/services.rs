@@ -215,7 +215,11 @@ where
         &self,
         api_key_request: &CreateAPIKeyRequest,
     ) -> Result<APIKey, APIKeyError> {
-        self.repo.create_api_key(api_key_request).await
+        let result = self.repo.create_api_key(api_key_request).await;
+        if let Ok(_) = result {
+            self.catching.reset_catching_key("channels:page:*").await;
+        }
+        result
     }
     async fn refresh_token(
         &self,
@@ -279,7 +283,7 @@ where
         //     .await
     }
     async fn get_valid_api_key_details(&self, id: Uuid) -> Result<APIKey, APIKeyError> {
-        let key = format!("api-key:{id}");
+        let key = format!("api-key:{}", id);
         let cached = self.catching.get_api_key(&key).await;
         match cached {
             Ok((Some(data), _)) => Ok(data),
@@ -356,7 +360,8 @@ where
         match self.repo.update_api_key_by_id(id.into(), request).await {
             Err(err) => Err(err),
             Ok(data) => {
-                self.catching.reset_catching_key("channels:page:*").await;
+                let key = format!("api-key:{}", id.to_string());
+                self.catching.reset_single_catching_key(&key).await;
                 Ok(data)
             }
         }

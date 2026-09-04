@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block header %}
+  {% include "nav.html" %}
+  {% include "partials/i18n.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="mx-auto space-y-6">
+
+  {% include "partials/alerts.html" %}
+
+  {% if error == "" %}
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl" data-i18n="sessions">Sessions</h1>
+      <p class="mt-1 text-xs text-gray-500" data-i18n="manage_sessions">View all active and past user sessions.</p>
+    </div>
+  </div>
+
+  <!-- Container -->
+  <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+
+    <!-- Desktop Table View -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full text-start text-sm text-gray-600">
+        <thead class="border-b bg-gray-50 text-xs uppercase text-gray-400">
+          <tr>
+            <th class="px-6 py-4" data-i18n="session_id">Session ID</th>
+            <th class="px-6 py-4" data-i18n="user_id">User ID</th>
+            <th class="px-6 py-4" data-i18n="session_token">Session Token</th>
+            <th class="px-6 py-4" data-i18n="session_created">Created At</th>
+            <th class="px-6 py-4" data-i18n="session_expires">Expires At</th>
+            <th class="px-6 py-4" data-i18n="status">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for session in sessions %}
+          <tr class="transition hover:bg-gray-50/70">
+            <td class="whitespace-nowrap px-6 py-4 font-mono text-xs font-semibold text-gray-900">
+              #{{ session.id() }}
+            </td>
+            <td class="whitespace-nowrap px-6 py-4 text-xs font-mono text-gray-500">
+              {{ session.user_id() }}
+            </td>
+            <td class="max-w-xs px-6 py-4">
+              <div class="truncate font-mono text-xs text-gray-500" title="{{ session.session_token() }}">
+                {{ session.session_token() }}
+              </div>
+            </td>
+            <td class="whitespace-nowrap px-6 py-4 text-xs font-mono text-gray-500">
+              {{ session.created_at() }}
+            </td>
+            <td class="whitespace-nowrap px-6 py-4 text-xs font-mono text-gray-500">
+              {{ session.expires_at() }}
+            </td>
+            <td class="whitespace-nowrap px-6 py-4">
+              {% if session.expires_at() > now %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20" data-i18n="active">Active</span>
+              {% else %}
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20" data-i18n="expired">Expired</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Card View -->
+    <div class="divide-y divide-gray-100 md:hidden">
+      {% for session in sessions %}
+      <div class="p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold text-gray-900 text-sm font-mono">#{{ session.id() }}</h3>
+          {% if session.expires_at() > now %}
+            <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20" data-i18n="active">Active</span>
+          {% else %}
+            <span class="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20" data-i18n="expired">Expired</span>
+          {% endif %}
+        </div>
+
+        <div class="rounded-xl bg-gray-50 p-2.5 font-mono text-xs text-gray-600 break-all border border-gray-100">
+          {{ session.session_token() }}
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs text-gray-500 font-mono">
+          <div>
+            <span class="block text-gray-400 text-[10px] uppercase font-sans font-bold" data-i18n="user_id">User ID</span>
+            {{ session.user_id() }}
+          </div>
+          <div>
+            <span class="block text-gray-400 text-[10px] uppercase font-sans font-bold" data-i18n="session_created">Created At</span>
+            {{ session.created_at() }}
+          </div>
+          <div class="col-span-2">
+            <span class="block text-gray-400 text-[10px] uppercase font-sans font-bold" data-i18n="session_expires">Expires At</span>
+            {{ session.expires_at() }}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Pagination Footer -->
+    {% include "partials/pagination.html" %}
+
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

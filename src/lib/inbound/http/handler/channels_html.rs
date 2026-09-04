@@ -11,9 +11,12 @@ use serde::Deserialize;
 
 use crate::{
     domain::channels::{
-        models::channel::{
-            Channel, ChannelErrorRequest, ChannelTitle, ChannelTitleError, CreateChannelRequest,
-            UpdateChannelRequest,
+        models::{
+            base::ErrorType,
+            channel::{
+                Channel, ChannelErrorRequest, ChannelTitle, ChannelTitleError,
+                CreateChannelRequest, UpdateChannelRequest,
+            },
         },
         ports::UserService,
     },
@@ -26,12 +29,6 @@ impl fmt::Display for Channel {
     }
 }
 
-#[derive(PartialEq, Debug, Clone)]
-pub enum ErrorType {
-    Unauthorized,
-    Server,
-    NotFound,
-}
 #[derive(Template)]
 #[template(path = "channels.html")]
 struct ChannelsTemplate<'a> {

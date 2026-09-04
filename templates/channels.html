@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="mx-auto max-w-5xl space-y-6">
+<div class="mx-auto space-y-6">
 
   {% include "partials/alerts.html" %}
 
@@ -28,7 +28,7 @@
 
   <!-- Container -->
   <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-    
+
     <!-- Desktop Table View -->
     <div class="hidden md:block overflow-x-auto">
       <table class="w-full text-start text-sm text-gray-600">
@@ -94,7 +94,7 @@
 
         <div class="flex items-center justify-between text-xs text-gray-500 font-mono">
           <span>#{{ channel.id() }}</span>
-          <span>User: {{ channel.user_id() }}</span>
+          <span><span data-i18n="user_id">User ID</span>: {{ channel.user_id() }}</span>
         </div>
 
         <div class="flex items-center justify-end pt-2">

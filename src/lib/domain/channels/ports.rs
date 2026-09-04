@@ -234,6 +234,7 @@ pub trait MemoryBrokerCatching: Clone + Send + Sync + 'static {
 
 pub trait Catching: Clone + Send + Sync + 'static {
     fn reset_catching_key(&self, key: &str) -> impl Future + Send;
+    fn reset_single_catching_key(&self, key: &str) -> impl Future + Send;
     fn get_users(
         &self,
         key: &str,

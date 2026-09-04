@@ -1,4 +1,4 @@
-<header class="border-b border-gray-200 bg-white">
+<header class="border-b border-gray-200 bg-white sticky top-0 z-40">
   <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
 
     <!-- Logo -->
@@ -16,29 +16,107 @@
       </div>
     </a>
 
-    <!-- Navigation & Language Selector -->
-    <div class="flex items-center gap-6">
-      <nav class="flex items-center gap-6">
+    <!-- Desktop Navigation & Language Selector -->
+    <div class="flex items-center gap-4">
+      <nav class="hidden items-center gap-5 lg:flex">
         <a href="/" class="text-sm font-medium text-gray-600 transition hover:text-teal-600" data-i18n="home">
           Home
         </a>
         <a href="/channel" class="text-sm font-medium text-gray-600 transition hover:text-teal-600" data-i18n="channels">
           Channels
         </a>
-         <a href="/api-key" class="text-sm font-medium text-gray-600 transition hover:text-teal-600" data-i18n="api_keys">
-          API Key
+        <a href="/api-key" class="text-sm font-medium text-gray-600 transition hover:text-teal-600" data-i18n="api_keys">
+          API Keys
+        </a>
+        <a href="/users" class="text-sm font-medium text-gray-600 transition hover:text-teal-600" data-i18n="users">
+          Users
+        </a>
+        <a href="/sessions" class="text-sm font-medium text-gray-600 transition hover:text-teal-600" data-i18n="sessions">
+          Sessions
+        </a>
+        <a href="/doc" class="text-sm font-medium text-gray-600 transition hover:text-teal-600" data-i18n="docs">
+          Docs
         </a>
       </nav>
 
       <!-- Language Switcher Buttons -->
-      <div class="flex items-center gap-1 border-s border-gray-200 ps-4">
+      <div class="hidden items-center gap-1 border-s border-gray-200 ps-4 sm:flex">
         <button type="button" onclick="applyLanguage('ar')" data-lang="ar" class="lang-btn rounded-lg border px-2.5 py-1 text-xs transition hover:bg-gray-50">
-          العربية        </button>
+          العربية
+        </button>
         <button type="button" onclick="applyLanguage('en')" data-lang="en" class="lang-btn rounded-lg border px-2.5 py-1 text-xs transition hover:bg-gray-50">
           EN
         </button>
       </div>
+
+      <!-- Mobile Menu Toggle -->
+      <button
+        type="button"
+        onclick="toggleMobileMenu()"
+        class="inline-flex items-center justify-center rounded-lg border border-gray-200 p-2 text-gray-600 transition hover:bg-gray-50 lg:hidden"
+        aria-label="Menu"
+      >
+        <svg id="menu-open-icon" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <svg id="menu-close-icon" class="hidden h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
     </div>
 
   </div>
+
+  <!-- Mobile Menu -->
+  <div id="mobile-menu" class="hidden border-t border-gray-200 bg-white px-4 pb-4 pt-2 lg:hidden">
+    <nav class="flex flex-col gap-1">
+      <a href="/" class="rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-teal-600" data-i18n="home">
+        Home
+      </a>
+      <a href="/channel" class="rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-teal-600" data-i18n="channels">
+        Channels
+      </a>
+      <a href="/api-key" class="rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-teal-600" data-i18n="api_keys">
+        API Keys
+      </a>
+      <a href="/users" class="rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-teal-600" data-i18n="users">
+        Users
+      </a>
+      <a href="/sessions" class="rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-teal-600" data-i18n="sessions">
+        Sessions
+      </a>
+      <a href="/docs" class="rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-teal-600" data-i18n="docs">
+        Docs
+      </a>
+    </nav>
+
+    <!-- Mobile Language Switcher -->
+    <div class="mt-3 flex items-center gap-1 border-t border-gray-100 pt-3">
+      <button type="button" onclick="applyLanguage('ar')" data-lang="ar" class="lang-btn flex-1 rounded-lg border px-2.5 py-1.5 text-xs transition hover:bg-gray-50">
+        العربية
+      </button>
+      <button type="button" onclick="applyLanguage('en')" data-lang="en" class="lang-btn flex-1 rounded-lg border px-2.5 py-1.5 text-xs transition hover:bg-gray-50">
+        EN
+      </button>
+    </div>
+  </div>
 </header>
+
+<script>
+  function toggleMobileMenu() {
+    const menu = document.getElementById('mobile-menu');
+    const openIcon = document.getElementById('menu-open-icon');
+    const closeIcon = document.getElementById('menu-close-icon');
+    const isHidden = menu.classList.contains('hidden');
+
+    if (isHidden) {
+      menu.classList.remove('hidden');
+      openIcon.classList.add('hidden');
+      closeIcon.classList.remove('hidden');
+    } else {
+      menu.classList.add('hidden');
+      openIcon.classList.remove('hidden');
+      closeIcon.classList.add('hidden');
+    }
+  }
+</script>

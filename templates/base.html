@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,13 +7,26 @@
         {% block title %}Channel API{% endblock %}
     </title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            font-family: 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
+        }
+
+        html[lang="ar"] * {
+            font-family: 'Segoe UI', Tahoma, 'Noto Kufi Arabic', 'Cairo', system-ui, sans-serif;
+        }
+
+        html[lang="ar"] .font-mono {
+            font-family: 'Cairo', 'Segoe UI', Tahoma, monospace;
+        }
+    </style>
 </head>
 <body class="min-h-screen flex flex-col bg-gray-50 text-gray-900">
     <!-- Header -->
     {% block header %}{% endblock %}
     <!-- Main Content -->
     <main class="flex-1">
-        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-full px-4 py-8 sm:px-6 lg:px-12">
             {% block content %}{% endblock %}
         </div>
     </main>

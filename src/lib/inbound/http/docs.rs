@@ -25,7 +25,7 @@ pub fn docs_routes<US: UserService>(state: AppState<US>) -> ApiRouter {
 
     let router: ApiRouter = ApiRouter::new()
         .route(
-            "/",
+            "/scalar",
             get_with(
                 Scalar::new("/docs/private/api.json")
                     .with_title("Aide Axum")

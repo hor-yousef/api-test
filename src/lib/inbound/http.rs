@@ -42,8 +42,11 @@ use crate::{
                 },
                 channels_html::{channel_html, channels_html, post_channel_html},
                 create_user::create_user,
+                docs_html::get_docs,
+                index_html::index_html,
                 login_html::{login_html, login_html_submit},
                 session::{get_sessions, get_sessions_docs, refresh_token},
+                session_html::sessions_html,
                 user_login::login_user,
                 users::{get_user, get_user_docs, get_users, get_users_docs},
                 ws::{ws_handler, ws_publish},
@@ -269,6 +272,7 @@ fn ws_route<UB: UserService>(
 
 fn ui_route<UB: UserService>(session: SessionStore<SessionAnyPool>) -> Router<AppState<UB>> {
     Router::new()
+        .route("/", get(index_html::<UB>))
         .route("/channel", get(channels_html::<UB>))
         .route("/api-key", get(api_keys_html::<UB>))
         .route(
@@ -287,6 +291,8 @@ fn ui_route<UB: UserService>(session: SessionStore<SessionAnyPool>) -> Router<Ap
             "/login",
             get(login_html::<UB>).post(login_html_submit::<UB>),
         )
+        .route("/doc", get(get_docs::<UB>))
+        .route("/sessions", get(sessions_html::<UB>))
         .layer(SessionLayer::new(session))
 }
 

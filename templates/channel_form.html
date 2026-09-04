@@ -8,7 +8,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="mx-auto max-w-5xl space-y-6">
+<div class="mx-auto space-y-6">
 
   {% include "partials/alerts.html" %}
 
@@ -103,6 +103,7 @@
                 type="button"
                 onclick="copyToClipboard('channelIdVal')"
                 class="rounded-xl border border-gray-200 bg-white p-2.5 text-gray-500 hover:bg-gray-50 hover:text-teal-600 transition shadow-sm"
+                data-i18n-title="copy_id"
                 title="Copy ID"
               >
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -176,7 +177,7 @@
         <button
           type="submit"
           class="rounded-xl bg-teal-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition focus:ring-4 focus:ring-teal-500/20"
-          data-i18n="save_changes"
+          data-i18n="save_config"
         >
           Save Configuration
         </button>
@@ -198,7 +199,7 @@
           <div class="h-3 w-3 rounded-full bg-yellow-500/80"></div>
           <div class="h-3 w-3 rounded-full bg-green-500/80"></div>
         </div>
-        <span class="ms-2 font-mono text-xs font-semibold text-gray-400" data-i18n="integration_guide">client-sdk.js</span>
+                <span class="ms-2 font-mono text-xs font-semibold text-gray-400" data-i18n="tab_scripts">client-sdk.js</span>
       </div>
 
       <!-- Tab Buttons -->
@@ -208,6 +209,7 @@
           onclick="switchTab('ws')"
           id="tab-btn-ws"
           class="rounded-lg px-3 py-1 text-xs font-medium text-white bg-teal-600 transition"
+          data-i18n="tab_ws"
         >
           WebSocket (Subscribe)
         </button>
@@ -216,6 +218,7 @@
           onclick="switchTab('http')"
           id="tab-btn-http"
           class="rounded-lg px-3 py-1 text-xs font-medium text-gray-400 hover:text-white transition"
+          data-i18n="tab_http"
         >
           HTTP POST (Publish)
         </button>
@@ -232,7 +235,7 @@
         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
         </svg>
-        <span id="copyFeedback">Copy</span>
+        <span id="copyFeedback" data-i18n="copy">Copy</span>
       </button>
 
       <!-- WebSocket Snippet -->
@@ -335,7 +338,10 @@ socket.<span class="text-blue-300">onmessage</span> = (<span class="text-orange-
     navigator.clipboard.writeText(codeEl.innerText).then(() => {
       const fb = document.getElementById('copyFeedback');
       fb.textContent = 'Copied!';
-      setTimeout(() => fb.textContent = 'Copy', 2000);
+      setTimeout(() => {
+        const currentLang = localStorage.getItem('app_lang') || 'ar';
+        fb.textContent = i18n[currentLang]?.copy || 'Copy';
+      }, 2000);
     });
   }
 

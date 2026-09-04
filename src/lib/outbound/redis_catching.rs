@@ -131,6 +131,11 @@ impl RedisCatching {
 }
 impl Catching for RedisCatching {
     #[allow(refining_impl_trait)]
+    async fn reset_single_catching_key(&self, key: &str) {
+        let mut conn = self.conn.clone();
+        conn.del(key).await.ok();
+    }
+    #[allow(refining_impl_trait)]
     async fn reset_catching_key(&self, pattern: &str) {
         let mut conn = self.conn.clone();
         let mut cursor = 0;
