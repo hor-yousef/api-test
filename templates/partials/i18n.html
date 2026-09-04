@@ -177,6 +177,36 @@
             tab_scripts: "أمثلة التكامل",
             copy_active_code: "نسخ الكود النشط",
             terminal: "الطرفية",
+
+            // ===== Auth / Register / Forgot Password =====
+            register: "إنشاء حساب",
+            login: "تسجيل الدخول",
+            logout: "تسجيل الخروج",
+            already_have_account: "لديك حساب بالفعل؟",
+            no_account_yet: "ليس لديك حساب بعد؟",
+            sign_in_here: "سجّل الدخول",
+            register_now: "سجّل الآن",
+            confirm_password: "تأكيد كلمة المرور",
+            password_mismatch: "كلمتا المرور غير متطابقتين",
+            register_title: "إنشاء حساب جديد",
+            register_subtitle: "انضم إلى منصة القنوات اللحظية وابدأ في بناء قنواتك خلال ثوانٍ.",
+            register_success: "تم إنشاء الحساب بنجاح!",
+            login_title: "تسجيل الدخول",
+            login_subtitle: "أهلاً بعودتك إلى المنصة",
+            forgot_password_title: "استعادة كلمة المرور",
+            forgot_password_desc: "أدخل بريدك الإلكتروني المسجل وسنرسل لك رابطاً لإعادة تعيين كلمة المرور.",
+            send_reset_link: "إرسال رابط الاستعادة",
+            reset_link_sent: "إذا كان البريد الإلكتروني مسجلاً لدينا، فستصلك رسالة تحتوي على رابط إعادة تعيين كلمة المرور.",
+            back_to_login: "العودة إلى تسجيل الدخول",
+            welcome_back_badge: "مرحباً بعودتك، أنت مسجل الدخول",
+            get_started_now: "ابدأ الآن",
+            explore_docs: "استكشف التوثيق",
+            sign_out_confirm: "هل تريد تسجيل الخروج؟",
+
+            // ===== Theme =====
+            theme_toggle: "تبديل الوضع الليلي / النهاري",
+            dark_mode: "الوضع الليلي",
+            light_mode: "الوضع النهاري",
         },
         en: {
             // ===== Navigation =====
@@ -355,6 +385,36 @@
             tab_scripts: "Integration Scripts",
             copy_active_code: "Copy active code",
             terminal: "Terminal",
+
+            // ===== Auth / Register / Forgot Password =====
+            register: "Create Account",
+            login: "Sign In",
+            logout: "Sign Out",
+            already_have_account: "Already have an account?",
+            no_account_yet: "Don't have an account yet?",
+            sign_in_here: "Sign in",
+            register_now: "Register now",
+            confirm_password: "Confirm Password",
+            password_mismatch: "Passwords do not match",
+            register_title: "Create your account",
+            register_subtitle: "Join the platform and start building real-time channels in seconds.",
+            register_success: "Account created successfully!",
+            login_title: "Welcome back",
+            login_subtitle: "Sign in to continue to your dashboard",
+            forgot_password_title: "Forgot your password?",
+            forgot_password_desc: "Enter your registered email address and we'll send you a link to reset your password.",
+            send_reset_link: "Send Reset Link",
+            reset_link_sent: "If the email address is registered with us, you will receive a message containing a password reset link.",
+            back_to_login: "Back to sign in",
+            welcome_back_badge: "Welcome back, you are signed in",
+            get_started_now: "Get Started Now",
+            explore_docs: "Explore Documentation",
+            sign_out_confirm: "Are you sure you want to sign out?",
+
+            // ===== Theme =====
+            theme_toggle: "Toggle dark / light mode",
+            dark_mode: "Dark mode",
+            light_mode: "Light mode",
         },
     };
 
@@ -413,8 +473,98 @@
         });
     }
 
+    // =====================================================================
+    // THEME (dark / light) helpers
+    // =====================================================================
+    function getTheme() {
+        return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    }
+
+    function applyTheme(theme) {
+        if (theme === 'dark') {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+        try {
+            localStorage.setItem('theme', theme);
+        } catch (e) { /* storage unavailable */ }
+        updateThemeButton();
+    }
+
+    function toggleTheme() {
+        applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
+    }
+
+    function updateThemeButton() {
+        const isDark = getTheme() === 'dark';
+        document.querySelectorAll('.theme-icon-sun').forEach((el) => {
+            el.classList.toggle('hidden', !isDark);
+        });
+        document.querySelectorAll('.theme-icon-moon').forEach((el) => {
+            el.classList.toggle('hidden', isDark);
+        });
+        const btn = document.getElementById('theme-toggle');
+        if (btn) {
+            const currentLang = localStorage.getItem('app_lang') || 'ar';
+            btn.setAttribute('aria-label', i18n[currentLang]?.theme_toggle || 'Toggle theme');
+            btn.title = i18n[currentLang]?.theme_toggle || 'Toggle theme';
+        }
+    }
+
+    // =====================================================================
+    // AUTH helpers — "user_id" item drives the logged-in state.
+    // The backend currently keeps "user_id" inside the server-side session
+    // (axum_session, httpOnly cookie). This front-end contract mirrors it in
+    // localStorage so the UI can react without touching the Rust handlers.
+    // When the backend grows a /register route it should also store:
+    //   localStorage.setItem('user_id', userId)
+    // =====================================================================
+    function isUserLoggedIn() {
+        try {
+            return !!localStorage.getItem('user_id');
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function setLoggedInUserId(userId) {
+        try { localStorage.setItem('user_id', userId); } catch (e) { /* noop */ }
+        syncAuthUI();
+    }
+
+    function signOut() {
+        try { localStorage.removeItem('user_id'); } catch (e) { /* noop */ }
+        window.location.href = '/';
+    }
+
+    // Toggles every element marked with .auth-guest (logged out) or
+    // .auth-user (logged in), plus the index hero/CTA button groups.
+    function syncAuthUI() {
+        const loggedIn = isUserLoggedIn();
+        document.querySelectorAll('.auth-guest').forEach((el) => {
+            el.classList.toggle('hidden', loggedIn);
+        });
+        document.querySelectorAll('.auth-user').forEach((el) => {
+            el.classList.toggle('hidden', !loggedIn);
+        });
+        document.querySelectorAll('.guest-cta').forEach((el) => {
+            el.classList.toggle('hidden', loggedIn);
+        });
+        document.querySelectorAll('.user-cta').forEach((el) => {
+            el.classList.toggle('hidden', !loggedIn);
+        });
+    }
+
+    // Run immediately for already-parsed nav DOM, then again on DOMContentLoaded
+    // (which covers the rest of the page, e.g. index hero buttons).
+    updateThemeButton();
+    syncAuthUI();
+
     document.addEventListener("DOMContentLoaded", () => {
         const currentLang = localStorage.getItem("app_lang") || "ar";
         applyLanguage(currentLang);
+        updateThemeButton();
+        syncAuthUI();
     });
 </script>

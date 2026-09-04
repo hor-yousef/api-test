@@ -10,7 +10,17 @@
 
 {% block content %}
 
-<div class="flex min-h-[calc(100vh-220px)] items-center justify-center">
+<div class="relative flex min-h-[calc(100vh-220px)] items-center justify-center">
+
+    <!-- Language Switcher (top corner) -->
+    <div class="absolute top-0 end-0 flex items-center gap-1">
+      <button type="button" onclick="applyLanguage('ar')" data-lang="ar" class="lang-btn rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-600 transition hover:bg-gray-50">
+        العربية
+      </button>
+      <button type="button" onclick="applyLanguage('en')" data-lang="en" class="lang-btn rounded-lg border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-600 transition hover:bg-gray-50">
+        EN
+      </button>
+    </div>
 
     <div class="w-full max-w-md">
 
@@ -46,11 +56,11 @@
                 </svg>
             </div>
 
-            <h1 class="text-2xl font-bold tracking-tight text-gray-900" data-i18n="login_now">
-              Sign in
+            <h1 class="text-2xl font-bold tracking-tight text-gray-900" data-i18n="login_title">
+              Sign In
             </h1>
 
-            <p class="mt-2 text-sm text-gray-500" data-i18n="unauthorized_msg">
+            <p class="mt-2 text-sm text-gray-500" data-i18n="login_subtitle">
               Welcome back to Channel API
             </p>
         </div>
@@ -152,15 +162,18 @@
         </div>
 
         <!-- Register -->
-        <!--<p class="mt-6 text-center text-sm text-gray-500">
-            Don't have an account?
+        <p class="mt-6 text-center text-sm text-gray-500">
+            <span data-i18n="no_account_yet">
+                Don't have an account yet?
+            </span>
             <a
                 href="/register"
                 class="font-medium text-teal-600 hover:text-teal-700"
+                data-i18n="register_now"
             >
-                Create an account
+                Register now
             </a>
-        </p>-->
+        </p>
 
     </div>
 

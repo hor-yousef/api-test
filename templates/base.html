@@ -6,7 +6,31 @@
     <title>
         {% block title %}Channel API{% endblock %}
     </title>
+    <!-- Apply saved theme before first paint to avoid flashing (FOUC) -->
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('theme');
+                var dark =
+                    stored === 'dark' ||
+                    (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                if (dark) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            } catch (e) {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Enable class-based dark mode for the Tailwind Play CDN
+        tailwind.config = {
+            darkMode: 'class',
+        };
+    </script>
     <style>
         * {
             font-family: 'Segoe UI', Tahoma, system-ui, -apple-system, sans-serif;
@@ -18,6 +42,111 @@
 
         html[lang="ar"] .font-mono {
             font-family: 'Cairo', 'Segoe UI', Tahoma, monospace;
+        }
+        /* =====================================================================
+           DARK THEME OVERRIDE LAYER
+           Single source of truth for the dark palette. Centralised here so that
+           every template & partial automatically supports both light & dark
+           modes (darkMode: 'class' + html.dark).
+           ===================================================================== */
+        html.dark {
+            color-scheme: dark;
+            background-color: #0b1220;
+        }
+
+        html.dark body {
+            background-color: #0b1220;
+        }
+
+        html.dark ::selection {
+            background-color: rgb(20 184 166 / 0.35);
+            color: #ffffff;
+        }
+
+        /* --- Surface backgrounds --- */
+        html.dark .bg-white { background-color: #111827 !important; }
+        html.dark .bg-gray-50 { background-color: #0f172a !important; }
+        html.dark .bg-gray-50\/50 { background-color: rgb(15 23 42 / 0.55) !important; }
+        html.dark .bg-gray-50\/70 { background-color: rgb(15 23 42 / 0.65) !important; }
+        html.dark .bg-gray-100 { background-color: #1f2937 !important; }
+        html.dark .hover\:bg-gray-50:hover { background-color: #111827 !important; }
+        html.dark .hover\:bg-gray-50\/70:hover { background-color: rgb(17 24 39 / 0.75) !important; }
+        html.dark .hover\:bg-gray-100:hover { background-color: #1f2937 !important; }
+        html.dark .hover\:bg-gray-900:hover { background-color: #374151 !important; }
+
+        /* --- Tinted surfaces (badges & icon chips) --- */
+        html.dark .bg-teal-50 { background-color: rgb(19 78 74 / 0.4) !important; }
+        html.dark .bg-teal-100 { background-color: rgb(19 78 74 / 0.6) !important; }
+        html.dark .bg-red-50 { background-color: rgb(127 29 29 / 0.4) !important; }
+        html.dark .bg-red-100 { background-color: rgb(127 29 29 / 0.6) !important; }
+        html.dark .bg-emerald-50 { background-color: rgb(6 78 59 / 0.4) !important; }
+        html.dark .bg-blue-50 { background-color: rgb(30 58 138 / 0.5) !important; }
+        html.dark .bg-sky-100 { background-color: rgb(12 74 110 / 0.6) !important; }
+        html.dark .bg-purple-100 { background-color: rgb(88 28 135 / 0.6) !important; }
+
+        /* --- Text colors --- */
+        html.dark .text-gray-900 { color: #f3f4f6 !important; }
+        html.dark .text-gray-800 { color: #e5e7eb !important; }
+        html.dark .text-gray-700 { color: #d1d5db !important; }
+        html.dark .text-gray-600 { color: #9ca3af !important; }
+        html.dark .text-gray-500 { color: #9ca3af !important; }
+        html.dark .text-gray-400 { color: #8b98ab !important; }
+        html.dark .text-gray-300 { color: #c3ccda !important; }
+        html.dark .text-gray-200 { color: #d1d5db !important; }
+        html.dark .text-teal-600 { color: #2dd4bf !important; }
+        html.dark .text-teal-700 { color: #5eead4 !important; }
+        html.dark .text-teal-800 { color: #5eead4 !important; }
+        html.dark .text-red-600 { color: #f87171 !important; }
+        html.dark .text-red-700 { color: #fca5a5 !important; }
+        html.dark .text-red-800 { color: #fecaca !important; }
+        html.dark .text-emerald-600 { color: #34d399 !important; }
+        html.dark .text-emerald-700 { color: #6ee7b7 !important; }
+        html.dark .text-emerald-800 { color: #a7f3d0 !important; }
+        html.dark .text-blue-600 { color: #60a5fa !important; }
+        html.dark .text-blue-700 { color: #93c5fd !important; }
+        html.dark .text-sky-700 { color: #7dd3fc !important; }
+        html.dark .text-purple-700 { color: #d8b4fe !important; }
+
+        /* --- Borders --- */
+        html.dark .border-gray-200 { border-color: #2a3648 !important; }
+        html.dark .border-gray-300 { border-color: #3d4c63 !important; }
+        html.dark .border-gray-100 { border-color: #1c2737 !important; }
+        html.dark .border-red-200 { border-color: rgb(127 29 29 / 0.9) !important; }
+        html.dark .border-emerald-200 { border-color: rgb(6 78 59 / 0.9) !important; }
+        html.dark .border-teal-200 { border-color: rgb(19 78 74 / 0.9) !important; }
+        html.dark .border-teal-100 { border-color: rgb(19 78 74 / 0.7) !important; }
+        html.dark .border-blue-200 { border-color: rgb(30 58 138 / 0.9) !important; }
+
+        /* --- Dividers --- */
+        html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #1c2737 !important;
+        }
+        html.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #2a3648 !important;
+        }
+
+        /* --- Placeholders --- */
+        html.dark .placeholder\:text-gray-400::placeholder {
+            color: #64748b !important;
+        }
+
+        /* --- Gradient sections (index hero & docs getting-started) --- */
+        html.dark .from-teal-50\/70 {
+            --tw-gradient-from: rgb(19 78 74 / 0.55) var(--tw-gradient-from-position);
+            --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+        }
+        html.dark .via-white {
+            --tw-gradient-stops: var(--tw-gradient-from), rgb(17 24 39 / 0.85) var(--tw-gradient-via-position), var(--tw-gradient-to);
+        }
+        html.dark .to-white {
+            --tw-gradient-to: #111827 var(--tw-gradient-to-position);
+        }
+        html.dark .from-teal-50 {
+            --tw-gradient-from: rgb(19 78 74 / 0.5) var(--tw-gradient-from-position);
+            --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+        }
+        html.dark .to-emerald-50 {
+            --tw-gradient-to: rgb(6 78 59 / 0.5) var(--tw-gradient-to-position);
         }
     </style>
 </head>
@@ -74,5 +203,25 @@
             </div>
         </div>
     </footer>
+
+    <!-- Floating Theme Toggle (available on every page) -->
+    <button
+        type="button"
+        id="theme-toggle"
+        onclick="toggleTheme()"
+        class="fixed bottom-5 end-5 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 shadow-lg transition hover:border-teal-300 hover:text-teal-600"
+        data-i18n-title="theme_toggle"
+        title="Toggle theme"
+        aria-label="Toggle theme"
+    >
+        <!-- Sun icon (visible in dark mode: click to switch to light) -->
+        <svg id="theme-sun-icon" class="theme-icon-sun hidden h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v2m0 14v2m9-9h-2M5 12H3m13.5-5.5l-1.4 1.4M8.9 16.1l-1.4 1.4m0-11l1.4 1.4m7.2 7.2l1.4 1.4M12 7a5 5 0 100 10 5 5 0 000-10z" />
+        </svg>
+        <!-- Moon icon (visible in light mode: click to switch to dark) -->
+        <svg id="theme-moon-icon" class="theme-icon-moon h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+    </button>
 </body>
 </html>
