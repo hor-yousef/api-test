@@ -49,6 +49,7 @@ use crate::{
                 session_html::sessions_html,
                 user_login::login_user,
                 users::{get_user, get_user_docs, get_users, get_users_docs},
+                users_html::{user_form_html, users_html},
                 ws::{ws_handler, ws_publish},
             },
             response::{ApiError, ApiErrorData, ApiResponseBody},
@@ -293,6 +294,8 @@ fn ui_route<UB: UserService>(session: SessionStore<SessionAnyPool>) -> Router<Ap
         )
         .route("/doc", get(get_docs::<UB>))
         .route("/sessions", get(sessions_html::<UB>))
+        .route("/users", get(users_html::<UB>))
+        .route("/user/{id}/{mode}", get(user_form_html::<UB>))
         .layer(SessionLayer::new(session))
 }
 

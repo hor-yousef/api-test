@@ -1,16 +1,16 @@
 use chrono::{DateTime, Utc};
 use thiserror::Error;
 
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Default)]
 pub struct EmailAddress(String);
 
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash, Default)]
 pub struct Password(String);
 
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Default)]
 pub struct FirstName(String);
 
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Default)]
 pub struct LastName(String);
 
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Default)]
@@ -28,7 +28,7 @@ pub struct APIKeyTitleError;
 #[error("Invalid date format")]
 pub struct APIKeyExpiredError;
 
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Default)]
 pub struct Username(String);
 
 #[derive(Debug, Clone, Error)]
@@ -301,7 +301,7 @@ pub struct GetUserRequest {
     email_or_username: String,
     password: Password,
 }
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct ViewUserDate {
     id: i64,
     email: EmailAddress,

@@ -105,5 +105,6 @@ pub async fn login_html_submit<US: UserService>(
         .into_response();
     }
     session.set("user_id", user_id);
+    session.set("username", user_data.0.username().to_string());
     Redirect::to("/channel").into_response()
 }
