@@ -1,3 +1,5 @@
+use std::fmt::Error as STDError;
+
 use askama::Template;
 use axum::{
     Form,
@@ -6,12 +8,17 @@ use axum::{
 };
 use axum_session::{Session, SessionAnyPool};
 use serde::Deserialize;
+use thiserror::Error;
 
 use crate::{
     domain::channels::{
         models::{
             base::ErrorType,
-            user::{GetUserError, ViewUserDate},
+            user::{
+                CreateUserError, EmailAddress, EmailAddressError, FirstName, FirstNameError,
+                GetUserError, LastName, Password, PasswordError, PasswordHashingError,
+                UserCreateRequest, UserUpdateRequest, Username, UsernameError, ViewUserDate,
+            },
         },
         ports::UserService,
     },
@@ -197,201 +204,210 @@ pub async fn user_form_html<US: UserService>(
     Html(html)
 }
 
-// #[derive(Deserialize)]
-// pub struct ChannelRequestForm {
-//     title: Option<String>,
-//     required_auth: Option<bool>,
-//     disabled: Option<bool>,
-// }
+#[derive(Deserialize)]
+pub struct UserUpdateRequestForm {
+    first_name: Option<String>,
+    last_name: Option<String>,
+}
 
-// impl ChannelRequestForm {
-//     fn try_into_domain(&self, user_id: i64) -> Result<CreateChannelRequest, ChannelTitleError> {
-//         let title = ChannelTitle::new(self.title.as_deref().unwrap_or("").to_string())?;
-//         Ok(CreateChannelRequest::new(
-//             title,
-//             self.disabled.unwrap_or(false),
-//             user_id,
-//             self.required_auth.unwrap_or(false),
-//         ))
-//     }
-//     fn try_into_update_domain(&self) -> Result<UpdateChannelRequest, ChannelTitleError> {
-//         let title = self.title.as_deref().unwrap_or("").to_string();
-//         let title = ChannelTitle::new(title)?;
-//         Ok(UpdateChannelRequest::new(
-//             Some(title),
-//             self.disabled,
-//             self.required_auth,
-//         ))
-//     }
-// }
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct CreateUserRequestForm {
+    pub first_name: String,
+    pub last_name: Option<String>,
+    pub email: String,
+    pub password: String,
+    pub username: String,
+}
 
-// pub async fn post_channel_html<US: UserService>(
-//     State(state): State<AppState<US>>,
-//     Path(path): Path<UserFormPath>,
-//     session: Session<SessionAnyPool>,
-//     Form(form): Form<ChannelRequestForm>,
-// ) -> impl IntoResponse {
-//     let user_id: usize = session.get("user_id").unwrap_or(0);
-//     if user_id == 0 {
-//         return Html(
-//             UserFormTemplate {
-//                 page_title: "User",
-//                 user: ViewUserDate::default(),
-//                 error: "You must be logged in to view channels.".to_string(),
-//                 error_type: Some(ErrorType::Unauthorized),
-//                 success: "".to_string(),
-//                 mode: &path.mode,
-//             }
-//             .render()
-//             .unwrap(),
-//         )
-//         .into_response();
-//     }
+impl CreateUserRequestForm {
+    /// Converts the HTTP request body into a domain request.
+    fn try_into_domain(&self) -> Result<UserCreateRequest, CreateUserError> {
+        let first_name = FirstName::new(&self.first_name)?;
+        let email = EmailAddress::new(&self.email)?;
+        let last_name = LastName::new(self.last_name.as_deref());
+        let password = Password::new(&self.password)?;
+        let username = Username::new(&self.username)?;
+        Ok(UserCreateRequest::new(
+            email, password, first_name, last_name, username,
+        ))
+    }
+}
+impl UserUpdateRequestForm {
+    fn try_into_update_domain(&self) -> Result<UserUpdateRequest, CreateUserError> {
+        let first_name = FirstName::new(self.first_name.as_deref().unwrap_or(""))
+            .map_err(|err| CreateUserError::Unknown(Box::new(err)))?;
+        let last_name = LastName::new(self.last_name.as_deref());
+        Ok(UserUpdateRequest::new(first_name, last_name))
+    }
+}
 
-//     if path.mode == "create" {
-//         let domain_channel = match form.try_into_domain(user_id.try_into().unwrap()) {
-//             Ok(c) => c,
-//             Err(_) => {
-//                 return Html(
-//                     UserFormTemplate {
-//                         page_title: "User",
-//                         user: ViewUserDate::default(),
-//                         error: "Channel title is required.".to_string(),
-//                         error_type: None,
-//                         success: String::new(),
-//                         mode: &path.mode,
-//                     }
-//                     .render()
-//                     .unwrap(),
-//                 )
-//                 .into_response();
-//             }
-//         };
+pub async fn post_user_html<US: UserService>(
+    State(state): State<AppState<US>>,
+    Path(path): Path<UserFormPath>,
+    session: Session<SessionAnyPool>,
+    Form(form): Form<UserUpdateRequestForm>,
+) -> impl IntoResponse {
+    let user_id: usize = session.get("user_id").unwrap_or(0);
+    if user_id == 0 {
+        return Html(
+            UserFormTemplate {
+                page_title: "User",
+                user: ViewUserDate::default(),
+                error: "You must be logged in to view channels.".to_string(),
+                error_type: Some(ErrorType::Unauthorized),
+                success: "".to_string(),
+                mode: &path.mode,
+            }
+            .render()
+            .unwrap(),
+        )
+        .into_response();
+    }
 
-//         let created_channel = match state.user_service.create_channel(&domain_channel).await {
-//             Ok(c) => c,
-//             Err(err) => {
-//                 return Html(
-//                     UserFormTemplate {
-//                         page_title: "User",
-//                         user: ViewUserDate::default(),
-//                         error: err.to_string(),
-//                         error_type: None,
-//                         success: String::new(),
-//                         mode: &path.mode,
-//                     }
-//                     .render()
-//                     .unwrap(),
-//                 )
-//                 .into_response();
-//             }
-//         };
+    if path.mode == "create" {
+        let domain_channel = match form.try_into_domain() {
+            Ok(c) => c,
+            Err(_) => {
+                return Html(
+                    UserFormTemplate {
+                        page_title: "User",
+                        user: ViewUserDate::default(),
+                        error: "Channel title is required.".to_string(),
+                        error_type: None,
+                        success: String::new(),
+                        mode: &path.mode,
+                    }
+                    .render()
+                    .unwrap(),
+                )
+                .into_response();
+            }
+        };
 
-//         return Redirect::to(&format!("/channel/{}/view", created_channel.id())).into_response();
-//     } else if path.mode == "edit" {
-//         let update_request = form.try_into_update_domain();
-//         if let Err(err) = update_request {
-//             return Html(
-//                 UserFormTemplate {
-//                     page_title: "User",
-//                     user: ViewUserDate::default(),
-//                     error: err.to_string(),
-//                     error_type: None,
-//                     success: String::new(),
-//                     mode: &path.mode,
-//                 }
-//                 .render()
-//                 .unwrap(),
-//             )
-//             .into_response();
-//         }
-//         let id = state
-//             .user_service
-//             .update_channel_by_id(path.id.try_into().unwrap(), update_request.unwrap())
-//             .await
-//             .ok();
-//         if let Some(id) = id {
-//             return Redirect::to(&format!("/channel/{}/view", id)).into_response();
-//         }
-//         return Html(
-//             UserFormTemplate {
-//                 page_title: "User",
-//                 user: ViewUserDate::default(),
-//                 error: "Failed to update channel.".to_string(),
-//                 error_type: None,
-//                 success: "".to_string(),
-//                 mode: &path.mode,
-//             }
-//             .render()
-//             .unwrap(),
-//         )
-//         .into_response();
-//     } else if path.mode == "delete" {
-//         let result = state
-//             .user_service
-//             .delete_channel_by_id(path.id.try_into().unwrap())
-//             .await;
-//         if let Err(err) = result {
-//             let error = err.to_string();
-//             return Html(
-//                 UserFormTemplate {
-//                     page_title: "User",
-//                     user: ViewUserDate::default(),
-//                     error: error,
-//                     error_type: None,
-//                     success: "".to_string(),
-//                     mode: &path.mode,
-//                 }
-//                 .render()
-//                 .unwrap(),
-//             )
-//             .into_response();
-//         }
-//         return Redirect::to("/channel?msg=Channel+updated+successfully").into_response();
-//     }
-//     let channel = state.user_service.get_channel_details(path.id).await;
-//     if let Err(err) = channel {
-//         let error = err.to_string();
-//         if error == ChannelErrorRequest::NotFound.to_string() {
-//             return Html(
-//                 UserFormTemplate {
-//                     page_title: "User",
-//                     user: ViewUserDate::default(),
-//                     error: "Channel not found.".to_string(),
-//                     error_type: Some(ErrorType::NotFound),
-//                     success: "".to_string(),
-//                     mode: &path.mode,
-//                 }
-//                 .render()
-//                 .unwrap(),
-//             )
-//             .into_response();
-//         }
-//         return Html(
-//             UserFormTemplate {
-//                 page_title: "User",
-//                 user: ViewUserDate::default(),
-//                 error: error.to_string(),
-//                 error_type: Some(ErrorType::Server),
-//                 success: "".to_string(),
-//                 mode: &path.mode,
-//             }
-//             .render()
-//             .unwrap(),
-//         )
-//         .into_response();
-//     }
+        let created_channel = match state.user_service.create_channel(&domain_channel).await {
+            Ok(c) => c,
+            Err(err) => {
+                return Html(
+                    UserFormTemplate {
+                        page_title: "User",
+                        user: ViewUserDate::default(),
+                        error: err.to_string(),
+                        error_type: None,
+                        success: String::new(),
+                        mode: &path.mode,
+                    }
+                    .render()
+                    .unwrap(),
+                )
+                .into_response();
+            }
+        };
 
-//     let html = UserFormTemplate {
-//         page_title: "User",
-//         user: channel.unwrap(),
-//         error: "".to_string(),
-//         error_type: None,
-//         success: "".to_string(),
-//         mode: &path.mode,
-//     }
-//     .render()
-//     .unwrap();
+        return Redirect::to(&format!("/channel/{}/view", created_channel.id())).into_response();
+    } else if path.mode == "edit" {
+        let update_request = form.try_into_update_domain();
+        if let Err(err) = update_request {
+            return Html(
+                UserFormTemplate {
+                    page_title: "User",
+                    user: ViewUserDate::default(),
+                    error: err.to_string(),
+                    error_type: None,
+                    success: String::new(),
+                    mode: &path.mode,
+                }
+                .render()
+                .unwrap(),
+            )
+            .into_response();
+        }
+        let id = state
+            .user_service
+            .update_channel_by_id(path.id.try_into().unwrap(), update_request.unwrap())
+            .await
+            .ok();
+        if let Some(id) = id {
+            return Redirect::to(&format!("/channel/{}/view", id)).into_response();
+        }
+        return Html(
+            UserFormTemplate {
+                page_title: "User",
+                user: ViewUserDate::default(),
+                error: "Failed to update channel.".to_string(),
+                error_type: None,
+                success: "".to_string(),
+                mode: &path.mode,
+            }
+            .render()
+            .unwrap(),
+        )
+        .into_response();
+    } else if path.mode == "delete" {
+        let result = state
+            .user_service
+            .delete_channel_by_id(path.id.try_into().unwrap())
+            .await;
+        if let Err(err) = result {
+            let error = err.to_string();
+            return Html(
+                UserFormTemplate {
+                    page_title: "User",
+                    user: ViewUserDate::default(),
+                    error: error,
+                    error_type: None,
+                    success: "".to_string(),
+                    mode: &path.mode,
+                }
+                .render()
+                .unwrap(),
+            )
+            .into_response();
+        }
+        return Redirect::to("/channel?msg=Channel+updated+successfully").into_response();
+    }
+    let channel = state.user_service.get_channel_details(path.id).await;
+    if let Err(err) = channel {
+        let error = err.to_string();
+        if error == ChannelErrorRequest::NotFound.to_string() {
+            return Html(
+                UserFormTemplate {
+                    page_title: "User",
+                    user: ViewUserDate::default(),
+                    error: "Channel not found.".to_string(),
+                    error_type: Some(ErrorType::NotFound),
+                    success: "".to_string(),
+                    mode: &path.mode,
+                }
+                .render()
+                .unwrap(),
+            )
+            .into_response();
+        }
+        return Html(
+            UserFormTemplate {
+                page_title: "User",
+                user: ViewUserDate::default(),
+                error: error.to_string(),
+                error_type: Some(ErrorType::Server),
+                success: "".to_string(),
+                mode: &path.mode,
+            }
+            .render()
+            .unwrap(),
+        )
+        .into_response();
+    }
 
-//     Html(html).into_response()
-// }
+    let html = UserFormTemplate {
+        page_title: "User",
+        user: channel.unwrap(),
+        error: "".to_string(),
+        error_type: None,
+        success: "".to_string(),
+        mode: &path.mode,
+    }
+    .render()
+    .unwrap();
+
+    Html(html).into_response()
+}

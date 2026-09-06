@@ -296,6 +296,10 @@ pub struct UserCreateRequest {
     last_name: LastName,
     username: Username,
 }
+pub struct UserUpdateRequest {
+    first_name: FirstName,
+    last_name: LastName,
+}
 #[derive(Debug)]
 pub struct GetUserRequest {
     email_or_username: String,
@@ -384,6 +388,21 @@ impl UserCreateRequest {
 
     pub fn username(&self) -> &Username {
         &self.username
+    }
+}
+impl UserUpdateRequest {
+    pub fn new(first_name: FirstName, last_name: LastName) -> Self {
+        UserUpdateRequest {
+            first_name,
+            last_name,
+        }
+    }
+
+    pub fn first_name(&self) -> &FirstName {
+        &self.first_name
+    }
+    pub fn last_name(&self) -> &LastName {
+        &self.last_name
     }
 }
 
