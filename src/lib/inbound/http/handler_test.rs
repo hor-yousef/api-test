@@ -16,9 +16,9 @@ mod tests {
                 },
                 user::{
                     APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest,
-                    CreateUserError, CreateUserSessionError, EmailAddress, FirstName, GetUserError,
-                    GetUserRequest, GetUsersError, LastName, Password, Session,
-                    SessionCreateRequest, Token, UpdateAPIKeyRequest, User, UserCreateRequest,
+                    CreateUserSessionError, EmailAddress, FirstName, GetUserError, GetUserRequest,
+                    GetUsersError, LastName, Password, Session, SessionCreateRequest, Token,
+                    UpdateAPIKeyRequest, User, UserCreateRequest, UserError, UserUpdateRequest,
                     Username, ViewUserDate,
                 },
             },
@@ -38,7 +38,7 @@ mod tests {
 
     #[derive(Clone)]
     struct MokeUserService {
-        create_user_result: Arc<std::sync::Mutex<Result<User, CreateUserError>>>,
+        create_user_result: Arc<std::sync::Mutex<Result<User, UserError>>>,
         get_all_user_result: Arc<std::sync::Mutex<Vec<ViewUserDate>>>,
     }
 
@@ -46,9 +46,9 @@ mod tests {
         async fn get_channel_details(&self, _: i64) -> Result<Channel, ChannelErrorRequest> {
             todo!()
         }
-        async fn create_user(&self, _: &UserCreateRequest) -> Result<User, CreateUserError> {
+        async fn create_user(&self, _: &UserCreateRequest) -> Result<User, UserError> {
             let mut guard = self.create_user_result.lock().unwrap();
-            let mut result = Err(CreateUserError::Unknown("substitute error".into()));
+            let mut result = Err(UserError::Unknown("substitute error".into()));
             mem::swap(&mut *guard, &mut result);
             result
         }
@@ -133,6 +133,12 @@ mod tests {
             _: Uuid,
             _: UpdateAPIKeyRequest,
         ) -> Result<Uuid, APIKeyError> {
+            todo!()
+        }
+        async fn delete_user_by_id(&self, _: u32) -> Result<bool, UserError> {
+            todo!()
+        }
+        async fn update_user_by_id(&self, _: u32, _: UserUpdateRequest) -> Result<i64, UserError> {
             todo!()
         }
     }

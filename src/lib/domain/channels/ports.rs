@@ -3,10 +3,10 @@ use uuid::Uuid;
 use crate::domain::channels::models::{
     channel::{Channel, ChannelErrorRequest, CreateChannelRequest, UpdateChannelRequest},
     user::{
-        APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
-        CreateUserSessionError, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
-        Password, PasswordHashingError, Session, SessionCreateRequest, Token, UpdateAPIKeyRequest,
-        User, UserCreateRequest, ViewUserDate,
+        APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserSessionError,
+        GetSessionError, GetUserError, GetUserRequest, GetUsersError, Password,
+        PasswordHashingError, Session, SessionCreateRequest, Token, UpdateAPIKeyRequest, User,
+        UserCreateRequest, UserError, UserUpdateRequest, ViewUserDate,
     },
 };
 
@@ -26,7 +26,7 @@ pub trait UserService: Clone + Send + Sync + 'static {
     fn create_user(
         &self,
         req: &UserCreateRequest,
-    ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
+    ) -> impl Future<Output = Result<User, UserError>> + Send;
     fn get_all_user(
         &self,
         page: i64,
@@ -108,6 +108,14 @@ pub trait UserService: Clone + Send + Sync + 'static {
         id: Uuid,
         request: UpdateAPIKeyRequest,
     ) -> impl Future<Output = Result<Uuid, APIKeyError>> + Send;
+
+    fn update_user_by_id(
+        &self,
+        id: u32,
+        request: UserUpdateRequest,
+    ) -> impl Future<Output = Result<i64, UserError>> + Send;
+
+    fn delete_user_by_id(&self, id: u32) -> impl Future<Output = Result<bool, UserError>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -115,7 +123,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         user: &UserCreateRequest,
         encrypted_password: Password,
-    ) -> impl Future<Output = Result<User, CreateUserError>> + Send;
+    ) -> impl Future<Output = Result<User, UserError>> + Send;
 
     fn get_all_user(
         &self,
@@ -202,6 +210,13 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         id: Uuid,
         request: UpdateAPIKeyRequest,
     ) -> impl Future<Output = Result<Uuid, APIKeyError>> + Send;
+    fn update_user_by_id(
+        &self,
+        id: i64,
+        request: UserUpdateRequest,
+    ) -> impl Future<Output = Result<i64, UserError>> + Send;
+
+    fn delete_user_by_id(&self, id: i64) -> impl Future<Output = Result<bool, UserError>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {

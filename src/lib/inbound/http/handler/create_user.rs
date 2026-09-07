@@ -6,9 +6,9 @@ use thiserror::Error;
 use crate::{
     domain::channels::{
         models::user::{
-            CreateUserError, CreateUserSessionError, EmailAddress, EmailAddressError, FirstName,
-            FirstNameError, LastName, Password, PasswordError, PasswordHashingError, User,
-            UserCreateRequest, Username, UsernameError,
+            CreateUserSessionError, EmailAddress, EmailAddressError, FirstName, FirstNameError,
+            LastName, Password, PasswordError, PasswordHashingError, User, UserCreateRequest,
+            UserError, Username, UsernameError,
         },
         ports::UserService,
     },
@@ -63,16 +63,16 @@ enum ParseCreateUserRequestError {
     UsernameError(#[from] UsernameError),
 }
 
-impl From<CreateUserError> for ApiError {
-    fn from(value: CreateUserError) -> Self {
+impl From<UserError> for ApiError {
+    fn from(value: UserError) -> Self {
         match value {
-            CreateUserError::DuplicatedEmail { email } => Self::UnprocessableEntity(
+            UserError::DuplicatedEmail { email } => Self::UnprocessableEntity(
                 format!("this mail already register {}", email).to_string(),
             ),
-            CreateUserError::DuplicatedUsername { username } => Self::UnprocessableEntity(
+            UserError::DuplicatedUsername { username } => Self::UnprocessableEntity(
                 format!("this username already register {}", username).to_string(),
             ),
-            CreateUserError::Unknown(cause) => {
+            UserError::Unknown(cause) => {
                 tracing::error!("{:?}", cause);
                 ApiError::InternalServerError(cause.to_string())
             }

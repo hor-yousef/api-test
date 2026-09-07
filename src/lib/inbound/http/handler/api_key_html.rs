@@ -38,6 +38,7 @@ struct APIKeysTemplate<'a> {
     total_pages: u32,
     current_page: u32,
     total_count: u32,
+    user_id: i64,
 }
 
 #[derive(Deserialize)]
@@ -50,7 +51,7 @@ pub async fn api_keys_html<US: UserService>(
     Query(para): Query<APIKeysQuery>,
     session: Session<SessionAnyPool>,
 ) -> Html<String> {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             APIKeysTemplate {
@@ -62,6 +63,7 @@ pub async fn api_keys_html<US: UserService>(
                 total_pages: 0,
                 total_count: 0,
                 current_page: 0,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -86,6 +88,7 @@ pub async fn api_keys_html<US: UserService>(
                 total_pages: 0,
                 current_page: 0,
                 total_count: 0,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -101,6 +104,7 @@ pub async fn api_keys_html<US: UserService>(
         total_count: total.try_into().unwrap(),
         total_pages: ((total + 10 - 1) / 10) as u32,
         current_page: para.page.unwrap_or(1),
+        user_id: user_id,
     }
     .render()
     .unwrap();
@@ -116,6 +120,7 @@ struct APIKeyTemplate<'a> {
     error_type: Option<ErrorType>,
     success: String,
     mode: &'a str,
+    user_id: i64,
 }
 
 #[derive(serde::Deserialize)]
@@ -134,7 +139,7 @@ pub async fn api_key_html<US: UserService>(
     session: Session<SessionAnyPool>,
     Query(params): Query<APIKeyQuery>,
 ) -> Html<String> {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             APIKeyTemplate {
@@ -144,6 +149,7 @@ pub async fn api_key_html<US: UserService>(
                 error_type: Some(ErrorType::Unauthorized),
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -158,6 +164,7 @@ pub async fn api_key_html<US: UserService>(
                 error_type: None,
                 success: params.msg.as_deref().unwrap_or("").to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -179,6 +186,7 @@ pub async fn api_key_html<US: UserService>(
                     error_type: Some(ErrorType::NotFound),
                     success: "".to_string(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -192,6 +200,7 @@ pub async fn api_key_html<US: UserService>(
                 error_type: Some(ErrorType::Server),
                 success: params.msg.as_deref().unwrap_or("").to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -205,6 +214,7 @@ pub async fn api_key_html<US: UserService>(
         error_type: None,
         success: params.msg.as_deref().unwrap_or("").to_string(),
         mode: &path.mode,
+        user_id: user_id,
     }
     .render()
     .unwrap();
@@ -238,7 +248,7 @@ impl APIKeyRequestForm {
 pub async fn create_get_api_key_html<US: UserService>(
     session: Session<SessionAnyPool>,
 ) -> impl IntoResponse {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             APIKeyTemplate {
@@ -248,6 +258,7 @@ pub async fn create_get_api_key_html<US: UserService>(
                 error_type: Some(ErrorType::Unauthorized),
                 success: "".to_string(),
                 mode: "create",
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -263,6 +274,7 @@ pub async fn create_get_api_key_html<US: UserService>(
             error_type: None,
             success: "".to_string(),
             mode: "create",
+            user_id: user_id,
         }
         .render()
         .unwrap(),
@@ -300,7 +312,7 @@ pub async fn create_post_api_key_html<US: UserService>(
     session: Session<SessionAnyPool>,
     Form(form): Form<CreateAPIKeyRequestForm>,
 ) -> impl IntoResponse {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             APIKeyTemplate {
@@ -310,6 +322,7 @@ pub async fn create_post_api_key_html<US: UserService>(
                 error_type: Some(ErrorType::Unauthorized),
                 success: "".to_string(),
                 mode: "create",
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -328,6 +341,7 @@ pub async fn create_post_api_key_html<US: UserService>(
                     error_type: None,
                     success: String::new(),
                     mode: "create",
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -347,6 +361,7 @@ pub async fn create_post_api_key_html<US: UserService>(
                     error_type: None,
                     success: String::new(),
                     mode: "create",
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -363,7 +378,7 @@ pub async fn post_api_key_html<US: UserService>(
     session: Session<SessionAnyPool>,
     Form(form): Form<APIKeyRequestForm>,
 ) -> impl IntoResponse {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             APIKeyTemplate {
@@ -373,6 +388,7 @@ pub async fn post_api_key_html<US: UserService>(
                 error_type: Some(ErrorType::Unauthorized),
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -389,6 +405,7 @@ pub async fn post_api_key_html<US: UserService>(
                     error_type: None,
                     success: String::new(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -411,6 +428,7 @@ pub async fn post_api_key_html<US: UserService>(
                 error_type: None,
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -431,6 +449,7 @@ pub async fn post_api_key_html<US: UserService>(
                     error_type: None,
                     success: "".to_string(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -454,6 +473,7 @@ pub async fn post_api_key_html<US: UserService>(
                     error_type: Some(ErrorType::NotFound),
                     success: "".to_string(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -468,6 +488,7 @@ pub async fn post_api_key_html<US: UserService>(
                 error_type: Some(ErrorType::Server),
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -482,6 +503,7 @@ pub async fn post_api_key_html<US: UserService>(
         error_type: None,
         success: "".to_string(),
         mode: &path.mode,
+        user_id: user_id,
     }
     .render()
     .unwrap();

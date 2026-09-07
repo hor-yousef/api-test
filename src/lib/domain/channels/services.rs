@@ -4,10 +4,10 @@ use crate::domain::channels::{
     models::{
         channel::{Channel, ChannelErrorRequest, CreateChannelRequest, UpdateChannelRequest},
         user::{
-            APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserError,
+            APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest,
             CreateUserSessionError, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
             Password, Session, SessionCreateRequest, Token, UpdateAPIKeyRequest, User,
-            UserCreateRequest, ViewUserDate,
+            UserCreateRequest, UserError, UserUpdateRequest, ViewUserDate,
         },
     },
     ports::{
@@ -75,11 +75,11 @@ where
     I: MemoryBrokerCatching,
     C: Catching,
 {
-    async fn create_user(&self, req: &UserCreateRequest) -> Result<User, CreateUserError> {
+    async fn create_user(&self, req: &UserCreateRequest) -> Result<User, UserError> {
         let pass_result = self.hasher.hash(req.password()).await;
         if let Err(err) = pass_result {
             self.metrics.recorded_user_creation_failure().await;
-            return Err(CreateUserError::Unknown(Box::new(err)));
+            return Err(UserError::Unknown(Box::new(err)));
         }
 
         let result = self.repo.create_user(&req, pass_result.unwrap()).await;
@@ -365,5 +365,15 @@ where
                 Ok(data)
             }
         }
+    }
+    async fn delete_user_by_id(&self, id: u32) -> Result<bool, UserError> {
+        self.repo.delete_user_by_id(id.into()).await
+    }
+    async fn update_user_by_id(
+        &self,
+        id: u32,
+        request: UserUpdateRequest,
+    ) -> Result<i64, UserError> {
+        self.repo.update_user_by_id(id.into(), request).await
     }
 }

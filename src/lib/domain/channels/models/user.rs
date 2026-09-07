@@ -532,7 +532,7 @@ impl std::fmt::Display for APIKeyTitle {
     }
 }
 #[derive(Debug, Error)]
-pub enum CreateUserError {
+pub enum UserError {
     #[error("duplicated user with email {email}")]
     DuplicatedEmail { email: EmailAddress },
 

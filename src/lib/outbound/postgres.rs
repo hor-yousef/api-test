@@ -14,10 +14,10 @@ use crate::domain::channels::{
             Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest, UpdateChannelRequest,
         },
         user::{
-            APIKey, APIKeyError, APIKeyTitle, CreateAPIKeyRequest, CreateUserError,
-            CreateUserSessionError, EmailAddress, FirstName, GetSessionError, GetUserError,
-            GetUserRequest, GetUsersError, LastName, Password, Session, SessionCreateRequest,
-            Token, UpdateAPIKeyRequest, User, UserCreateRequest, Username, ViewUserDate,
+            APIKey, APIKeyError, APIKeyTitle, CreateAPIKeyRequest, CreateUserSessionError,
+            EmailAddress, FirstName, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
+            LastName, Password, Session, SessionCreateRequest, Token, UpdateAPIKeyRequest, User,
+            UserCreateRequest, UserError, UserUpdateRequest, Username, ViewUserDate,
         },
     },
     ports::UserRepository,
@@ -177,12 +177,12 @@ impl UserRepository for PostgreSQL {
         &self,
         user: &UserCreateRequest,
         encrypted_password: Password,
-    ) -> Result<User, CreateUserError> {
+    ) -> Result<User, UserError> {
         let mut tx = self
             .conn
             .begin()
             .await
-            .map_err(|err| CreateUserError::Unknown(Box::new(err)))?;
+            .map_err(|err| UserError::Unknown(Box::new(err)))?;
 
         let user_id = self
             .save_user(
@@ -198,24 +198,24 @@ impl UserRepository for PostgreSQL {
                 if let Some(db_err) = err.as_database_error() {
                     tracing::debug!("database error is {}", db_err);
                     if db_err.constraint().unwrap_or("") == "users_username_key" {
-                        CreateUserError::DuplicatedUsername {
+                        UserError::DuplicatedUsername {
                             username: user.username().clone(),
                         }
                     } else if db_err.is_unique_violation() {
-                        CreateUserError::DuplicatedEmail {
+                        UserError::DuplicatedEmail {
                             email: user.email().clone(),
                         }
                     } else {
-                        CreateUserError::Unknown(Box::new(err))
+                        UserError::Unknown(Box::new(err))
                     }
                 } else {
-                    CreateUserError::Unknown(Box::new(err))
+                    UserError::Unknown(Box::new(err))
                 }
             })?;
 
         tx.commit()
             .await
-            .map_err(|err| CreateUserError::Unknown(Box::new(err)))?;
+            .map_err(|err| UserError::Unknown(Box::new(err)))?;
         Ok(User::new(
             &UserCreateRequest::new(
                 user.email().clone(),
@@ -855,6 +855,45 @@ impl UserRepository for PostgreSQL {
         match q {
             Ok(d) => Ok(d),
             Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
+        }
+    }
+    async fn delete_user_by_id(&self, id: i64) -> Result<bool, UserError> {
+        let q = query_scalar!(
+            "
+            delete from users where id = $1
+            ",
+            id,
+        )
+        .execute(&self.conn)
+        .await;
+        match q {
+            Ok(_) => Ok(true),
+            Err(err) => Err(UserError::Unknown(Box::new(err))),
+        }
+    }
+    async fn update_user_by_id(
+        &self,
+        id: i64,
+        request: UserUpdateRequest,
+    ) -> Result<i64, UserError> {
+        let q = query_scalar!(
+            "
+            update users
+            set
+                first_name = COALESCE($2, first_name),
+                last_name = COALESCE($3, last_name)
+            where id = $1
+            returning id
+            ",
+            id,
+            request.last_name().to_string(),
+            request.first_name().to_string()
+        )
+        .fetch_one(&self.conn)
+        .await;
+        match q {
+            Ok(d) => Ok(d),
+            Err(err) => Err(UserError::Unknown(Box::new(err))),
         }
     }
 }

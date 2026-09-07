@@ -42,7 +42,7 @@
 
   <!-- Primary Configuration Panel -->
   <div class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-    <form method="post" action="{% if mode == "create" %}/user/create{% else %}/user/{{ user.id() }}/edit{% endif %}">
+    <form method="post" action="{% if mode == "create" %}/user{% else %}/user/{{ user.id() }}/edit{% endif %}">
 
       <div class="grid grid-cols-1 divide-y divide-gray-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:divide-x-reverse">
 

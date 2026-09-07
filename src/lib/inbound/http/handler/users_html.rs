@@ -1,23 +1,19 @@
-use std::fmt::Error as STDError;
-
 use askama::Template;
 use axum::{
     Form,
     extract::{Path, Query, State},
-    response::{Html, IntoResponse},
+    response::{Html, IntoResponse, Redirect},
 };
 use axum_session::{Session, SessionAnyPool};
 use serde::Deserialize;
-use thiserror::Error;
 
 use crate::{
     domain::channels::{
         models::{
             base::ErrorType,
             user::{
-                CreateUserError, EmailAddress, EmailAddressError, FirstName, FirstNameError,
-                GetUserError, LastName, Password, PasswordError, PasswordHashingError,
-                UserCreateRequest, UserUpdateRequest, Username, UsernameError, ViewUserDate,
+                EmailAddress, FirstName, GetUserError, LastName, Password, UserCreateRequest,
+                UserError, UserUpdateRequest, Username, ViewUserDate,
             },
         },
         ports::UserService,
@@ -158,9 +154,9 @@ pub async fn user_form_html<US: UserService>(
             .unwrap(),
         );
     }
-    let channel = state.user_service.get_user_details(path.id).await;
+    let user = state.user_service.get_user_details(path.id).await;
 
-    if let Err(err) = channel {
+    if let Err(err) = user {
         let error = err.to_string();
         if error == GetUserError::NotFound.to_string() {
             return Html(
@@ -192,7 +188,7 @@ pub async fn user_form_html<US: UserService>(
 
     let html = UserFormTemplate {
         page_title: "User",
-        user: channel.unwrap(),
+        user: user.unwrap(),
         error: "".to_string(),
         error_type: None,
         success: params.msg.as_deref().unwrap_or("").to_string(),
@@ -221,24 +217,91 @@ pub struct CreateUserRequestForm {
 
 impl CreateUserRequestForm {
     /// Converts the HTTP request body into a domain request.
-    fn try_into_domain(&self) -> Result<UserCreateRequest, CreateUserError> {
-        let first_name = FirstName::new(&self.first_name)?;
-        let email = EmailAddress::new(&self.email)?;
+    fn try_into_domain(&self) -> Result<UserCreateRequest, UserError> {
+        let first_name =
+            FirstName::new(&self.first_name).map_err(|err| UserError::Unknown(Box::new(err)))?;
+        let email =
+            EmailAddress::new(&self.email).map_err(|err| UserError::Unknown(Box::new(err)))?;
         let last_name = LastName::new(self.last_name.as_deref());
-        let password = Password::new(&self.password)?;
-        let username = Username::new(&self.username)?;
+        let password =
+            Password::new(&self.password).map_err(|err| UserError::Unknown(Box::new(err)))?;
+        let username =
+            Username::new(&self.username).map_err(|err| UserError::Unknown(Box::new(err)))?;
         Ok(UserCreateRequest::new(
             email, password, first_name, last_name, username,
         ))
     }
 }
 impl UserUpdateRequestForm {
-    fn try_into_update_domain(&self) -> Result<UserUpdateRequest, CreateUserError> {
+    fn try_into_update_domain(&self) -> Result<UserUpdateRequest, UserError> {
         let first_name = FirstName::new(self.first_name.as_deref().unwrap_or(""))
-            .map_err(|err| CreateUserError::Unknown(Box::new(err)))?;
+            .map_err(|err| UserError::Unknown(Box::new(err)))?;
         let last_name = LastName::new(self.last_name.as_deref());
         Ok(UserUpdateRequest::new(first_name, last_name))
     }
+}
+
+pub async fn post_create_user_html<US: UserService>(
+    State(state): State<AppState<US>>,
+    session: Session<SessionAnyPool>,
+    Form(form): Form<CreateUserRequestForm>,
+) -> impl IntoResponse {
+    let user_id: usize = session.get("user_id").unwrap_or(0);
+    if user_id == 0 {
+        return Html(
+            UserFormTemplate {
+                page_title: "User",
+                user: ViewUserDate::default(),
+                error: "You must be logged in to view user.".to_string(),
+                error_type: Some(ErrorType::Unauthorized),
+                success: "".to_string(),
+                mode: "create",
+            }
+            .render()
+            .unwrap(),
+        )
+        .into_response();
+    }
+
+    let domain_user = match form.try_into_domain() {
+        Ok(c) => c,
+        Err(err) => {
+            return Html(
+                UserFormTemplate {
+                    page_title: "User",
+                    user: ViewUserDate::default(),
+                    error: err.to_string(),
+                    error_type: None,
+                    success: String::new(),
+                    mode: "create",
+                }
+                .render()
+                .unwrap(),
+            )
+            .into_response();
+        }
+    };
+
+    let created_user = match state.user_service.create_user(&domain_user).await {
+        Ok(c) => c,
+        Err(err) => {
+            return Html(
+                UserFormTemplate {
+                    page_title: "User",
+                    user: ViewUserDate::default(),
+                    error: err.to_string(),
+                    error_type: None,
+                    success: String::new(),
+                    mode: "create",
+                }
+                .render()
+                .unwrap(),
+            )
+            .into_response();
+        }
+    };
+
+    return Redirect::to(&format!("/user/{}/view", created_user.id())).into_response();
 }
 
 pub async fn post_user_html<US: UserService>(
@@ -253,7 +316,7 @@ pub async fn post_user_html<US: UserService>(
             UserFormTemplate {
                 page_title: "User",
                 user: ViewUserDate::default(),
-                error: "You must be logged in to view channels.".to_string(),
+                error: "You must be logged in to view user.".to_string(),
                 error_type: Some(ErrorType::Unauthorized),
                 success: "".to_string(),
                 mode: &path.mode,
@@ -264,47 +327,7 @@ pub async fn post_user_html<US: UserService>(
         .into_response();
     }
 
-    if path.mode == "create" {
-        let domain_channel = match form.try_into_domain() {
-            Ok(c) => c,
-            Err(_) => {
-                return Html(
-                    UserFormTemplate {
-                        page_title: "User",
-                        user: ViewUserDate::default(),
-                        error: "Channel title is required.".to_string(),
-                        error_type: None,
-                        success: String::new(),
-                        mode: &path.mode,
-                    }
-                    .render()
-                    .unwrap(),
-                )
-                .into_response();
-            }
-        };
-
-        let created_channel = match state.user_service.create_channel(&domain_channel).await {
-            Ok(c) => c,
-            Err(err) => {
-                return Html(
-                    UserFormTemplate {
-                        page_title: "User",
-                        user: ViewUserDate::default(),
-                        error: err.to_string(),
-                        error_type: None,
-                        success: String::new(),
-                        mode: &path.mode,
-                    }
-                    .render()
-                    .unwrap(),
-                )
-                .into_response();
-            }
-        };
-
-        return Redirect::to(&format!("/channel/{}/view", created_channel.id())).into_response();
-    } else if path.mode == "edit" {
+    if path.mode == "edit" {
         let update_request = form.try_into_update_domain();
         if let Err(err) = update_request {
             return Html(
@@ -323,17 +346,17 @@ pub async fn post_user_html<US: UserService>(
         }
         let id = state
             .user_service
-            .update_channel_by_id(path.id.try_into().unwrap(), update_request.unwrap())
+            .update_user_by_id(path.id.try_into().unwrap(), update_request.unwrap())
             .await
             .ok();
         if let Some(id) = id {
-            return Redirect::to(&format!("/channel/{}/view", id)).into_response();
+            return Redirect::to(&format!("/user/{}/view", id)).into_response();
         }
         return Html(
             UserFormTemplate {
                 page_title: "User",
                 user: ViewUserDate::default(),
-                error: "Failed to update channel.".to_string(),
+                error: "Failed to update user.".to_string(),
                 error_type: None,
                 success: "".to_string(),
                 mode: &path.mode,
@@ -345,7 +368,7 @@ pub async fn post_user_html<US: UserService>(
     } else if path.mode == "delete" {
         let result = state
             .user_service
-            .delete_channel_by_id(path.id.try_into().unwrap())
+            .delete_user_by_id(path.id.try_into().unwrap())
             .await;
         if let Err(err) = result {
             let error = err.to_string();
@@ -363,17 +386,21 @@ pub async fn post_user_html<US: UserService>(
             )
             .into_response();
         }
-        return Redirect::to("/channel?msg=Channel+updated+successfully").into_response();
+        return Redirect::to(
+            "/users
+            ?msg=User+updated+successfully",
+        )
+        .into_response();
     }
-    let channel = state.user_service.get_channel_details(path.id).await;
-    if let Err(err) = channel {
+    let user = state.user_service.get_user_details(path.id).await;
+    if let Err(err) = user {
         let error = err.to_string();
-        if error == ChannelErrorRequest::NotFound.to_string() {
+        if error == GetUserError::NotFound.to_string() {
             return Html(
                 UserFormTemplate {
                     page_title: "User",
                     user: ViewUserDate::default(),
-                    error: "Channel not found.".to_string(),
+                    error: "User not found.".to_string(),
                     error_type: Some(ErrorType::NotFound),
                     success: "".to_string(),
                     mode: &path.mode,
@@ -400,7 +427,7 @@ pub async fn post_user_html<US: UserService>(
 
     let html = UserFormTemplate {
         page_title: "User",
-        user: channel.unwrap(),
+        user: user.unwrap(),
         error: "".to_string(),
         error_type: None,
         success: "".to_string(),
