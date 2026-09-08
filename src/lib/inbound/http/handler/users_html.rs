@@ -32,6 +32,7 @@ struct UsersTemplate<'a> {
     total_pages: u32,
     current_page: u32,
     total_count: u32,
+    user_id: i64,
 }
 
 #[derive(Template)]
@@ -43,6 +44,7 @@ struct UserFormTemplate<'a> {
     error_type: Option<ErrorType>,
     success: String,
     mode: &'a str,
+    user_id: i64,
 }
 
 #[derive(Deserialize)]
@@ -54,7 +56,7 @@ pub async fn users_html<US: UserService>(
     Query(para): Query<UsersQuery>,
     session: Session<SessionAnyPool>,
 ) -> Html<String> {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     let username: String = session.get("username").unwrap_or("".to_string());
     if user_id == 0 || username == "" {
         return Html(
@@ -67,6 +69,7 @@ pub async fn users_html<US: UserService>(
                 total_pages: 0,
                 total_count: 0,
                 current_page: 0,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -88,6 +91,7 @@ pub async fn users_html<US: UserService>(
                 total_pages: 0,
                 total_count: 0,
                 current_page: 0,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -103,6 +107,7 @@ pub async fn users_html<US: UserService>(
         total_pages: ((total + 10 - 1) / 10) as u32,
         total_count: total.try_into().unwrap(),
         current_page: page,
+        user_id: user_id,
     }
     .render()
     .unwrap();
@@ -125,7 +130,7 @@ pub async fn user_form_html<US: UserService>(
     session: Session<SessionAnyPool>,
     Query(params): Query<UserFormQuery>,
 ) -> Html<String> {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             UserFormTemplate {
@@ -135,6 +140,7 @@ pub async fn user_form_html<US: UserService>(
                 error_type: Some(ErrorType::Unauthorized),
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -149,6 +155,7 @@ pub async fn user_form_html<US: UserService>(
                 error_type: None,
                 success: params.msg.as_deref().unwrap_or("").to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -167,6 +174,7 @@ pub async fn user_form_html<US: UserService>(
                     error_type: Some(ErrorType::NotFound),
                     success: "".to_string(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -180,6 +188,7 @@ pub async fn user_form_html<US: UserService>(
                 error_type: Some(ErrorType::Server),
                 success: params.msg.as_deref().unwrap_or("").to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -193,6 +202,7 @@ pub async fn user_form_html<US: UserService>(
         error_type: None,
         success: params.msg.as_deref().unwrap_or("").to_string(),
         mode: &path.mode,
+        user_id: user_id,
     }
     .render()
     .unwrap();
@@ -246,7 +256,7 @@ pub async fn post_create_user_html<US: UserService>(
     session: Session<SessionAnyPool>,
     Form(form): Form<CreateUserRequestForm>,
 ) -> impl IntoResponse {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             UserFormTemplate {
@@ -256,6 +266,7 @@ pub async fn post_create_user_html<US: UserService>(
                 error_type: Some(ErrorType::Unauthorized),
                 success: "".to_string(),
                 mode: "create",
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -274,6 +285,7 @@ pub async fn post_create_user_html<US: UserService>(
                     error_type: None,
                     success: String::new(),
                     mode: "create",
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -293,6 +305,7 @@ pub async fn post_create_user_html<US: UserService>(
                     error_type: None,
                     success: String::new(),
                     mode: "create",
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -310,7 +323,7 @@ pub async fn post_user_html<US: UserService>(
     session: Session<SessionAnyPool>,
     Form(form): Form<UserUpdateRequestForm>,
 ) -> impl IntoResponse {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             UserFormTemplate {
@@ -320,6 +333,7 @@ pub async fn post_user_html<US: UserService>(
                 error_type: Some(ErrorType::Unauthorized),
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -338,6 +352,7 @@ pub async fn post_user_html<US: UserService>(
                     error_type: None,
                     success: String::new(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -360,6 +375,7 @@ pub async fn post_user_html<US: UserService>(
                 error_type: None,
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -380,6 +396,7 @@ pub async fn post_user_html<US: UserService>(
                     error_type: None,
                     success: "".to_string(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -404,6 +421,7 @@ pub async fn post_user_html<US: UserService>(
                     error_type: Some(ErrorType::NotFound),
                     success: "".to_string(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -418,6 +436,7 @@ pub async fn post_user_html<US: UserService>(
                 error_type: Some(ErrorType::Server),
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -432,6 +451,7 @@ pub async fn post_user_html<US: UserService>(
         error_type: None,
         success: "".to_string(),
         mode: &path.mode,
+        user_id: user_id,
     }
     .render()
     .unwrap();

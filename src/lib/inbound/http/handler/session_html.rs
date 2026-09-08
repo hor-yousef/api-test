@@ -27,6 +27,7 @@ struct SessionsTemplate<'a> {
     total_pages: u32,
     current_page: u32,
     total_count: u32,
+    user_id: i64,
 }
 #[derive(Deserialize)]
 pub struct SessionsQuery {
@@ -37,7 +38,7 @@ pub async fn sessions_html<US: UserService>(
     Query(para): Query<SessionsQuery>,
     session: Session<SessionAnyPool>,
 ) -> Html<String> {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             SessionsTemplate {
@@ -50,6 +51,7 @@ pub async fn sessions_html<US: UserService>(
                 total_count: 0,
                 current_page: 0,
                 now: &Utc::now(),
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -75,6 +77,7 @@ pub async fn sessions_html<US: UserService>(
                 total_count: 0,
                 current_page: 0,
                 now: &Utc::now(),
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -91,6 +94,7 @@ pub async fn sessions_html<US: UserService>(
         total_count: total.try_into().unwrap(),
         current_page: page,
         now: &Utc::now(),
+        user_id: user_id,
     }
     .render()
     .unwrap();

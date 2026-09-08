@@ -40,6 +40,7 @@ struct ChannelsTemplate<'a> {
     total_pages: u32,
     current_page: u32,
     total_count: u32,
+    user_id: i64,
 }
 #[derive(Deserialize)]
 pub struct ChannelsQuery {
@@ -50,7 +51,7 @@ pub async fn channels_html<US: UserService>(
     Query(para): Query<ChannelsQuery>,
     session: Session<SessionAnyPool>,
 ) -> Html<String> {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             ChannelsTemplate {
@@ -62,6 +63,7 @@ pub async fn channels_html<US: UserService>(
                 total_pages: 0,
                 total_count: 0,
                 current_page: 0,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -86,6 +88,7 @@ pub async fn channels_html<US: UserService>(
                 total_pages: 0,
                 total_count: 0,
                 current_page: 0,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -101,6 +104,7 @@ pub async fn channels_html<US: UserService>(
         total_pages: ((total + 10 - 1) / 10) as u32,
         total_count: total.try_into().unwrap(),
         current_page: page,
+        user_id: user_id,
     }
     .render()
     .unwrap();
@@ -116,6 +120,7 @@ struct ChannelTemplate<'a> {
     error_type: Option<ErrorType>,
     success: String,
     mode: &'a str,
+    user_id: i64,
 }
 #[derive(serde::Deserialize)]
 pub struct ChannelPath {
@@ -132,7 +137,7 @@ pub async fn channel_html<US: UserService>(
     session: Session<SessionAnyPool>,
     Query(params): Query<ChannelQuery>,
 ) -> Html<String> {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             ChannelTemplate {
@@ -142,6 +147,7 @@ pub async fn channel_html<US: UserService>(
                 error_type: Some(ErrorType::Unauthorized),
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -156,6 +162,7 @@ pub async fn channel_html<US: UserService>(
                 error_type: None,
                 success: params.msg.as_deref().unwrap_or("").to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -174,6 +181,7 @@ pub async fn channel_html<US: UserService>(
                     error_type: Some(ErrorType::NotFound),
                     success: "".to_string(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -187,6 +195,7 @@ pub async fn channel_html<US: UserService>(
                 error_type: Some(ErrorType::Server),
                 success: params.msg.as_deref().unwrap_or("").to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -200,6 +209,7 @@ pub async fn channel_html<US: UserService>(
         error_type: None,
         success: params.msg.as_deref().unwrap_or("").to_string(),
         mode: &path.mode,
+        user_id: user_id,
     }
     .render()
     .unwrap();
@@ -241,7 +251,7 @@ pub async fn post_channel_html<US: UserService>(
     session: Session<SessionAnyPool>,
     Form(form): Form<ChannelRequestForm>,
 ) -> impl IntoResponse {
-    let user_id: usize = session.get("user_id").unwrap_or(0);
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
         return Html(
             ChannelTemplate {
@@ -251,6 +261,7 @@ pub async fn post_channel_html<US: UserService>(
                 error_type: Some(ErrorType::Unauthorized),
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -270,6 +281,7 @@ pub async fn post_channel_html<US: UserService>(
                         error_type: None,
                         success: String::new(),
                         mode: &path.mode,
+                        user_id: user_id,
                     }
                     .render()
                     .unwrap(),
@@ -289,6 +301,7 @@ pub async fn post_channel_html<US: UserService>(
                         error_type: None,
                         success: String::new(),
                         mode: &path.mode,
+                        user_id: user_id,
                     }
                     .render()
                     .unwrap(),
@@ -309,6 +322,7 @@ pub async fn post_channel_html<US: UserService>(
                     error_type: None,
                     success: String::new(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -331,6 +345,7 @@ pub async fn post_channel_html<US: UserService>(
                 error_type: None,
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -351,6 +366,7 @@ pub async fn post_channel_html<US: UserService>(
                     error_type: None,
                     success: "".to_string(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -371,6 +387,7 @@ pub async fn post_channel_html<US: UserService>(
                     error_type: Some(ErrorType::NotFound),
                     success: "".to_string(),
                     mode: &path.mode,
+                    user_id: user_id,
                 }
                 .render()
                 .unwrap(),
@@ -385,6 +402,7 @@ pub async fn post_channel_html<US: UserService>(
                 error_type: Some(ErrorType::Server),
                 success: "".to_string(),
                 mode: &path.mode,
+                user_id: user_id,
             }
             .render()
             .unwrap(),
@@ -399,6 +417,7 @@ pub async fn post_channel_html<US: UserService>(
         error_type: None,
         success: "".to_string(),
         mode: &path.mode,
+        user_id: user_id,
     }
     .render()
     .unwrap();

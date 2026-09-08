@@ -541,19 +541,19 @@
     // Toggles every element marked with .auth-guest (logged out) or
     // .auth-user (logged in), plus the index hero/CTA button groups.
     function syncAuthUI() {
-        const loggedIn = isUserLoggedIn();
-        document.querySelectorAll('.auth-guest').forEach((el) => {
-            el.classList.toggle('hidden', loggedIn);
-        });
-        document.querySelectorAll('.auth-user').forEach((el) => {
-            el.classList.toggle('hidden', !loggedIn);
-        });
-        document.querySelectorAll('.guest-cta').forEach((el) => {
-            el.classList.toggle('hidden', loggedIn);
-        });
-        document.querySelectorAll('.user-cta').forEach((el) => {
-            el.classList.toggle('hidden', !loggedIn);
-        });
+        // const loggedIn = isUserLoggedIn();
+        // document.querySelectorAll('.auth-guest').forEach((el) => {
+        //     el.classList.toggle('hidden', loggedIn);
+        // });
+        // document.querySelectorAll('.auth-user').forEach((el) => {
+        //     el.classList.toggle('hidden', !loggedIn);
+        // });
+        // document.querySelectorAll('.guest-cta').forEach((el) => {
+        //     el.classList.toggle('hidden', loggedIn);
+        // });
+        // document.querySelectorAll('.user-cta').forEach((el) => {
+        //     el.classList.toggle('hidden', !loggedIn);
+        // });
     }
 
     // Run immediately for already-parsed nav DOM, then again on DOMContentLoaded

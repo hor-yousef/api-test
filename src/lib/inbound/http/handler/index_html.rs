@@ -8,12 +8,19 @@ use crate::{domain::channels::ports::UserService, inbound::http::AppState};
 #[template(path = "index.html")]
 struct LoginTemplate<'a> {
     page_title: &'a str,
+    user_id: i64,
 }
 
 pub async fn index_html<US: UserService>(
     State(_): State<AppState<US>>,
-    _: Session<SessionAnyPool>,
+    session: Session<SessionAnyPool>,
 ) -> Html<String> {
-    let html = LoginTemplate { page_title: "Home" }.render().unwrap();
+    let user_id: i64 = session.get("user_id").unwrap_or(0).into();
+    let html = LoginTemplate {
+        page_title: "Home",
+        user_id: user_id,
+    }
+    .render()
+    .unwrap();
     Html(html)
 }
