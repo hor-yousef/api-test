@@ -805,15 +805,15 @@ impl UserRepository for PostgreSQL {
             update channel
             set
                 title = COALESCE($2, title),
-                disabled = COALESCE($3, disabled),
-                required_auth = COALESCE($4, required_auth)
+                disabled = $3,
+                required_auth = $4
             where id = $1
             returning id
             ",
             id,
             title,
-            request.disabled,
-            request.required_auth,
+            request.disabled.unwrap_or(false),
+            request.required_auth.unwrap_or(false),
         )
         .fetch_one(&self.conn)
         .await;
@@ -839,14 +839,14 @@ impl UserRepository for PostgreSQL {
             update api_key
             set
                 title = COALESCE($2, title),
-                disabled = COALESCE($3, disabled),
+                disabled = $3,
                 expires_at = COALESCE($4, expires_at)
             where id = $1
             returning id
             ",
             id,
             title,
-            disabled,
+            disabled.unwrap_or(false),
             expires_at,
         )
         .fetch_one(&self.conn)
