@@ -13,7 +13,6 @@
   {% include "partials/alerts.html" %}
 
   {% if error == "" %}
-
   <!-- Top Action & Meta Bar -->
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div class="space-y-1">
@@ -340,7 +339,7 @@
             stroke-linecap="round"
             stroke-linejoin="round"
             stroke-width="2"
-            d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 0 012-2h2a2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"
+            d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"
           />
         </svg>
 
@@ -350,11 +349,14 @@
       </button>
 
       <!-- WebSocket Snippet -->
-      <pre id="code-ws" class="overflow-x-auto font-mono text-xs leading-relaxed text-sky-300"><code><span class="text-purple-400">const</span> protocol = window.location.protocol === <span class="text-emerald-400">'https:'</span> ? <span class="text-emerald-400">'wss:'</span> : <span class="text-emerald-400">'ws:'</span>;
+      <pre id="code-ws" class="overflow-x-auto font-mono text-xs leading-relaxed text-sky-300"><code><span class="text-purple-400">const</span> apiBaseUrl = <span class="text-emerald-400">'{{ api_base_url }}'</span>;
+<span class="text-purple-400">const</span> wsProtocol = apiBaseUrl.startsWith(<span class="text-emerald-400">'https://'</span>) ? <span class="text-emerald-400">'wss://'</span> : <span class="text-emerald-400">'ws://'</span>;
+<span class="text-purple-400">const</span> wsBaseUrl = apiBaseUrl.replace(/^https?:\/\//, wsProtocol);
 
 <span class="text-purple-400">const</span> channel = <span class="text-emerald-400">'{{ channel.title() }}'</span>;
+
 <span class="text-purple-400">const</span> socket = <span class="text-purple-400">new</span> <span class="text-yellow-300">WebSocket</span>(
-  <span class="text-emerald-400">`${protocol}//${window.location.host}/ws/sub/${encodeURIComponent(channel)}`</span>
+  `${wsBaseUrl}/ws/sub/${encodeURIComponent(channel)}`
 );
 
 socket.<span class="text-blue-300">onopen</span> = () => {
@@ -375,18 +377,21 @@ socket.<span class="text-blue-300">onerror</span> = (<span class="text-orange-30
 };</code></pre>
 
       <!-- HTTP POST Snippet -->
-      <pre id="code-http" class="hidden overflow-x-auto font-mono text-xs leading-relaxed text-emerald-400"><code><span class="text-purple-400">async function</span> <span class="text-blue-300">publishToChannel</span>(<span class="text-orange-300">data</span>) {
+      <pre id="code-http" class="hidden overflow-x-auto font-mono text-xs leading-relaxed text-emerald-400"><code><span class="text-purple-400">async function</span> <span class="text-blue-300">publishToChannel</span>() {
+  <span class="text-purple-400">const</span> apiBaseUrl = <span class="text-emerald-400">'{{ api_base_url }}/ws'</span>;
   <span class="text-purple-400">const</span> channel = <span class="text-emerald-400">'{{ channel.title() }}'</span>;
 
   <span class="text-purple-400">const</span> response = <span class="text-purple-400">await</span> <span class="text-blue-300">fetch</span>(
-    <span class="text-emerald-400">`${window.location.origin}/ws/${encodeURIComponent(channel)}`</span>,
+    `${apiBaseUrl}/${encodeURIComponent(channel)}`,
     {
       method: <span class="text-emerald-400">'POST'</span>,
       headers: {
         <span class="text-emerald-400">'Content-Type'</span>: <span class="text-emerald-400">'application/json'</span>{% if channel.required_auth() %},
         <span class="text-emerald-400">'Authorization'</span>: <span class="text-emerald-400">'Bearer YOUR_ACCESS_TOKEN'</span>{% endif %}
       },
-      body: <span class="text-yellow-300">JSON</span>.<span class="text-blue-300">stringify</span>(data)
+      body: <span class="text-yellow-300">JSON</span>.<span class="text-blue-300">stringify</span>({
+        message: <span class="text-emerald-400">'how are u?'</span>
+      })
     }
   );
 
