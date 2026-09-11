@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            update channel\n            set\n                title = COALESCE($2, title),\n                disabled = $3,\n                required_auth = $4\n            where id = $1\n            returning id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Bool",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4bd8ec215b22a6b55553ec95f1595c836adcc27ae4e3a1b7e8a2499a876ea166"
+}
