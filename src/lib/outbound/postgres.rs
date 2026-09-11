@@ -73,16 +73,16 @@ impl PostgreSQL {
         let email = email.to_string();
         let password = password.to_string();
         let username = username.to_string();
-        let q = query!(
-            "INSERT INTO USERS(first_name, last_name, email, password, username) VALUES ($1, $2, $3, $4, $5)",
+        let q = query_scalar!(
+            "INSERT INTO USERS(first_name, last_name, email, password, username) VALUES ($1, $2, $3, $4, $5) returning id",
             first_name,
             last_name,
             email,
             password,
             username
         );
-        let result = tx.execute(q).await?;
-        Ok(result.rows_affected().try_into().unwrap())
+        let result = q.fetch_one(&mut **tx).await?;
+        Ok(result)
     }
     pub async fn save_channel(
         &self,

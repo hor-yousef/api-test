@@ -6,6 +6,7 @@ pub mod create_user;
 pub mod docs_html;
 pub mod index_html;
 pub mod login_html;
+pub mod register_html;
 pub mod session;
 pub mod session_html;
 pub mod user_login;

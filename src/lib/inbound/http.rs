@@ -45,6 +45,7 @@ use crate::{
                 docs_html::get_docs,
                 index_html::index_html,
                 login_html::{login_html, login_html_submit},
+                register_html::{post_register_user, register_user},
                 session::{get_sessions, get_sessions_docs, refresh_token},
                 session_html::sessions_html,
                 user_login::login_user,
@@ -292,9 +293,13 @@ fn ui_route<UB: UserService>(session: SessionStore<SessionAnyPool>) -> Router<Ap
             "/login",
             get(login_html::<UB>).post(login_html_submit::<UB>),
         )
+        .route(
+            "/register",
+            get(register_user::<UB>).post(post_register_user::<UB>),
+        )
         .route("/doc", get(get_docs::<UB>))
         .route("/sessions", get(sessions_html::<UB>))
-        .route("/users", get(users_html::<UB>))
+        .route("/user", get(users_html::<UB>))
         .route(
             "/user/{id}/{mode}",
             get(user_form_html::<UB>).post(post_user_html::<UB>),
