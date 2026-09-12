@@ -101,11 +101,14 @@ async fn auth_bearer<U: UserService>(
         Ok(token) => token,
         Err(_) => return err.into_response(),
     };
-    let user_id = match user_service.verify_identity(&token).await {
+    let user = match user_service.verify_identity(&token).await {
         Ok(id) => id,
         Err(_) => return err.into_response(),
     };
-    req.extensions_mut().insert(AuthUser { user_id });
+    req.extensions_mut().insert(AuthUser {
+        user_id: user.0,
+        session_id: user.1,
+    });
     next.run(req).await
 }
 

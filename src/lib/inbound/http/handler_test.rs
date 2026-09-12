@@ -17,9 +17,9 @@ mod tests {
                 user::{
                     APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest,
                     EmailAddress, FirstName, GetUserError, GetUserRequest, GetUsersError, LastName,
-                    Password, Session, SessionCreateRequest, Token, UpdateAPIKeyRequest, User,
-                    UserCreateRequest, UserError, UserSessionError, UserUpdateRequest, Username,
-                    ViewUserDate,
+                    Password, Session, SessionCreateOrGetRequest, SessionCreateRequest, Token,
+                    UpdateAPIKeyRequest, User, UserCreateRequest, UserError, UserSessionError,
+                    UserUpdateRequest, Username, ViewUserDate,
                 },
             },
             ports::UserService,
@@ -139,6 +139,13 @@ mod tests {
             todo!()
         }
         async fn end_user_session(&self, _: i32, _: i32) -> Result<i32, UserSessionError> {
+            todo!()
+        }
+        async fn login_user(
+            &self,
+            _: &GetUserRequest,
+            _: SessionCreateOrGetRequest,
+        ) -> Result<(ViewUserDate, Session, Token), GetUserError> {
             todo!()
         }
     }

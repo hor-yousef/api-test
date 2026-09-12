@@ -5,9 +5,9 @@ use crate::domain::channels::{
         channel::{Channel, ChannelErrorRequest, CreateChannelRequest, UpdateChannelRequest},
         user::{
             APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, GetSessionError,
-            GetUserError, GetUserRequest, GetUsersError, Password, Session, SessionCreateRequest,
-            Token, UpdateAPIKeyRequest, User, UserCreateRequest, UserError, UserSessionError,
-            UserUpdateRequest, ViewUserDate,
+            GetUserError, GetUserRequest, GetUsersError, Password, Session,
+            SessionCreateOrGetRequest, SessionCreateRequest, Token, UpdateAPIKeyRequest, User,
+            UserCreateRequest, UserError, UserSessionError, UserUpdateRequest, ViewUserDate,
         },
     },
     ports::{
@@ -376,5 +376,35 @@ where
         session_id: i32,
     ) -> Result<i32, UserSessionError> {
         self.repo.end_user_session(user_id, session_id).await
+    }
+    async fn login_user(
+        &self,
+        req: &GetUserRequest,
+        session: SessionCreateOrGetRequest,
+    ) -> Result<(ViewUserDate, Session, Token), GetUserError> {
+        let pass_result = self.hasher.hash(req.password()).await;
+        if let Err(err) = pass_result {
+            self.metrics.recorded_user_creation_failure().await;
+            return Err(GetUserError::Unknown(Box::new(err)));
+        }
+        let hashed: Password = pass_result.unwrap();
+        let n_request = req.set_hashing_password(hashed);
+        let user = self.repo.get_user_by_identifier(&n_request).await?;
+        let session = self
+            .get_or_create_session(&SessionCreateRequest::new(
+                *user.id(),
+                Token::new("session_token").unwrap(),
+                session.created_at,
+                session.expires_at,
+            ))
+            .await
+            .map_err(|err| GetUserError::Unknown(Box::new(err)))?;
+        let session_id = session.id().clone();
+        let access_token = self
+            .auth_token
+            .generate_access_token(user.id(), &(session_id.try_into().unwrap()))
+            .await
+            .map_err(|err| GetUserError::Unknown(Box::new(err)))?;
+        Ok((user, session, access_token))
     }
 }

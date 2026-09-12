@@ -114,6 +114,11 @@ pub struct SessionCreateRequest {
     pub created_at: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
 }
+
+pub struct SessionCreateOrGetRequest {
+    pub created_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
+}
 pub struct RefreshTokenRequest {
     pub refresh_token: Token,
 }
@@ -152,6 +157,14 @@ impl SessionCreateRequest {
         SessionCreateRequest {
             user_id,
             session_token,
+            created_at,
+            expires_at,
+        }
+    }
+}
+impl SessionCreateOrGetRequest {
+    pub fn new(created_at: DateTime<Utc>, expires_at: DateTime<Utc>) -> Self {
+        SessionCreateOrGetRequest {
             created_at,
             expires_at,
         }

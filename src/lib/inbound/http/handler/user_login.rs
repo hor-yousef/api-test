@@ -4,7 +4,7 @@ use crate::{
     domain::channels::{
         models::user::{
             EmailAddressError, GetUserError, GetUserRequest, Password, PasswordError, Session,
-            SessionCreateRequest, Token, UsernameError,
+            SessionCreateOrGetRequest, UsernameError,
         },
         ports::UserService,
     },
@@ -107,30 +107,22 @@ pub async fn login_user<UB: UserService>(
     let domain_req = body.try_into_domain()?;
     let user = state
         .user_service
-        .get_user(&domain_req)
+        .login_user(
+            &domain_req,
+            SessionCreateOrGetRequest::new(
+                DateTime::from(Utc::now()),
+                DateTime::from(Utc::now() + Duration::from_secs(60 * 60 * 24 * 7)),
+            ),
+        )
         .await
         .map_err(ApiError::from)?;
-    let session = state
-        .user_service
-        .get_or_create_session(&SessionCreateRequest::new(
-            *user.id(),
-            Token::new("session_token").unwrap(),
-            DateTime::from(Utc::now()),
-            DateTime::from(Utc::now() + Duration::from_secs(60 * 60 * 24 * 7)),
-        ))
-        .await
-        .map_err(ApiError::from)?;
-    let access_token = self
-        .auth_token
-        .generate_access_token(user.id())
-        .await
-        .map_err(|err| GetUserError::Unknown(Box::new(err)))?;
+
     Ok(ApiSuccess::new(
         StatusCode::OK,
         LoginUserResponseData {
-            user_info: UserResponseData::from(&user),
-            session: SessionResponseData::from(&session),
-            access_token: user.1.to_string(),
+            user_info: UserResponseData::from(&user.0),
+            session: SessionResponseData::from(&user.1),
+            access_token: user.2.to_string(),
         },
     ))
 }
