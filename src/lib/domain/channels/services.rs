@@ -4,10 +4,10 @@ use crate::domain::channels::{
     models::{
         channel::{Channel, ChannelErrorRequest, CreateChannelRequest, UpdateChannelRequest},
         user::{
-            APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest,
-            CreateUserSessionError, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
-            Password, Session, SessionCreateRequest, Token, UpdateAPIKeyRequest, User,
-            UserCreateRequest, UserError, UserUpdateRequest, ViewUserDate,
+            APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, GetSessionError,
+            GetUserError, GetUserRequest, GetUsersError, Password, Session, SessionCreateRequest,
+            Token, UpdateAPIKeyRequest, User, UserCreateRequest, UserError, UserSessionError,
+            UserUpdateRequest, ViewUserDate,
         },
     },
     ports::{
@@ -119,7 +119,7 @@ where
     async fn get_or_create_session(
         &self,
         session: &SessionCreateRequest,
-    ) -> Result<Session, CreateUserSessionError> {
+    ) -> Result<Session, UserSessionError> {
         match self
             .repo
             .get_user_active_session(session.user_id.try_into().unwrap())
@@ -134,7 +134,7 @@ where
                     .auth_token
                     .generate_refresh_token()
                     .await
-                    .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
+                    .map_err(|err| UserSessionError::Unknown(Box::new(err)))?;
 
                 self.repo.create_session(session, &refresh_token).await
             }
@@ -144,13 +144,13 @@ where
                     .auth_token
                     .generate_refresh_token()
                     .await
-                    .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
+                    .map_err(|err| UserSessionError::Unknown(Box::new(err)))?;
 
                 self.repo.create_session(session, &refresh_token).await
             }
         }
     }
-    async fn get_user(&self, req: &GetUserRequest) -> Result<(ViewUserDate, Token), GetUserError> {
+    async fn get_user(&self, req: &GetUserRequest) -> Result<ViewUserDate, GetUserError> {
         let pass_result = self.hasher.hash(req.password()).await;
         if let Err(err) = pass_result {
             self.metrics.recorded_user_creation_failure().await;
@@ -159,15 +159,7 @@ where
         let hashed: Password = pass_result.unwrap();
         let n_request = req.set_hashing_password(hashed);
         let user = self.repo.get_user_by_identifier(&n_request).await?;
-
-        // convert id to string slice for token generation and propagate errors
-        let access_token = self
-            .auth_token
-            .generate_access_token(user.id())
-            .await
-            .map_err(|err| GetUserError::Unknown(Box::new(err)))?;
-
-        Ok((user, access_token))
+        Ok(user)
     }
     async fn create_channel(
         &self,
@@ -180,7 +172,7 @@ where
         self.catching.reset_catching_key("channels:page:*").await;
         result
     }
-    async fn verify_identity(&self, token: &Token) -> Result<i64, AuthenticationTokenError> {
+    async fn verify_identity(&self, token: &Token) -> Result<(i64, i32), AuthenticationTokenError> {
         self.auth_token.verify_access_token(token).await
     }
     async fn get_all_channel(
@@ -226,11 +218,13 @@ where
         refresh_token: &Token,
     ) -> Result<Token, super::models::user::GetSessionError> {
         match self.repo.get_active_session(refresh_token).await {
-            Ok(data) => self
-                .auth_token
-                .generate_access_token(data.user_id())
-                .await
-                .map_err(|_| GetSessionError::FailToGenerateToken),
+            Ok(data) => {
+                let id = data.id().clone();
+                self.auth_token
+                    .generate_access_token(data.user_id(), &(id.try_into().unwrap()))
+                    .await
+                    .map_err(|_| GetSessionError::FailToGenerateToken)
+            }
             Err(err) => Err(err.into()),
         }
     }
@@ -375,5 +369,12 @@ where
         request: UserUpdateRequest,
     ) -> Result<i64, UserError> {
         self.repo.update_user_by_id(id.into(), request).await
+    }
+    async fn end_user_session(
+        &self,
+        user_id: i32,
+        session_id: i32,
+    ) -> Result<i32, UserSessionError> {
+        self.repo.end_user_session(user_id, session_id).await
     }
 }

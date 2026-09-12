@@ -16,10 +16,10 @@ mod tests {
                 },
                 user::{
                     APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest,
-                    CreateUserSessionError, EmailAddress, FirstName, GetUserError, GetUserRequest,
-                    GetUsersError, LastName, Password, Session, SessionCreateRequest, Token,
-                    UpdateAPIKeyRequest, User, UserCreateRequest, UserError, UserUpdateRequest,
-                    Username, ViewUserDate,
+                    EmailAddress, FirstName, GetUserError, GetUserRequest, GetUsersError, LastName,
+                    Password, Session, SessionCreateRequest, Token, UpdateAPIKeyRequest, User,
+                    UserCreateRequest, UserError, UserSessionError, UserUpdateRequest, Username,
+                    ViewUserDate,
                 },
             },
             ports::UserService,
@@ -57,16 +57,13 @@ mod tests {
             let total = guard.len() as i64;
             Ok((guard, total))
         }
-        async fn get_user(
-            &self,
-            _: &GetUserRequest,
-        ) -> Result<(ViewUserDate, Token), GetUserError> {
+        async fn get_user(&self, _: &GetUserRequest) -> Result<ViewUserDate, GetUserError> {
             todo!()
         }
         async fn get_or_create_session(
             &self,
             _: &SessionCreateRequest,
-        ) -> Result<Session, CreateUserSessionError> {
+        ) -> Result<Session, UserSessionError> {
             todo!()
         }
         async fn create_channel(
@@ -75,7 +72,7 @@ mod tests {
         ) -> Result<Channel, ChannelErrorRequest> {
             todo!()
         }
-        async fn verify_identity(&self, _: &Token) -> Result<i64, AuthenticationTokenError> {
+        async fn verify_identity(&self, _: &Token) -> Result<(i64, i32), AuthenticationTokenError> {
             todo!()
         }
         async fn get_all_channel(
@@ -139,6 +136,9 @@ mod tests {
             todo!()
         }
         async fn update_user_by_id(&self, _: u32, _: UserUpdateRequest) -> Result<i64, UserError> {
+            todo!()
+        }
+        async fn end_user_session(&self, _: i32, _: i32) -> Result<i32, UserSessionError> {
             todo!()
         }
     }

@@ -2,7 +2,7 @@ use std::str::FromStr;
 
 use chrono::{DateTime, Utc};
 use sqlx::{
-    Error, Executor, PgPool, Transaction,
+    Error, PgPool, Transaction,
     postgres::{self, PgConnectOptions},
     query, query_scalar,
     types::Uuid,
@@ -14,10 +14,10 @@ use crate::domain::channels::{
             Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest, UpdateChannelRequest,
         },
         user::{
-            APIKey, APIKeyError, APIKeyTitle, CreateAPIKeyRequest, CreateUserSessionError,
-            EmailAddress, FirstName, GetSessionError, GetUserError, GetUserRequest, GetUsersError,
-            LastName, Password, Session, SessionCreateRequest, Token, UpdateAPIKeyRequest, User,
-            UserCreateRequest, UserError, UserUpdateRequest, Username, ViewUserDate,
+            APIKey, APIKeyError, APIKeyTitle, CreateAPIKeyRequest, EmailAddress, FirstName,
+            GetSessionError, GetUserError, GetUserRequest, GetUsersError, LastName, Password,
+            Session, SessionCreateRequest, Token, UpdateAPIKeyRequest, User, UserCreateRequest,
+            UserError, UserSessionError, UserUpdateRequest, Username, ViewUserDate,
         },
     },
     ports::UserRepository,
@@ -116,14 +116,14 @@ impl PostgreSQL {
         let expired_at = expires_at.naive_utc();
 
         let q = query!(
-            "INSERT INTO SESSION(user_id, session_token, created_at, expires_at) VALUES ($1, $2, $3, $4)",
+            "INSERT INTO SESSION(user_id, session_token, created_at, expires_at) VALUES ($1, $2, $3, $4) returning id",
             user_id,
             session_token,
             created_at,
             expired_at
         );
-        let result = tx.execute(q).await?;
-        Ok(result.rows_affected().try_into().unwrap())
+        let result = q.fetch_one(&mut **tx).await?;
+        Ok(result.id.into())
     }
     pub async fn save_api_key(
         &self,
@@ -231,12 +231,12 @@ impl UserRepository for PostgreSQL {
         &self,
         user_session: &SessionCreateRequest,
         refresh_toke: &Token,
-    ) -> Result<Session, CreateUserSessionError> {
+    ) -> Result<Session, UserSessionError> {
         let mut tx = self
             .conn
             .begin()
             .await
-            .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
+            .map_err(|err| UserSessionError::Unknown(Box::new(err)))?;
 
         let session_id = self
             .save_session(
@@ -249,12 +249,12 @@ impl UserRepository for PostgreSQL {
             .await
             .map_err(|err| {
                 tracing::debug!("database error is {}", err);
-                CreateUserSessionError::Unknown(Box::new(err))
+                UserSessionError::Unknown(Box::new(err))
             })?;
 
         tx.commit()
             .await
-            .map_err(|err| CreateUserSessionError::Unknown(Box::new(err)))?;
+            .map_err(|err| UserSessionError::Unknown(Box::new(err)))?;
         Ok(Session::new(
             user_session.user_id,
             refresh_toke.clone(),
@@ -894,6 +894,32 @@ impl UserRepository for PostgreSQL {
         match q {
             Ok(d) => Ok(d),
             Err(err) => Err(UserError::Unknown(Box::new(err))),
+        }
+    }
+    async fn end_user_session(
+        &self,
+        user_id: i32,
+        session_id: i32,
+    ) -> Result<i32, UserSessionError> {
+        let q = query_scalar!(
+            "
+            update session
+            set
+                expires_at = now()
+            where
+                id = $1
+                and
+                    user_id = $2
+            returning id
+            ",
+            session_id,
+            user_id
+        )
+        .fetch_one(&self.conn)
+        .await;
+        match q {
+            Ok(d) => Ok(d),
+            Err(err) => Err(UserSessionError::Unknown(Box::new(err))),
         }
     }
 }

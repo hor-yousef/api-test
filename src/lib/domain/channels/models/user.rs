@@ -578,7 +578,7 @@ pub enum AuthenticationTokenError {
 }
 
 #[derive(Debug, Error)]
-pub enum CreateUserSessionError {
+pub enum UserSessionError {
     #[error(transparent)]
     Unknown(#[from] Box<dyn std::error::Error + Send + Sync>),
 }

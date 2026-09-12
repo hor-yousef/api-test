@@ -11,7 +11,8 @@ use crate::domain::channels::{
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Claims {
-    pub sub: i64, // user id
+    pub sub: i64,
+    pub sub2: i32,
     pub exp: usize,
     pub iat: usize,
 }
@@ -30,12 +31,14 @@ impl AuthenticationToken for JWTTokenAuthentication {
     async fn generate_access_token(
         &self,
         user_id: &i64,
+        session_id: &i32,
     ) -> Result<Token, AuthenticationTokenError> {
         let now = Utc::now();
         let claims = Claims {
             exp: (now + Duration::minutes(15)).timestamp() as usize,
             iat: now.timestamp() as usize,
             sub: user_id.clone(),
+            sub2: session_id.clone(),
         };
         let token = encode(
             &Header::default(),
@@ -52,7 +55,10 @@ impl AuthenticationToken for JWTTokenAuthentication {
         Token::new(&URL_SAFE_NO_PAD.encode(bytes))
             .map_err(|err| AuthenticationTokenError::Unknown(Box::new(err)))
     }
-    async fn verify_access_token(&self, token: &Token) -> Result<i64, AuthenticationTokenError> {
+    async fn verify_access_token(
+        &self,
+        token: &Token,
+    ) -> Result<(i64, i32), AuthenticationTokenError> {
         let validation = jsonwebtoken::Validation::default();
         let decoded = jsonwebtoken::decode::<Claims>(
             token.as_str(),
@@ -60,7 +66,7 @@ impl AuthenticationToken for JWTTokenAuthentication {
             &validation,
         );
         match decoded {
-            Ok(val) => Ok(val.claims.sub),
+            Ok(val) => Ok((val.claims.sub, val.claims.sub2)),
             Err(err) => Err(AuthenticationTokenError::Unknown(Box::new(err))),
         }
     }

@@ -82,7 +82,7 @@ pub async fn login_html_submit<US: UserService>(
         .into_response();
     }
     let user_data = user.unwrap();
-    let user_id = user_data.clone().0.id().clone();
+    let user_id = user_data.clone().id().clone();
     let l_session = state
         .user_service
         .get_or_create_session(&SessionCreateRequest::new(
@@ -105,6 +105,6 @@ pub async fn login_html_submit<US: UserService>(
         .into_response();
     }
     session.set("user_id", user_id);
-    session.set("username", user_data.0.username().to_string());
+    session.set("username", user_data.username().to_string());
     Redirect::to("/channel").into_response()
 }

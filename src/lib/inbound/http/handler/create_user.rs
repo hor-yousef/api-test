@@ -6,9 +6,9 @@ use thiserror::Error;
 use crate::{
     domain::channels::{
         models::user::{
-            CreateUserSessionError, EmailAddress, EmailAddressError, FirstName, FirstNameError,
-            LastName, Password, PasswordError, PasswordHashingError, User, UserCreateRequest,
-            UserError, Username, UsernameError,
+            EmailAddress, EmailAddressError, FirstName, FirstNameError, LastName, Password,
+            PasswordError, PasswordHashingError, User, UserCreateRequest, UserError,
+            UserSessionError, Username, UsernameError,
         },
         ports::UserService,
     },
@@ -100,10 +100,10 @@ impl From<ParseCreateUserRequestError> for ApiError {
     }
 }
 
-impl From<CreateUserSessionError> for ApiError {
-    fn from(value: CreateUserSessionError) -> Self {
+impl From<UserSessionError> for ApiError {
+    fn from(value: UserSessionError) -> Self {
         let msg = match &value {
-            CreateUserSessionError::Unknown(v) => v.to_string(),
+            UserSessionError::Unknown(v) => v.to_string(),
         };
         match value {
             _ => Self::UnprocessableEntity(msg),

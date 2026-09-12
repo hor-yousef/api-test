@@ -3,10 +3,10 @@ use uuid::Uuid;
 use crate::domain::channels::models::{
     channel::{Channel, ChannelErrorRequest, CreateChannelRequest, UpdateChannelRequest},
     user::{
-        APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, CreateUserSessionError,
-        GetSessionError, GetUserError, GetUserRequest, GetUsersError, Password,
-        PasswordHashingError, Session, SessionCreateRequest, Token, UpdateAPIKeyRequest, User,
-        UserCreateRequest, UserError, UserUpdateRequest, ViewUserDate,
+        APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest, GetSessionError,
+        GetUserError, GetUserRequest, GetUsersError, Password, PasswordHashingError, Session,
+        SessionCreateRequest, Token, UpdateAPIKeyRequest, User, UserCreateRequest, UserError,
+        UserSessionError, UserUpdateRequest, ViewUserDate,
     },
 };
 
@@ -34,11 +34,11 @@ pub trait UserService: Clone + Send + Sync + 'static {
     fn get_user(
         &self,
         req: &GetUserRequest,
-    ) -> impl Future<Output = Result<(ViewUserDate, Token), GetUserError>> + Send;
+    ) -> impl Future<Output = Result<ViewUserDate, GetUserError>> + Send;
     fn get_or_create_session(
         &self,
         session: &SessionCreateRequest,
-    ) -> impl Future<Output = Result<Session, CreateUserSessionError>> + Send;
+    ) -> impl Future<Output = Result<Session, UserSessionError>> + Send;
     fn create_channel(
         &self,
         channel_request: &CreateChannelRequest,
@@ -46,7 +46,7 @@ pub trait UserService: Clone + Send + Sync + 'static {
     fn verify_identity(
         &self,
         token: &Token,
-    ) -> impl Future<Output = Result<i64, AuthenticationTokenError>> + Send;
+    ) -> impl Future<Output = Result<(i64, i32), AuthenticationTokenError>> + Send;
     fn get_all_channel(
         &self,
         page: i64,
@@ -116,6 +116,11 @@ pub trait UserService: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<i64, UserError>> + Send;
 
     fn delete_user_by_id(&self, id: u32) -> impl Future<Output = Result<bool, UserError>> + Send;
+    fn end_user_session(
+        &self,
+        user_id: i32,
+        session_id: i32,
+    ) -> impl Future<Output = Result<i32, UserSessionError>> + Send;
 }
 
 pub trait UserRepository: Clone + Send + Sync + 'static {
@@ -133,7 +138,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         user_session: &SessionCreateRequest,
         refresh_token: &Token,
-    ) -> impl Future<Output = Result<Session, CreateUserSessionError>> + Send;
+    ) -> impl Future<Output = Result<Session, UserSessionError>> + Send;
     fn get_active_session(
         &self,
         refresh_toke: &Token,
@@ -217,6 +222,11 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<i64, UserError>> + Send;
 
     fn delete_user_by_id(&self, id: i64) -> impl Future<Output = Result<bool, UserError>> + Send;
+    fn end_user_session(
+        &self,
+        user_id: i32,
+        session_id: i32,
+    ) -> impl Future<Output = Result<i32, UserSessionError>> + Send;
 }
 
 pub trait UserMetrics: Clone + Send + Sync + 'static {
@@ -228,6 +238,7 @@ pub trait AuthenticationToken: Clone + Send + Sync + 'static {
     fn generate_access_token(
         &self,
         user_id: &i64,
+        session_id: &i32,
     ) -> impl Future<Output = Result<Token, AuthenticationTokenError>> + Send;
 
     fn generate_refresh_token(
@@ -237,7 +248,7 @@ pub trait AuthenticationToken: Clone + Send + Sync + 'static {
     fn verify_access_token(
         &self,
         token: &Token,
-    ) -> impl Future<Output = Result<i64, AuthenticationTokenError>> + Send;
+    ) -> impl Future<Output = Result<(i64, i32), AuthenticationTokenError>> + Send;
 }
 
 pub trait MemoryBrokerCatching: Clone + Send + Sync + 'static {

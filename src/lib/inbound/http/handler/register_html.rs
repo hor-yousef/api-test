@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use askama::Template;
 use axum::{
     Form,
@@ -5,6 +7,7 @@ use axum::{
     response::{Html, IntoResponse, Redirect},
 };
 use axum_session::{Session, SessionAnyPool};
+use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use thiserror::Error;
 
@@ -12,8 +15,8 @@ use crate::{
     domain::channels::{
         models::user::{
             EmailAddress, EmailAddressError, FirstName, FirstNameError, LastName, Password,
-            PasswordError, PasswordHashingError, UserCreateRequest, UserError, Username,
-            UsernameError,
+            PasswordError, PasswordHashingError, SessionCreateRequest, Token, UserCreateRequest,
+            UserError, Username, UsernameError,
         },
         ports::UserService,
     },
@@ -22,7 +25,7 @@ use crate::{
 
 #[derive(Template)]
 #[template(path = "register.html")]
-pub struct RegiserTempalte {
+pub struct RegisterTemplate {
     pub page_title: &'static str,
     pub register_result: String,
 }
@@ -31,7 +34,7 @@ where
     US: UserService,
 {
     Html(
-        RegiserTempalte {
+        RegisterTemplate {
             page_title: "Register",
             register_result: "".to_string(),
         }
@@ -66,7 +69,7 @@ enum ParseCreateUserRequestError {
     PasswordMismatch,
 }
 
-impl From<ParseCreateUserRequestError> for RegiserTempalte {
+impl From<ParseCreateUserRequestError> for RegisterTemplate {
     fn from(err: ParseCreateUserRequestError) -> Self {
         let error_message = match err {
             ParseCreateUserRequestError::EmailAddress(e) => format!("Invalid email: {e}"),
@@ -80,26 +83,26 @@ impl From<ParseCreateUserRequestError> for RegiserTempalte {
             ParseCreateUserRequestError::PasswordMismatch => "Passwords do not match.".to_string(),
         };
 
-        RegiserTempalte {
+        RegisterTemplate {
             page_title: "Register",
             register_result: error_message,
         }
     }
 }
-impl From<UserError> for RegiserTempalte {
+impl From<UserError> for RegisterTemplate {
     fn from(value: UserError) -> Self {
         match value {
-            UserError::DuplicatedEmail { email } => RegiserTempalte {
+            UserError::DuplicatedEmail { email } => RegisterTemplate {
                 page_title: "Register",
                 register_result: format!("this mail already register {email}"),
             },
-            UserError::DuplicatedUsername { username } => RegiserTempalte {
+            UserError::DuplicatedUsername { username } => RegisterTemplate {
                 page_title: "Register",
                 register_result: format!("this username already register {username}"),
             },
             UserError::Unknown(cause) => {
                 tracing::error!("{:?}", cause);
-                RegiserTempalte {
+                RegisterTemplate {
                     page_title: "Register",
                     register_result: "Internal Server error, contact with us".to_string(),
                 }
@@ -133,17 +136,38 @@ where
 {
     let request = form.try_into_domain();
     if request.is_err() {
-        let err: RegiserTempalte = request.err().unwrap().into();
+        let err: RegisterTemplate = request.err().unwrap().into();
         return Html(err.render().unwrap()).into_response();
     }
     let result = state.user_service.create_user(&request.unwrap()).await;
     if result.is_err() {
-        let err: RegiserTempalte = result.err().unwrap().into();
+        let err: RegisterTemplate = result.err().unwrap().into();
         return Html(err.render().unwrap()).into_response();
     }
     let user = result.unwrap();
-    tracing::info!("{:?}", user.id());
+    let l_session = state
+        .user_service
+        .get_or_create_session(&SessionCreateRequest::new(
+            user.id(),
+            Token::new("session_token").unwrap(),
+            DateTime::from(Utc::now()),
+            DateTime::from(Utc::now() + Duration::from_secs(60 * 60 * 24 * 7)),
+        ))
+        .await;
+    if l_session.is_err() {
+        let error = l_session.err().unwrap().to_string();
+        return Html(
+            RegisterTemplate {
+                page_title: "Register",
+                register_result: error.to_string(),
+            }
+            .render()
+            .unwrap(),
+        )
+        .into_response();
+    }
     session.set("user_id", user.id());
+    session.set("session_id", *l_session.unwrap().id());
     session.set("username", user.username().to_string());
     Redirect::to("/channel").into_response()
 }

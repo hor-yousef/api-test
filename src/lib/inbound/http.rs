@@ -67,6 +67,7 @@ mod response;
 #[derive(Clone, Debug)]
 pub struct AuthUser {
     pub user_id: i64,
+    pub session_id: i32,
 }
 
 async fn auth<U: UserService>(req: Request<Body>, next: Next, user_service: Arc<U>) -> Response {
@@ -128,6 +129,7 @@ async fn auth_api_key<U: UserService>(
 
     req.extensions_mut().insert(AuthUser {
         user_id: *details.user_id(),
+        session_id: 0,
     });
 
     next.run(req).await
