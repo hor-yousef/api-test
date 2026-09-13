@@ -109,3 +109,20 @@ pub async fn login_html_submit<US: UserService>(
     session.set("username", user_data.username().to_string());
     Redirect::to("/channel").into_response()
 }
+
+pub async fn logout_html<US: UserService>(
+    State(state): State<AppState<US>>,
+    session: Session<SessionAnyPool>,
+) -> impl IntoResponse {
+    let user_id: i32 = session.get("user_id").unwrap_or(0).into();
+    let session_id: i32 = session.get("session_id").unwrap_or(0).into();
+
+    let s = state
+        .user_service
+        .end_user_session(user_id, session_id)
+        .await;
+    if s.is_ok() {
+        session.clear();
+    }
+    Redirect::to("/").into_response()
+}

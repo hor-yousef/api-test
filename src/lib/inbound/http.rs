@@ -36,6 +36,7 @@ use crate::{
                     api_key_html, api_keys_html, create_get_api_key_html, create_post_api_key_html,
                     post_api_key_html,
                 },
+                auth_html::{login_html, login_html_submit, logout_html},
                 channel::{
                     create_channel, create_channels_docs, get_channel, get_channel_docs,
                     get_channels, get_channels_docs,
@@ -44,7 +45,6 @@ use crate::{
                 create_user::create_user,
                 docs_html::get_docs,
                 index_html::index_html,
-                login_html::{login_html, login_html_submit},
                 register_html::{post_register_user, register_user},
                 session::{get_sessions, get_sessions_docs, refresh_token},
                 session_html::sessions_html,
@@ -298,6 +298,7 @@ fn ui_route<UB: UserService>(session: SessionStore<SessionAnyPool>) -> Router<Ap
             "/login",
             get(login_html::<UB>).post(login_html_submit::<UB>),
         )
+        .route("/logout", post(logout_html::<UB>))
         .route(
             "/register",
             get(register_user::<UB>).post(post_register_user::<UB>),

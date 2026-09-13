@@ -534,8 +534,90 @@
     }
 
     function signOut() {
-        try { localStorage.removeItem('user_id'); } catch (e) { /* noop */ }
-        window.location.href = '/';
+        const currentLang = localStorage.getItem("app_lang") || "ar";
+        const confirmMessage = i18n[currentLang]?.sign_out_confirm || "Are you sure you want to sign out?";
+        const title = i18n[currentLang]?.logout || "Sign Out";
+        const cancelText = i18n[currentLang]?.cancel || "Cancel";
+
+        showLogoutModal({
+            title: title,
+            message: confirmMessage,
+            confirmText: title,
+            cancelText: cancelText,
+            onConfirm: () => {
+                // Clean up localStorage
+                try { localStorage.removeItem('user_id'); } catch (e) { /* noop */ }
+
+                // Submit POST form to /logout
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/logout';
+                document.body.appendChild(form);
+                form.submit();
+            }
+        });
+    }
+
+    function showLogoutModal({ title, message, confirmText, cancelText, onConfirm }) {
+        // Remove existing modal if any
+        const existingModal = document.getElementById('custom-logout-modal');
+        if (existingModal) existingModal.remove();
+
+        const isRtl = (localStorage.getItem("app_lang") || "ar") === "ar";
+
+        // Inject modal HTML into DOM
+        const modalHtml = `
+            <div id="custom-logout-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-fade-in" dir="${isRtl ? 'rtl' : 'ltr'}">
+                <div class="w-full max-w-sm overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all dark:bg-gray-900 dark:border dark:border-gray-800">
+                    <div class="flex items-center gap-4">
+                        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400">
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l3 3m0 0l-3 3m3-3H2.25" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900 dark:text-white">${title}</h3>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">${message}</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 flex items-center justify-end gap-3">
+                        <button
+                            type="button"
+                            id="modal-cancel-btn"
+                            class="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 transition"
+                        >
+                            ${cancelText}
+                        </button>
+                        <button
+                            type="button"
+                            id="modal-confirm-btn"
+                            class="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-red-500 transition focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900"
+                        >
+                            ${confirmText}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+        const modal = document.getElementById('custom-logout-modal');
+        const cancelBtn = document.getElementById('modal-cancel-btn');
+        const confirmBtn = document.getElementById('modal-confirm-btn');
+
+        // Handle actions
+        cancelBtn.addEventListener('click', () => modal.remove());
+        confirmBtn.addEventListener('click', () => {
+            onConfirm();
+            modal.remove();
+        });
+
+        // Close on backdrop click
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.remove();
+        });
     }
 
     // Toggles every element marked with .auth-guest (logged out) or

@@ -5,7 +5,7 @@ pub mod channels_html;
 pub mod create_user;
 pub mod docs_html;
 pub mod index_html;
-pub mod login_html;
+pub mod auth_html;
 pub mod register_html;
 pub mod session;
 pub mod session_html;
