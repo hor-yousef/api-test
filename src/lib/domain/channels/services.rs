@@ -337,7 +337,7 @@ where
         &self,
         id: u32,
         request: UpdateChannelRequest,
-    ) -> Result<i64, ChannelErrorRequest> {
+    ) -> Result<Channel, ChannelErrorRequest> {
         match self.repo.update_channel_by_id(id.into(), request).await {
             Err(err) => Err(err),
             Ok(data) => {

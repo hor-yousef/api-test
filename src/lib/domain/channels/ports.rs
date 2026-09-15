@@ -96,7 +96,7 @@ pub trait UserService: Clone + Send + Sync + 'static {
         &self,
         id: u32,
         request: UpdateChannelRequest,
-    ) -> impl Future<Output = Result<i64, ChannelErrorRequest>> + Send;
+    ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
 
     fn delete_channel_by_id(
         &self,
@@ -209,7 +209,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
         &self,
         id: i64,
         request: UpdateChannelRequest,
-    ) -> impl Future<Output = Result<i64, ChannelErrorRequest>> + Send;
+    ) -> impl Future<Output = Result<Channel, ChannelErrorRequest>> + Send;
 
     fn delete_channel_by_id(
         &self,

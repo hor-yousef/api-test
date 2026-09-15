@@ -47,6 +47,7 @@ pub struct UpdateChannelRequest {
     pub title: Option<ChannelTitle>,
     pub disabled: Option<bool>,
     pub required_auth: Option<bool>,
+    pub user_id: i64,
 }
 
 impl UpdateChannelRequest {
@@ -54,11 +55,13 @@ impl UpdateChannelRequest {
         title: Option<ChannelTitle>,
         disabled: Option<bool>,
         required_auth: Option<bool>,
+        user_id: i64,
     ) -> Self {
         Self {
             title,
             disabled,
             required_auth,
+            user_id,
         }
     }
 }

@@ -27,7 +27,7 @@ mod tests {
         inbound::{
             http::{
                 AppState,
-                handler::create_user::{
+                handler::json::create_user::{
                     CreateUserRequestBody, CreateUserResponseData, create_user,
                 },
                 response::{ApiSuccess, AppJson},
@@ -122,7 +122,7 @@ mod tests {
             &self,
             _: u32,
             _: UpdateChannelRequest,
-        ) -> Result<i64, ChannelErrorRequest> {
+        ) -> Result<Channel, ChannelErrorRequest> {
             todo!()
         }
         async fn update_api_key_by_id(

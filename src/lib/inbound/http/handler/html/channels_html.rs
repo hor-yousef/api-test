@@ -245,13 +245,17 @@ impl ChannelRequestForm {
             self.required_auth.unwrap_or(false),
         ))
     }
-    fn try_into_update_domain(&self) -> Result<UpdateChannelRequest, ChannelTitleError> {
+    fn try_into_update_domain(
+        &self,
+        user_id: i64,
+    ) -> Result<UpdateChannelRequest, ChannelTitleError> {
         let title = self.title.as_deref().unwrap_or("").to_string();
         let title = ChannelTitle::new(title)?;
         Ok(UpdateChannelRequest::new(
             Some(title),
             self.disabled,
             self.required_auth,
+            user_id,
         ))
     }
 }
@@ -330,7 +334,7 @@ pub async fn post_channel_html<US: UserService>(
 
         return Redirect::to(&format!("/channel/{}/view", created_channel.id())).into_response();
     } else if path.mode == "edit" {
-        let update_request = form.try_into_update_domain();
+        let update_request = form.try_into_update_domain(user_id);
         if let Err(err) = update_request {
             return Html(
                 ChannelTemplate {

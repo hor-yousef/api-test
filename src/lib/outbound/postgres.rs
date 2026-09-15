@@ -795,12 +795,12 @@ impl UserRepository for PostgreSQL {
         &self,
         id: i64,
         request: UpdateChannelRequest,
-    ) -> Result<i64, ChannelErrorRequest> {
+    ) -> Result<Channel, ChannelErrorRequest> {
         let title = match request.title {
             Some(v) => Some(v.to_string()),
             None => None,
         };
-        let q = query_scalar!(
+        let q = query!(
             "
             update channel
             set
@@ -808,7 +808,7 @@ impl UserRepository for PostgreSQL {
                 disabled = $3,
                 required_auth = $4
             where id = $1
-            returning id
+            returning *
             ",
             id,
             title,
@@ -818,7 +818,13 @@ impl UserRepository for PostgreSQL {
         .fetch_one(&self.conn)
         .await;
         match q {
-            Ok(d) => Ok(d),
+            Ok(channel) => Ok(Channel::new(
+                ChannelTitle::new(channel.title).unwrap(),
+                channel.disabled.unwrap_or_default(),
+                channel.user_id,
+                channel.id,
+                channel.required_auth,
+            )),
             Err(err) => Err(ChannelErrorRequest::Unknown(Box::new(err))),
         }
     }

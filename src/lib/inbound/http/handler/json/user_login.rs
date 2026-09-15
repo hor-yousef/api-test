@@ -10,7 +10,7 @@ use crate::{
     },
     inbound::http::{
         AppState,
-        handler::users::UserResponseData,
+        handler::json::users::UserResponseData,
         response::{ApiError, ApiSuccess},
     },
 };

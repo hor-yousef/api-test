@@ -12,6 +12,7 @@ use crate::{
     domain::channels::{
         models::channel::{
             Channel, ChannelErrorRequest, ChannelTitle, ChannelTitleError, CreateChannelRequest,
+            UpdateChannelRequest,
         },
         ports::UserService,
     },
@@ -83,6 +84,16 @@ pub struct CreateChannelRequestBody {
     required_auth: Option<bool>,
 }
 
+#[derive(Deserialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
+pub struct UpdateChannelRequestBody {
+    #[schemars(example = "Demo".to_string())]
+    title: Option<String>,
+    #[schemars(example = false)]
+    disabled: Option<bool>,
+    #[schemars(example = false)]
+    required_auth: Option<bool>,
+}
+
 impl From<ChannelErrorRequest> for ApiError {
     fn from(value: ChannelErrorRequest) -> Self {
         match value {
@@ -116,6 +127,23 @@ impl CreateChannelRequestBody {
             self.disabled,
             user_id,
             self.required_auth.unwrap_or_default(),
+        ))
+    }
+}
+
+impl UpdateChannelRequestBody {
+    /// Converts the HTTP request body into a domain request.
+    fn try_into_domain(
+        &self,
+        user_id: i64,
+    ) -> Result<UpdateChannelRequest, ParseCreateChannelRequestError> {
+        let title = self.title.as_deref().unwrap_or("").to_string();
+        let title = ChannelTitle::new(title)?;
+        Ok(UpdateChannelRequest::new(
+            Some(title),
+            self.disabled,
+            self.required_auth,
+            user_id,
         ))
     }
 }
@@ -243,6 +271,49 @@ where
                 .example(ApiResponseBody::new_error(
                     StatusCode::NOT_FOUND,
                     "User not found".to_string(),
+                ))
+        })
+}
+/// Update [Channel].
+///
+/// # Responses
+///
+/// - 201 Updated: the [Channel] was successfully updated.
+/// - 422 Unprocessable entity: An [Channel] with the same name already exists.
+pub async fn update_channel<UB: UserService>(
+    State(state): State<AppState<UB>>,
+    Path(path): Path<SelectChannel>,
+    Extension(user): Extension<AuthUser>,
+    AppJson(body): AppJson<UpdateChannelRequestBody>,
+) -> Result<ApiSuccess<ChannelResponseData>, ApiError> {
+    let domain_req = body.try_into_domain(user.user_id)?;
+    state
+        .user_service
+        .update_channel_by_id(path.id, domain_req)
+        .await
+        .map_err(ApiError::from)
+        .map(|ref channel| ApiSuccess::new(StatusCode::OK, channel.into()))
+}
+
+pub fn update_channel_docs<UB>(op: TransformOperation) -> TransformOperation
+where
+    UB: UserService,
+{
+    op.description("Update Channel.")
+        .security_requirement("Bearer")
+        .response::<200, Json<ChannelResponseData>>()
+        .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Unauthorized - Invalid or missing token")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNAUTHORIZED,
+                    "Unauthorized access".to_string(),
+                ))
+        })
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Channel Title should be unique")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "Channel title already use, Please choose anther one".to_string(),
                 ))
         })
 }
