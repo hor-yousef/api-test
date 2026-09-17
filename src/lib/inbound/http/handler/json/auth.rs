@@ -11,9 +11,10 @@ use crate::{
     inbound::http::{
         AppState,
         handler::json::users::UserResponseData,
-        response::{ApiError, ApiSuccess},
+        response::{ApiError, ApiErrorData, ApiResponseBody, ApiSuccess},
     },
 };
+use aide::transform::TransformOperation;
 use axum::{Json, extract::State, http::StatusCode};
 use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
@@ -28,9 +29,11 @@ pub struct SessionResponseData {
     created_at: String,
     expires_at: String,
 }
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, JsonSchema)]
 pub struct LoginUserRequestBody {
+    #[schemars(example = "yousif0180@gmail.com".to_string())]
     email: String,
+    #[schemars(example = "Tu89vv66mm".to_string())]
     password: String,
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
@@ -125,4 +128,33 @@ pub async fn login_user<UB: UserService>(
             access_token: user.2.to_string(),
         },
     ))
+}
+
+pub fn login_docs<UB>(op: TransformOperation) -> TransformOperation
+where
+    UB: UserService,
+{
+    op.description("Create a User.")
+        .response::<200, Json<Vec<LoginUserResponseData>>>()
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Invalid Email")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "email address is invalid".to_string(),
+                ))
+        })
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Required Field")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "(email - password) can't be empty".to_string(),
+                ))
+        })
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Invalid identity")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "email or password invalid".to_string(),
+                ))
+        })
 }

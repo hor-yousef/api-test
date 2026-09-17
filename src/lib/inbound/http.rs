@@ -28,31 +28,35 @@ use crate::{
         http::{
             docs::docs_routes,
             handler::{
-                html::api_key_html::{
-                    api_key_html, api_keys_html, create_get_api_key_html, create_post_api_key_html,
-                    post_api_key_html,
+                html::{
+                    api_key_html::{
+                        api_key_html, api_keys_html, create_get_api_key_html,
+                        create_post_api_key_html, post_api_key_html,
+                    },
+                    auth_html::{login_html, login_html_submit, logout_html},
+                    channels_html::{channel_html, channels_html, post_channel_html},
+                    docs_html::get_docs,
+                    index_html::index_html,
+                    register_html::{post_register_user, register_user},
+                    session_html::sessions_html,
+                    users_html::{
+                        post_create_user_html, post_user_html, user_form_html, users_html,
+                    },
                 },
-                html::auth_html::{login_html, login_html_submit, logout_html},
-                html::channels_html::{channel_html, channels_html, post_channel_html},
-                html::docs_html::get_docs,
-                html::index_html::index_html,
-                html::register_html::{post_register_user, register_user},
-                html::session_html::sessions_html,
-                html::users_html::{
-                    post_create_user_html, post_user_html, user_form_html, users_html,
+                json::{
+                    api_key::{
+                        create_api_key, create_api_key_doc, get_api_key, get_api_key_doc,
+                        get_api_keys, get_api_keys_doc,
+                    },
+                    auth::{login_docs, login_user},
+                    channel::{
+                        create_channel, create_channels_docs, get_channel, get_channel_docs,
+                        get_channels, get_channels_docs, update_channel, update_channel_docs,
+                    },
+                    create_user::{create_user, create_user_docs},
+                    session::{get_sessions, get_sessions_docs, refresh_token, refresh_token_docs},
+                    users::{get_user, get_user_docs, get_users, get_users_docs},
                 },
-                json::api_key::{
-                    create_api_key, create_api_key_doc, get_api_key, get_api_key_doc, get_api_keys,
-                    get_api_keys_doc,
-                },
-                json::channel::{
-                    create_channel, create_channels_docs, get_channel, get_channel_docs,
-                    get_channels, get_channels_docs, update_channel, update_channel_docs,
-                },
-                json::create_user::create_user,
-                json::session::{get_sessions, get_sessions_docs, refresh_token},
-                json::user_login::login_user,
-                json::users::{get_user, get_user_docs, get_users, get_users_docs},
                 ws::{ws_handler, ws_publish},
             },
             response::{ApiError, ApiErrorData, ApiResponseBody},
@@ -209,9 +213,15 @@ impl HttpServer {
 }
 fn api_auth_routes<UB: UserService>() -> ApiRouter<AppState<UB>> {
     ApiRouter::new()
-        .route("/register", post(create_user::<UB>))
-        .route("/login", post(login_user::<UB>))
-        .route("/refresh-token", post(refresh_token::<UB>))
+        .api_route(
+            "/register",
+            post_with(create_user::<UB>, create_user_docs::<UB>),
+        )
+        .api_route("/login", post_with(login_user::<UB>, login_docs::<UB>))
+        .api_route(
+            "/refresh-token",
+            post_with(refresh_token::<UB>, refresh_token_docs::<UB>),
+        )
 }
 
 fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> ApiRouter<AppState<UB>> {

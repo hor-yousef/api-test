@@ -20,8 +20,9 @@ use crate::{
     },
 };
 
-#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[derive(Debug, PartialEq, Eq, Deserialize, JsonSchema)]
 pub struct RefreshTokenRequest {
+    #[schemars(example = "8yoXPIafap4mrP_vh0...".to_string())]
     refresh_token: String,
 }
 impl RefreshTokenRequest {
@@ -31,6 +32,7 @@ impl RefreshTokenRequest {
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct RefreshTokenResponse {
+    #[schemars(example = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ...".to_string())]
     access_token: String,
 }
 
@@ -63,7 +65,7 @@ impl From<GetSessionError> for ApiError {
     fn from(value: GetSessionError) -> Self {
         match &value {
             GetSessionError::FailToGenerateToken => ApiError::UnprocessableEntity(
-                "Fail to generate token, please try again".to_string(),
+                "Invalid session, Fail to generate token, please try again".to_string(),
             ),
             GetSessionError::InvalidRefreshToken => ApiError::Unauthorized(
                 "Invalid refresh token, Login again to get valid token".to_string(),
@@ -96,6 +98,28 @@ pub async fn refresh_token<UB: UserService>(
             },
         )),
     }
+}
+
+pub fn refresh_token_docs<UB>(op: TransformOperation) -> TransformOperation
+where
+    UB: UserService,
+{
+    op.description("Create a User.")
+        .response::<200, Json<Vec<RefreshTokenResponse>>>()
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("refresh_token Required")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "refresh_token can't by empty".to_string(),
+                ))
+        })
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Invalid session")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "Invalid session, Fail to generate token, please try againr".to_string(),
+                ))
+        })
 }
 
 // Get All Session

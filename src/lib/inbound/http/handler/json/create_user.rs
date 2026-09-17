@@ -1,4 +1,5 @@
-use axum::{extract::State, http::StatusCode};
+use aide::transform::TransformOperation;
+use axum::{Json, extract::State, http::StatusCode};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -14,24 +15,34 @@ use crate::{
     },
     inbound::http::{
         AppState,
-        response::{ApiError, ApiSuccess, AppJson},
+        response::{ApiError, ApiErrorData, ApiResponseBody, ApiSuccess, AppJson},
     },
 };
 
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, JsonSchema)]
 pub struct CreateUserRequestBody {
+    #[schemars(example = "Yousef".to_string())]
     pub first_name: String,
+    #[schemars(example = Some("Ahmed".to_string()))]
     pub last_name: Option<String>,
+    #[schemars(example = "yousif0180@gmail.com".to_string())]
     pub email: String,
+    #[schemars(example = "Tu89vv66mm".to_string())]
     pub password: String,
+    #[schemars(example = "Yousef".to_string())]
     pub username: String,
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct CreateUserResponseData {
+    #[schemars(example = 101)]
     pub id: i64,
+    #[schemars(example = "Yousef".to_string())]
     pub username: String,
+    #[schemars(example = "Yousef".to_string())]
     pub first_name: String,
+    #[schemars(example = Some("Ahmed".to_string()))]
     pub last_name: Option<String>,
+    #[schemars(example = "yousif0180@gmail.com".to_string())]
     pub email: String,
     pub password: String,
 }
@@ -144,5 +155,40 @@ pub async fn create_user<UB: UserService>(
         .map(|ref user| {
             // let data = CreateUserRequestBody
             ApiSuccess::new(StatusCode::CREATED, user.into())
+        })
+}
+pub fn create_user_docs<UB>(op: TransformOperation) -> TransformOperation
+where
+    UB: UserService,
+{
+    op.description("Create a User.")
+        .response::<200, Json<Vec<CreateUserResponseData>>>()
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Email should be unique")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "this mail already register".to_string(),
+                ))
+        })
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Username should be unique")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "this username already register".to_string(),
+                ))
+        })
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Invalid Email")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "email address is invalid".to_string(),
+                ))
+        })
+        .response_with::<422, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Required Field")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "(First name - Username - password) can't be empty".to_string(),
+                ))
         })
 }
