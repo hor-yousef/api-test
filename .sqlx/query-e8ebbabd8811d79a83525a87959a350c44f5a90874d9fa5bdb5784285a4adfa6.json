@@ -1,0 +1,20 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            update session\n            set\n                expires_at = CURRENT_TIMESTAMP\n            where\n                id = $1\n                and\n                    user_id = $2\n            returning id as \"id!: i32\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!: i32",
+        "ordinal": 0,
+        "type_info": "Null"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "e8ebbabd8811d79a83525a87959a350c44f5a90874d9fa5bdb5784285a4adfa6"
+}

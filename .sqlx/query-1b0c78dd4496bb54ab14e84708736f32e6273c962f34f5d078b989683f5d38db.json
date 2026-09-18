@@ -1,0 +1,20 @@
+{
+  "db_name": "SQLite",
+  "query": "select count(1) as \"channel_count!:i64\" from channel",
+  "describe": {
+    "columns": [
+      {
+        "name": "channel_count!:i64",
+        "ordinal": 0,
+        "type_info": "Integer"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1b0c78dd4496bb54ab14e84708736f32e6273c962f34f5d078b989683f5d38db"
+}

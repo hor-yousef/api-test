@@ -1,6 +1,10 @@
 pub mod jwt_token;
+pub mod moka_session;
 pub mod password_hash;
+#[cfg(feature = "postgres")]
 pub mod postgres;
 pub mod prometheus;
 pub mod redis_catching;
 pub mod redis_session;
+#[cfg(feature = "sqlite")]
+pub mod sqlite;

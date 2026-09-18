@@ -1,0 +1,20 @@
+{
+  "db_name": "SQLite",
+  "query": "select count(1) as \"user_count!:i64\" from users",
+  "describe": {
+    "columns": [
+      {
+        "name": "user_count!:i64",
+        "ordinal": 0,
+        "type_info": "Integer"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "418a7b02b3a91f1f830fab2353fe4d25772579942435025d3f0f2ab09bd69049"
+}

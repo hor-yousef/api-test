@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            Select\n                id as \"id!: i64\",\n                user_id,\n                session_token,\n                created_at,\n                expires_at,\n                COUNT(1) OVER () as \"c!: i64\"\n            from\n                session\n            where\n                user_id = $1\n            order by id asc\n            LIMIT 10 OFFSET $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!: i64",
+        "ordinal": 0,
+        "type_info": "Null"
+      },
+      {
+        "name": "user_id",
+        "ordinal": 1,
+        "type_info": "Integer"
+      },
+      {
+        "name": "session_token",
+        "ordinal": 2,
+        "type_info": "Text"
+      },
+      {
+        "name": "created_at",
+        "ordinal": 3,
+        "type_info": "Datetime"
+      },
+      {
+        "name": "expires_at",
+        "ordinal": 4,
+        "type_info": "Datetime"
+      },
+      {
+        "name": "c!: i64",
+        "ordinal": 5,
+        "type_info": "Null"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true,
+      false,
+      false,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "8b6961105764bef82dedf399e8c256912f0cf287a5e9e4a9d2a5f571aecd3401"
+}

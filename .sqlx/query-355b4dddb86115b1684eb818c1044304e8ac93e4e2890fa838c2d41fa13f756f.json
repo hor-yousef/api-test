@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            SELECT\n                id as \"id!: i64\",\n                title,\n                disabled AS \"disabled: bool\",\n                user_id,\n                required_auth,\n                0 as \"total!: i64\"\n            FROM\n                channel",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!: i64",
+        "ordinal": 0,
+        "type_info": "Null"
+      },
+      {
+        "name": "title",
+        "ordinal": 1,
+        "type_info": "Text"
+      },
+      {
+        "name": "disabled: bool",
+        "ordinal": 2,
+        "type_info": "Bool"
+      },
+      {
+        "name": "user_id",
+        "ordinal": 3,
+        "type_info": "Integer"
+      },
+      {
+        "name": "required_auth",
+        "ordinal": 4,
+        "type_info": "Bool"
+      },
+      {
+        "name": "total!: i64",
+        "ordinal": 5,
+        "type_info": "Integer"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      true,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "355b4dddb86115b1684eb818c1044304e8ac93e4e2890fa838c2d41fa13f756f"
+}

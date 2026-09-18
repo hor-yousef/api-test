@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT\n                    id as \"id!: i64\",\n                    title,\n                    disabled AS \"disabled: bool\",\n                    user_id,\n                    required_auth,\n                    total.c as total\n                FROM\n                    channel\n                cross join (\n                    select count(1) as c\n                    from channel\n                    where\n                        user_id = $1\n                ) total\n                where\n                    user_id = $1\n                order by id asc\n                LIMIT 10 OFFSET $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!: i64",
+        "ordinal": 0,
+        "type_info": "Null"
+      },
+      {
+        "name": "title",
+        "ordinal": 1,
+        "type_info": "Text"
+      },
+      {
+        "name": "disabled: bool",
+        "ordinal": 2,
+        "type_info": "Bool"
+      },
+      {
+        "name": "user_id",
+        "ordinal": 3,
+        "type_info": "Integer"
+      },
+      {
+        "name": "required_auth",
+        "ordinal": 4,
+        "type_info": "Bool"
+      },
+      {
+        "name": "total",
+        "ordinal": 5,
+        "type_info": "Integer"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      true,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "35a8905c588d8633e0f8a48148c3696fc9ae3e16be3d9bd10a7b862efb18472c"
+}

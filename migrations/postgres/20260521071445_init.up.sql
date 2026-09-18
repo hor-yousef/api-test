@@ -20,9 +20,10 @@ CREATE TABLE user_key (
 -- 3. Channel
 CREATE TABLE channel (
     id BIGSERIAL PRIMARY KEY,
-    title TEXT NOT NULL,
+    title TEXT NOT NULL UNIQUE,
     disabled BOOLEAN DEFAULT FALSE,
     user_id BIGINT NOT NULL,
+    required_auth BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT fk_user_channels_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 

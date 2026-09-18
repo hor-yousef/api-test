@@ -1,0 +1,20 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            update users\n            set\n                first_name = COALESCE($2, first_name),\n                last_name = COALESCE($3, last_name)\n            where id = $1\n            returning id as \"id!: i64\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!: i64",
+        "ordinal": 0,
+        "type_info": "Null"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "d45571722c71c66c2cc17e251af7eedd925e2223d89ef6d400251d0e3dd90b75"
+}

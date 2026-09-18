@@ -1,5 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
+#[cfg(feature = "sqlite")]
+use api::outbound::sqlite;
 use api::{
     config::Config,
     domain::channels::services::Service,
@@ -8,8 +10,8 @@ use api::{
         websocket_channel::InMemoryChannelBroker,
     },
     outbound::{
-        jwt_token::JWTTokenAuthentication, password_hash::PasswordHash, postgres::PostgreSQL,
-        prometheus::Prometheus, redis_catching::RedisCatching, redis_session::RedisSessionPool,
+        jwt_token::JWTTokenAuthentication, password_hash::PasswordHash, prometheus::Prometheus,
+        redis_catching::RedisCatching, redis_session::RedisSessionPool,
     },
 };
 
@@ -23,7 +25,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::from_env()?;
     tracing_subscriber::fmt::init();
     // PostgreSQL
-    let postgres = PostgreSQL::new(&config.database_url).await?;
+    #[cfg(feature = "postgres")]
+    let db = postgres::PostgreSQL::new(&config.database_url).await?;
+    #[cfg(feature = "sqlite")]
+    let db = sqlite::Sqlite::new(&config.database_url).await?;
     // Other services
     let prometheus = Prometheus::new();
     let pass_hash = PasswordHash::new(config.password_salt);
@@ -35,15 +40,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing::info!("AFTER RedisCatching");
     // Domain Service
     tracing::info!("BEFORE Service::new");
-    let user_ser = Service::new(
-        postgres,
-        prometheus,
-        pass_hash,
-        jwt_auth,
-        Arc::clone(&ws),
-        catch,
-    )
-    .await;
+    let user_ser = Service::new(db, prometheus, pass_hash, jwt_auth, Arc::clone(&ws), catch).await;
     tracing::info!("AFTER Service::new");
     // HTTP Server Config
     let http_server_cfg = HttpServerConfig {

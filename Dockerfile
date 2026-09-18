@@ -29,6 +29,8 @@ COPY --from=builder /app/target/release/api_server ./api_server
 
 COPY --from=builder /app/templates ./templates
 
+VOLUME ["/app/data"]
+
 EXPOSE 8080
 
 ENTRYPOINT ["/app/api_server"]
