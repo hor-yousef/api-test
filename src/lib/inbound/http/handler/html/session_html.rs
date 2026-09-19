@@ -3,16 +3,13 @@ use axum::{
     extract::{Query, State},
     response::Html,
 };
-use axum_session::Session;
+use axum_session::{Session, SessionAnyPool};
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
 use crate::{
     domain::channels::{
-        models::{
-            base::{AppSessionPool, ErrorType},
-            user::Session as LocalSession,
-        },
+        models::{base::ErrorType, user::Session as LocalSession},
         ports::UserService,
     },
     inbound::http::AppState,
@@ -39,7 +36,7 @@ pub struct SessionsQuery {
 pub async fn sessions_html<US: UserService>(
     State(state): State<AppState<US>>,
     Query(para): Query<SessionsQuery>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
 ) -> Html<String> {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {

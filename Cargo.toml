@@ -34,6 +34,7 @@ redis = { version = "1.6.0", default-features = false, features = [
     "tokio-rustls-comp",
     "bb8"
 ], optional = true }
+regex = "1.13.1"
 # schemars = "0.9.0"
 schemars = { version = "0.9.0", features = ["chrono04"] }
 serde = {version = "1.0.228", features = ["derive"]}

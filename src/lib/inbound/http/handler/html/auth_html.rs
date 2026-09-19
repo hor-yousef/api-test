@@ -6,16 +6,13 @@ use axum::{
     extract::State,
     response::{Html, IntoResponse, Redirect},
 };
-use axum_session::Session;
+use axum_session::{Session, SessionAnyPool};
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
 use crate::{
     domain::channels::{
-        models::{
-            base::AppSessionPool,
-            user::{GetUserRequest, Password, PasswordError, SessionCreateRequest, Token},
-        },
+        models::user::{GetUserRequest, Password, PasswordError, SessionCreateRequest, Token},
         ports::UserService,
     },
     inbound::http::AppState,
@@ -54,7 +51,7 @@ impl LoginFormRequest {
 
 pub async fn login_html_submit<US: UserService>(
     State(state): State<AppState<US>>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
     Form(form): Form<LoginFormRequest>,
 ) -> impl IntoResponse {
     let domain_req = form.try_into_domain();
@@ -115,7 +112,7 @@ pub async fn login_html_submit<US: UserService>(
 
 pub async fn logout_html<US: UserService>(
     State(state): State<AppState<US>>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
 ) -> impl IntoResponse {
     let user_id: i32 = session.get("user_id").unwrap_or(0).into();
     let session_id: i32 = session.get("session_id").unwrap_or(0).into();

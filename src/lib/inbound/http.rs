@@ -163,7 +163,7 @@ impl HttpServer {
         user_service: Arc<impl UserService>,
         config: HttpServerConfig<'_>,
         websocket_channel: Arc<InMemoryChannelBroker>,
-        redis_client: SessionStore<SessionAnyPool>,
+        session: SessionStore<SessionAnyPool>,
     ) -> Result<Self, std::io::Error> {
         let trace_layers = tower_http::trace::TraceLayer::new_for_http().make_span_with(
             |request: &axum::extract::Request<_>| {
@@ -182,7 +182,7 @@ impl HttpServer {
         let mut api = OpenApi::default();
         let router = ApiRouter::new()
             .nest_api_service("/docs", docs_routes(state.clone()))
-            .merge(ui_route(redis_client))
+            .merge(ui_route(session))
             .nest(
                 "/api/v1",
                 ApiRouter::new()

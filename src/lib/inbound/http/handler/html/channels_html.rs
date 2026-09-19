@@ -7,13 +7,13 @@ use axum::{
     http::Uri,
     response::{Html, IntoResponse, Redirect},
 };
-use axum_session::Session;
+use axum_session::{Session, SessionAnyPool};
 use serde::Deserialize;
 
 use crate::{
     domain::channels::{
         models::{
-            base::{AppSessionPool, ErrorType},
+            base::ErrorType,
             channel::{
                 Channel, ChannelErrorRequest, ChannelTitle, ChannelTitleError,
                 CreateChannelRequest, UpdateChannelRequest,
@@ -50,7 +50,7 @@ pub struct ChannelsQuery {
 pub async fn channels_html<US: UserService>(
     State(state): State<AppState<US>>,
     Query(para): Query<ChannelsQuery>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
 ) -> Html<String> {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
@@ -136,7 +136,7 @@ pub struct ChannelQuery {
 pub async fn channel_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<ChannelPath>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
     Query(params): Query<ChannelQuery>,
     uri: Uri,
 ) -> Html<String> {
@@ -263,7 +263,7 @@ impl ChannelRequestForm {
 pub async fn post_channel_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<ChannelPath>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
     uri: Uri,
     Form(form): Form<ChannelRequestForm>,
 ) -> impl IntoResponse {

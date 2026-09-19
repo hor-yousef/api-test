@@ -1,11 +1,8 @@
 use askama::Template;
 use axum::{extract::State, response::Html};
-use axum_session::Session;
+use axum_session::{Session, SessionAnyPool};
 
-use crate::{
-    domain::channels::{models::base::AppSessionPool, ports::UserService},
-    inbound::http::AppState,
-};
+use crate::{domain::channels::ports::UserService, inbound::http::AppState};
 
 #[derive(Template)]
 #[template(path = "index.html")]
@@ -16,7 +13,7 @@ struct LoginTemplate<'a> {
 
 pub async fn index_html<US: UserService>(
     State(_): State<AppState<US>>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
 ) -> Html<String> {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     let html = LoginTemplate {

@@ -3,12 +3,9 @@ use axum::{
     extract::State,
     response::{Html, IntoResponse},
 };
-use axum_session::Session;
+use axum_session::{Session, SessionAnyPool};
 
-use crate::{
-    domain::channels::{models::base::AppSessionPool, ports::UserService},
-    inbound::http::AppState,
-};
+use crate::{domain::channels::ports::UserService, inbound::http::AppState};
 
 #[derive(Template)]
 #[template(path = "docs.html")]
@@ -19,7 +16,7 @@ struct DocsTemplate<'a> {
 
 pub async fn get_docs<US>(
     State(_): State<AppState<US>>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
 ) -> impl IntoResponse
 where
     US: UserService,

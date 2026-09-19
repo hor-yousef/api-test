@@ -1,7 +1,9 @@
-use std::{sync::Arc, time::Duration};
+use std::sync::Arc;
 
 #[cfg(feature = "sqlite")]
 use api::outbound::sqlite;
+#[cfg(feature = "moka-catch")]
+use api::outbound::{moka_catching::MokaCatching, moka_session::MokaSessionPool};
 use api::{
     config::Config,
     domain::channels::services::Service,
@@ -16,10 +18,7 @@ use api::{
 
 #[cfg(feature = "redis-catch")]
 use api::outbound::{redis_catching::RedisCatching, redis_session::RedisSessionPool};
-#[cfg(feature = "redis-catch")]
 use axum_session::{SessionAnyPool, SessionConfig, SessionStore};
-#[cfg(feature = "redis-catch")]
-use redis::AsyncConnectionConfig;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -38,7 +37,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let jwt_auth = JWTTokenAuthentication::new(config.jwt_token_secret);
     // Redis Catching
     tracing::info!("BEFORE RedisCatching");
+    #[cfg(feature = "redis-catch")]
     let catch = RedisCatching::new(config.redis_client.clone()).await?;
+    #[cfg(feature = "moka-catch")]
+    let catch = MokaCatching::new(64);
     tracing::info!("AFTER RedisCatching");
     // Domain Service
     tracing::info!("BEFORE Service::new");
@@ -50,22 +52,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     // Redis Session Connection
     tracing::info!("BEFORE Redis Session Connection");
+    #[cfg(feature = "redis-catch")]
     let redis_client = redis::Client::open(config.redis_client.clone()).expect("Invalid Redis URL");
-    let timeout = Duration::from_secs(5);
-    let redis_config = AsyncConnectionConfig::new()
-        .set_connection_timeout(Some(timeout))
-        .set_response_timeout(Some(timeout));
-    let redis_connection = redis_client
-        .get_multiplexed_async_connection_with_config(&redis_config)
-        .await?;
+
     tracing::info!("Redis session connection established");
-    // Test Redis Connection
-    let mut test_connection = redis_connection.clone();
-    let pong: String = redis::cmd("PING").query_async(&mut test_connection).await?;
-    tracing::info!("Redis PING = {}", pong);
     // Axum Session Store
-    let redis_session_pool = RedisSessionPool::new(redis_client.clone());
-    let session_pool = SessionAnyPool::new(redis_session_pool);
+    #[cfg(feature = "redis-catch")]
+    let session_pool = RedisSessionPool::new(redis_client.clone());
+    #[cfg(feature = "moka-catch")]
+    let session_pool = MokaSessionPool::new(64);
+
+    let session_pool = SessionAnyPool::new(session_pool);
     let session_config = SessionConfig::default();
     let session_store =
         SessionStore::<SessionAnyPool>::new(Some(session_pool), session_config).await?;

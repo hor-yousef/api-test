@@ -6,14 +6,14 @@ use axum::{
     extract::{Path, Query, State},
     response::{Html, IntoResponse, Redirect},
 };
-use axum_session::Session;
+use axum_session::{Session, SessionAnyPool};
 use chrono::{DateTime, NaiveDateTime, Utc};
 use serde::Deserialize;
 
 use crate::{
     domain::channels::{
         models::{
-            base::{AppSessionPool, ErrorType},
+            base::ErrorType,
             user::{APIKey, APIKeyError, APIKeyTitle, CreateAPIKeyRequest, UpdateAPIKeyRequest},
         },
         ports::UserService,
@@ -49,7 +49,7 @@ pub struct APIKeysQuery {
 pub async fn api_keys_html<US: UserService>(
     State(state): State<AppState<US>>,
     Query(para): Query<APIKeysQuery>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
 ) -> Html<String> {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
@@ -136,7 +136,7 @@ pub struct APIKeyQuery {
 pub async fn api_key_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<APIKeyPath>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
     Query(params): Query<APIKeyQuery>,
 ) -> Html<String> {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
@@ -246,7 +246,7 @@ impl APIKeyRequestForm {
     }
 }
 pub async fn create_get_api_key_html<US: UserService>(
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
 ) -> impl IntoResponse {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     if user_id == 0 {
@@ -309,7 +309,7 @@ impl CreateAPIKeyRequestForm {
 }
 pub async fn create_post_api_key_html<US: UserService>(
     State(state): State<AppState<US>>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
     Form(form): Form<CreateAPIKeyRequestForm>,
 ) -> impl IntoResponse {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
@@ -375,7 +375,7 @@ pub async fn create_post_api_key_html<US: UserService>(
 pub async fn post_api_key_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<APIKeyPath>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
     Form(form): Form<APIKeyRequestForm>,
 ) -> impl IntoResponse {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();

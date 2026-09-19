@@ -4,13 +4,13 @@ use axum::{
     extract::{Path, Query, State},
     response::{Html, IntoResponse, Redirect},
 };
-use axum_session::Session;
+use axum_session::{Session, SessionAnyPool};
 use serde::Deserialize;
 
 use crate::{
     domain::channels::{
         models::{
-            base::{AppSessionPool, ErrorType},
+            base::ErrorType,
             user::{
                 EmailAddress, FirstName, GetUserError, LastName, Password, UserCreateRequest,
                 UserError, UserUpdateRequest, Username, ViewUserDate,
@@ -54,7 +54,7 @@ pub struct UsersQuery {
 pub async fn users_html<US: UserService>(
     State(state): State<AppState<US>>,
     Query(para): Query<UsersQuery>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
 ) -> Html<String> {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
     let username: String = session.get("username").unwrap_or("".to_string());
@@ -127,7 +127,7 @@ pub struct UserFormQuery {
 pub async fn user_form_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<UserFormPath>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
     Query(params): Query<UserFormQuery>,
 ) -> Html<String> {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
@@ -253,7 +253,7 @@ impl UserUpdateRequestForm {
 
 pub async fn post_create_user_html<US: UserService>(
     State(state): State<AppState<US>>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
     Form(form): Form<CreateUserRequestForm>,
 ) -> impl IntoResponse {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
@@ -320,7 +320,7 @@ pub async fn post_create_user_html<US: UserService>(
 pub async fn post_user_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<UserFormPath>,
-    session: Session<AppSessionPool>,
+    session: Session<SessionAnyPool>,
     Form(form): Form<UserUpdateRequestForm>,
 ) -> impl IntoResponse {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
