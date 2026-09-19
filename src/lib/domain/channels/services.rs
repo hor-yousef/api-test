@@ -169,7 +169,9 @@ where
         if let Ok(ref channel) = result {
             self.broker.update_broker_channel(channel).await;
         }
-        self.catching.reset_catching_key("channels:page:*").await;
+        self.catching
+            .reset_catching_key(&format!("channels:{}:page:*", channel_request.user_id))
+            .await;
         result
     }
     async fn verify_identity(&self, token: &Token) -> Result<(i64, i32), AuthenticationTokenError> {
@@ -180,7 +182,7 @@ where
         page: i64,
         user_id: i64,
     ) -> Result<(Vec<Channel>, i64), ChannelErrorRequest> {
-        let key = format!("channels:page:{}", page);
+        let key = format!("channels:{}:page:{}", user_id, page);
         match self.catching.get_channels(&key).await {
             Ok((channels, total)) => {
                 let len = total;
@@ -209,7 +211,9 @@ where
     ) -> Result<APIKey, APIKeyError> {
         let result = self.repo.create_api_key(api_key_request).await;
         if let Ok(_) = result {
-            self.catching.reset_catching_key("channels:page:*").await;
+            self.catching
+                .reset_catching_key(&format!("api-keys:{}:page:*", api_key_request.user_id))
+                .await;
         }
         result
     }
@@ -248,7 +252,7 @@ where
         page: u32,
         user_id: i64,
     ) -> Result<(Vec<APIKey>, i64), APIKeyError> {
-        let key = format!("channels:page:{}", page);
+        let key = format!("api-keys:{}:page:{}", user_id, page);
         match self.catching.get_api_keys(&key).await {
             Ok(api_keys) => {
                 let len = api_keys.len() as i64;
@@ -324,11 +328,17 @@ where
             },
         }
     }
-    async fn delete_channel_by_id(&self, id: u32) -> Result<bool, ChannelErrorRequest> {
+    async fn delete_channel_by_id(
+        &self,
+        id: u32,
+        user_id: i64,
+    ) -> Result<bool, ChannelErrorRequest> {
         match self.repo.delete_channel_by_id(id.into()).await {
             Err(err) => Err(err),
             Ok(data) => {
-                self.catching.reset_catching_key("channels:page:*").await;
+                self.catching
+                    .reset_catching_key(&format!("channels:{}:page:*", user_id))
+                    .await;
                 Ok(data)
             }
         }
@@ -338,10 +348,13 @@ where
         id: u32,
         request: UpdateChannelRequest,
     ) -> Result<Channel, ChannelErrorRequest> {
+        let user_id = request.user_id.clone();
         match self.repo.update_channel_by_id(id.into(), request).await {
             Err(err) => Err(err),
             Ok(data) => {
-                self.catching.reset_catching_key("channels:page:*").await;
+                self.catching
+                    .reset_catching_key(&format!("channels:{}:page:*", user_id))
+                    .await;
                 Ok(data)
             }
         }

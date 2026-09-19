@@ -115,7 +115,7 @@ mod tests {
         async fn get_valid_api_key_details(&self, _: Uuid) -> Result<APIKey, APIKeyError> {
             todo!()
         }
-        async fn delete_channel_by_id(&self, _: u32) -> Result<bool, ChannelErrorRequest> {
+        async fn delete_channel_by_id(&self, _: u32, _: i64) -> Result<bool, ChannelErrorRequest> {
             todo!()
         }
         async fn update_channel_by_id(

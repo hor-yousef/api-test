@@ -6,17 +6,20 @@ use axum::{
     extract::State,
     response::{Html, IntoResponse, Redirect},
 };
-use axum_session::{Session, SessionAnyPool};
+use axum_session::Session;
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use thiserror::Error;
 
 use crate::{
     domain::channels::{
-        models::user::{
-            EmailAddress, EmailAddressError, FirstName, FirstNameError, LastName, Password,
-            PasswordError, PasswordHashingError, SessionCreateRequest, Token, UserCreateRequest,
-            UserError, Username, UsernameError,
+        models::{
+            base::AppSessionPool,
+            user::{
+                EmailAddress, EmailAddressError, FirstName, FirstNameError, LastName, Password,
+                PasswordError, PasswordHashingError, SessionCreateRequest, Token,
+                UserCreateRequest, UserError, Username, UsernameError,
+            },
         },
         ports::UserService,
     },
@@ -29,7 +32,7 @@ pub struct RegisterTemplate {
     pub page_title: &'static str,
     pub register_result: String,
 }
-pub async fn register_user<US>(_: Session<SessionAnyPool>) -> impl IntoResponse
+pub async fn register_user<US>(_: Session<AppSessionPool>) -> impl IntoResponse
 where
     US: UserService,
 {
@@ -128,7 +131,7 @@ impl RegisterForm {
 
 pub async fn post_register_user<US>(
     State(state): State<AppState<US>>,
-    session: Session<SessionAnyPool>,
+    session: Session<AppSessionPool>,
     Form(form): Form<RegisterForm>,
 ) -> impl IntoResponse
 where

@@ -1,10 +1,15 @@
 pub mod jwt_token;
+#[cfg(feature = "moka-catch")]
+pub mod moka_catching;
+#[cfg(feature = "moka-catch")]
 pub mod moka_session;
 pub mod password_hash;
 #[cfg(feature = "postgres")]
 pub mod postgres;
 pub mod prometheus;
+#[cfg(feature = "redis-catch")]
 pub mod redis_catching;
+#[cfg(feature = "redis-catch")]
 pub mod redis_session;
 #[cfg(feature = "sqlite")]
 pub mod sqlite;

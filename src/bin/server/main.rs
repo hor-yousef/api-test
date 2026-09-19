@@ -11,12 +11,14 @@ use api::{
     },
     outbound::{
         jwt_token::JWTTokenAuthentication, password_hash::PasswordHash, prometheus::Prometheus,
-        redis_catching::RedisCatching, redis_session::RedisSessionPool,
     },
 };
 
+#[cfg(feature = "redis-catch")]
+use api::outbound::{redis_catching::RedisCatching, redis_session::RedisSessionPool};
+#[cfg(feature = "redis-catch")]
 use axum_session::{SessionAnyPool, SessionConfig, SessionStore};
-
+#[cfg(feature = "redis-catch")]
 use redis::AsyncConnectionConfig;
 
 #[tokio::main]
