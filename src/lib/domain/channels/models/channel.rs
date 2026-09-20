@@ -3,9 +3,9 @@ use std::fmt::Display;
 use thiserror::Error;
 
 #[derive(Clone, Debug)]
-pub struct ChannelMessage {
+pub struct ChannelMessage<T> {
     pub channel: String,
-    pub content: String,
+    pub content: T,
 }
 #[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Default)]
 pub struct ChannelTitle(String);

@@ -4,7 +4,7 @@ use std::sync::Arc;
 use aide::{
     axum::{
         ApiRouter,
-        routing::{get_with, post_with},
+        routing::{ApiMethodRouter, get_with, post_with},
     },
     openapi::{OpenApi, Tag},
     transform::TransformOpenApi,
@@ -57,7 +57,7 @@ use crate::{
                     session::{get_sessions, get_sessions_docs, refresh_token, refresh_token_docs},
                     users::{get_user, get_user_docs, get_users, get_users_docs},
                 },
-                ws::{ws_handler, ws_publish},
+                ws::{ws_docs, ws_handler, ws_publish, ws_publish_docs},
             },
             response::{ApiError, ApiErrorData, ApiResponseBody},
         },
@@ -260,11 +260,18 @@ fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> ApiRouter<AppState<UB>> {
 fn ws_route<UB: UserService>(
     broker: Arc<InMemoryChannelBroker>,
     service: Arc<UB>,
-) -> Router<AppState<UB>> {
+) -> ApiRouter<AppState<UB>> {
     let ser = Arc::clone(&service);
-    Router::new()
-        .route("/ws/{channel}", post(ws_publish::<UB>))
-        .route("/ws/sub/{channel}", get(ws_handler::<UB>))
+    ApiRouter::new()
+        .api_route(
+            "/ws/{channel}",
+            post_with(ws_publish::<UB>, ws_publish_docs::<UB>),
+        )
+        .api_route_with(
+            "/ws/sub/{channel}",
+            ApiMethodRouter::from(get(ws_handler::<UB>)),
+            ws_docs,
+        )
         .layer(middleware::from_fn(move |mut req: Request<Body>, next| {
             let b = Arc::clone(&broker);
             let s = Arc::clone(&ser);

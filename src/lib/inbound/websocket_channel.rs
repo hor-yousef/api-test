@@ -5,6 +5,7 @@ use std::{
 };
 
 use futures_util::Stream;
+use serde::Serialize;
 use tokio::sync::broadcast;
 use tokio_stream::{StreamExt, wrappers::BroadcastStream};
 
@@ -50,12 +51,10 @@ impl InMemoryChannelBroker {
         self.channels.read().unwrap().get(channel).cloned()
     }
 
-    pub fn publish(&self, message: &ChannelMessage) -> Result<(), String> {
+    pub fn publish<T: Serialize>(&self, message: &ChannelMessage<T>) -> Result<(), String> {
         let tx = self.get_or_create(&message.channel, false);
-        let message = &message.content;
-        tx.1.send(message.clone())
-            .map(|_| ())
-            .map_err(|e| e.to_string())
+        let data = serde_json::to_string(&message.content).map_err(|e| e.to_string())?;
+        tx.1.send(data).map(|_| ()).map_err(|e| e.to_string())
     }
 
     pub fn subscribe(&self, channel: &str) -> Pin<Box<dyn Stream<Item = String> + Send + 'static>> {
