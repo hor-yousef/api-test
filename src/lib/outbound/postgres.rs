@@ -53,8 +53,8 @@ impl PostgreSQL {
         tracing::info!("PgConnectOptions parsed");
 
         let conn = PgPool::connect_with(opts).await?;
-
-        tracing::info!("PostgreSQL pool connected");
+        sqlx::migrate!("./migrations/postgres").run(&conn).await?;
+        tracing::info!("PostgreSQL pool connected & migrate");
 
         Ok(PostgreSQL { conn })
     }

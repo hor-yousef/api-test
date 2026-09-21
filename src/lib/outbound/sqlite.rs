@@ -1,4 +1,4 @@
-use std::str::FromStr;
+use std::{path::Path, str::FromStr};
 
 use chrono::{DateTime, Utc};
 use sqlx::{
@@ -47,6 +47,12 @@ impl Sqlite {
     pub async fn new(path: &str) -> Result<Sqlite, Error> {
         tracing::info!("Connecting to Sqlite...");
 
+        if Path::new(path).exists() {
+            tracing::info!("SQLite database found: {}", path);
+        } else {
+            tracing::info!("SQLite database not found, creating: {}", path);
+            std::fs::create_dir_all("./db")?;
+        }
         let opts = SqliteConnectOptions::from_str(path)?
             .statement_cache_capacity(0)
             .create_if_missing(true);
@@ -54,8 +60,9 @@ impl Sqlite {
         tracing::info!("PgConnectOptions parsed");
 
         let conn = SqlitePool::connect_with(opts).await?;
+        sqlx::migrate!("./migrations/sqlite").run(&conn).await?;
 
-        tracing::info!("Sqlite pool connected");
+        tracing::info!("Sqlite pool connected & migrate");
 
         Ok(Sqlite { conn })
     }

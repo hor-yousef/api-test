@@ -18,7 +18,7 @@ impl Config {
     pub fn from_env() -> Result<Config, Box<dyn error::Error>> {
         let server_port = load_env(SERVER_PORT_KEY).unwrap_or("8080".to_string());
         let database_url =
-            load_env(DATABASE_URL_KEY).unwrap_or("sqlite:unlimited_channel.db".to_string());
+            load_env(DATABASE_URL_KEY).unwrap_or("sqlite:./db/unlimited_channel.db".to_string());
         let password_salt =
             load_env(PASSWORD_SALT_KEY).unwrap_or("c29tZXNlY3JldHZhbHVl".to_string());
         let jwt_token_secret =

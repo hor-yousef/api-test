@@ -5,6 +5,7 @@ WORKDIR /app
 
 COPY Cargo.toml Cargo.lock ./
 COPY .sqlx ./.sqlx
+COPY migrations ./migrations
 
 RUN mkdir -p src/bin/server src/lib \
     && echo 'pub fn dummy() {}' > src/lib/lib.rs \
@@ -29,7 +30,7 @@ COPY --from=builder /app/target/release/api_server ./api_server
 
 COPY --from=builder /app/templates ./templates
 
-VOLUME ["/app/data"]
+VOLUME ["/app/db"]
 
 EXPOSE 8080
 
