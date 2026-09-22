@@ -12,7 +12,8 @@ mod tests {
         domain::channels::{
             models::{
                 channel::{
-                    Channel, ChannelErrorRequest, CreateChannelRequest, UpdateChannelRequest,
+                    Channel, ChannelErrorRequest, ChannelTitle, CreateChannelRequest,
+                    UpdateChannelRequest,
                 },
                 user::{
                     APIKey, APIKeyError, AuthenticationTokenError, CreateAPIKeyRequest,
@@ -39,6 +40,8 @@ mod tests {
     #[derive(Clone)]
     struct MokeUserService {
         create_user_result: Arc<std::sync::Mutex<Result<User, UserError>>>,
+        create_channel_result: Arc<std::sync::Mutex<Result<Channel, ChannelErrorRequest>>>,
+        create_api_key_result: Arc<std::sync::Mutex<Result<APIKey, APIKeyError>>>,
         get_all_user_result: Arc<std::sync::Mutex<Vec<ViewUserDate>>>,
     }
 
@@ -70,7 +73,10 @@ mod tests {
             &self,
             _: &CreateChannelRequest,
         ) -> Result<Channel, ChannelErrorRequest> {
-            todo!()
+            let mut guard = self.create_channel_result.lock().unwrap();
+            let mut result = Err(ChannelErrorRequest::Unknown("substitute error".into()));
+            mem::swap(&mut *guard, &mut result);
+            result
         }
         async fn verify_identity(&self, _: &Token) -> Result<(i64, i32), AuthenticationTokenError> {
             todo!()
@@ -83,7 +89,10 @@ mod tests {
             todo!()
         }
         async fn create_api_key(&self, _: &CreateAPIKeyRequest) -> Result<APIKey, APIKeyError> {
-            todo!()
+            let mut guard = self.create_api_key_result.lock().unwrap();
+            let mut result = Err(APIKeyError::Unknown("substitute error".into()));
+            mem::swap(&mut *guard, &mut result);
+            result
         }
         async fn refresh_token(
             &self,
@@ -149,21 +158,56 @@ mod tests {
             todo!()
         }
     }
-    #[tokio::test(flavor = "multi_thread")]
-    async fn test_create_user_success() {
+    fn user_data() -> (Username, Password, FirstName, LastName, EmailAddress) {
         let username = Username::new("Yousef").unwrap();
         let first_name = FirstName::new("Yousef").unwrap();
         let email = EmailAddress::new("yousif0180@gmail.com").unwrap();
         let last_name = LastName::new(None);
         let password = Password::new("A123123").unwrap();
+        (username, password, first_name, last_name, email)
+    }
+    fn user_request(
+        username: &Username,
+        password: &Password,
+        first_name: &FirstName,
+        last_name: &LastName,
+        email: &EmailAddress,
+    ) -> UserCreateRequest {
+        UserCreateRequest::new(
+            email.clone(),
+            password.clone(),
+            first_name.clone(),
+            last_name.clone(),
+            username.clone(),
+        )
+    }
+    fn channel_data() -> (ChannelTitle, bool, i64, bool) {
+        let title = ChannelTitle::new("test".to_string()).unwrap();
+        let disabled = false;
+        let user_id = 1;
+        let required_auth = false;
+        (title, disabled, user_id, required_auth)
+    }
+    fn channel_request(
+        username: &Username,
+        password: &Password,
+        first_name: &FirstName,
+        last_name: &LastName,
+        email: &EmailAddress,
+    ) -> UserCreateRequest {
+        UserCreateRequest::new(
+            email.clone(),
+            password.clone(),
+            first_name.clone(),
+            last_name.clone(),
+            username.clone(),
+        )
+    }
+    #[tokio::test(flavor = "multi_thread")]
+    async fn test_create_user_success() {
+        let (username, password, first_name, last_name, email) = user_data();
         let create_user_result = Arc::new(Mutex::new(Ok(User::new(
-            &UserCreateRequest::new(
-                email.clone(),
-                password.clone(),
-                first_name.clone(),
-                last_name.clone(),
-                username.clone(),
-            ),
+            &user_request(&username, &password, &first_name, &last_name, &email),
             1,
         ))));
         let get_all_user_result = Arc::new(Mutex::new(vec![ViewUserDate::new(
