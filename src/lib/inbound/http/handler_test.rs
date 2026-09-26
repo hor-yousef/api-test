@@ -5,7 +5,7 @@ mod tests {
         sync::{Arc, Mutex},
     };
 
-    use axum::http::StatusCode;
+    use axum::{Extension, http::StatusCode};
     use uuid::Uuid;
 
     use crate::{
@@ -27,9 +27,10 @@ mod tests {
         },
         inbound::{
             http::{
-                AppState,
-                handler::json::create_user::{
-                    CreateUserRequestBody, CreateUserResponseData, create_user,
+                AppState, AuthUser,
+                handler::json::{
+                    channel::{ChannelResponseData, create_channel},
+                    create_user::{CreateUserRequestBody, CreateUserResponseData, create_user},
                 },
                 response::{ApiSuccess, AppJson},
             },
@@ -41,7 +42,7 @@ mod tests {
     struct MokeUserService {
         create_user_result: Arc<std::sync::Mutex<Result<User, UserError>>>,
         create_channel_result: Arc<std::sync::Mutex<Result<Channel, ChannelErrorRequest>>>,
-        create_api_key_result: Arc<std::sync::Mutex<Result<APIKey, APIKeyError>>>,
+        // create_api_key_result: Arc<std::sync::Mutex<Result<APIKey, APIKeyError>>>,
         get_all_user_result: Arc<std::sync::Mutex<Vec<ViewUserDate>>>,
     }
 
@@ -89,10 +90,11 @@ mod tests {
             todo!()
         }
         async fn create_api_key(&self, _: &CreateAPIKeyRequest) -> Result<APIKey, APIKeyError> {
-            let mut guard = self.create_api_key_result.lock().unwrap();
-            let mut result = Err(APIKeyError::Unknown("substitute error".into()));
-            mem::swap(&mut *guard, &mut result);
-            result
+            // let mut guard = self.create_api_key_result.lock().unwrap();
+            // let mut result = Err(APIKeyError::Unknown("substitute error".into()));
+            // mem::swap(&mut *guard, &mut result);
+            // result
+            todo!()
         }
         async fn refresh_token(
             &self,
@@ -189,22 +191,31 @@ mod tests {
         (title, disabled, user_id, required_auth)
     }
     fn channel_request(
-        username: &Username,
-        password: &Password,
-        first_name: &FirstName,
-        last_name: &LastName,
-        email: &EmailAddress,
-    ) -> UserCreateRequest {
-        UserCreateRequest::new(
-            email.clone(),
-            password.clone(),
-            first_name.clone(),
-            last_name.clone(),
-            username.clone(),
-        )
+        id: i64,
+        title: ChannelTitle,
+        disabled: bool,
+        user_id: i64,
+        required_auth: bool,
+    ) -> Channel {
+        Channel::new(title, disabled, user_id, id, required_auth)
     }
-    #[tokio::test(flavor = "multi_thread")]
-    async fn test_create_user_success() {
+    // fn api_key_data() -> (A, bool, i64, bool) {
+    //     let title = ChannelTitle::new("test".to_string()).unwrap();
+    //     let disabled = false;
+    //     let user_id = 1;
+    //     let required_auth = false;
+    //     (title, disabled, user_id, required_auth)
+    // }
+    // fn api_key_request(
+    //     id: i64,
+    //     title: ChannelTitle,
+    //     disabled: bool,
+    //     user_id: i64,
+    //     required_auth: bool,
+    // ) -> Channel {
+    //     Channel::new(title, disabled, user_id, id, required_auth)
+    // }
+    fn service_instance() -> MokeUserService {
         let (username, password, first_name, last_name, email) = user_data();
         let create_user_result = Arc::new(Mutex::new(Ok(User::new(
             &user_request(&username, &password, &first_name, &last_name, &email),
@@ -217,10 +228,24 @@ mod tests {
             username.to_string(),
             1,
         )]));
-        let service = MokeUserService {
+        let (title, disabled, user_id, required_auth) = channel_data();
+        let channel = Arc::new(Mutex::new(Ok(channel_request(
+            0,
+            title,
+            disabled,
+            user_id,
+            required_auth,
+        ))));
+        MokeUserService {
             create_user_result,
             get_all_user_result,
-        };
+            create_channel_result: channel,
+        }
+    }
+    #[tokio::test(flavor = "multi_thread")]
+    async fn test_create_user_success() {
+        let (username, password, first_name, _, email) = user_data();
+        let service = service_instance();
         let state = axum::extract::State(AppState {
             user_service: Arc::new(service),
             broker: Arc::new(InMemoryChannelBroker::new()),
@@ -257,4 +282,46 @@ mod tests {
             expected, actual
         )
     }
+    // #[tokio::test(flavor = "multi_thread")]
+    // async fn test_create_channel_success() {
+    //     let (title, disabled, user_id, required_auth) = channel_data();
+    //     let service = service_instance();
+    //     let state = axum::extract::State(AppState {
+    //         user_service: Arc::new(service),
+    //         broker: Arc::new(InMemoryChannelBroker::new()),
+    //     });
+    //     let body = AppJson(CreateChannelRequest {
+    //         disabled: disabled.clone(),
+    //         required_auth: required_auth.clone(),
+    //         title: title.clone(),
+    //         user_id: user_id.clone(),
+    //     });
+    //     let expected = ApiSuccess::new(
+    //         StatusCode::CREATED,
+    //         ChannelResponseData {
+    //             id: 0,
+    //             title: title.to_string(),
+    //             disabled,
+    //             user_id,
+    //             required_auth,
+    //         },
+    //     );
+    //     let ex: Extension<AuthUser> = Extension::from(AuthUser {
+    //         session_id: 1,
+    //         user_id: 1,
+    //     });
+    //     let actual = create_channel(state, ex, body).await;
+    //     assert!(
+    //         actual.is_ok(),
+    //         "expected create_user to succeed, but got {:?}",
+    //         actual
+    //     );
+
+    //     let actual = actual.unwrap();
+    //     assert_eq!(
+    //         actual, expected,
+    //         "expected ApiSuccess {:?}, but got {:?}",
+    //         expected, actual
+    //     )
+    // }
 }

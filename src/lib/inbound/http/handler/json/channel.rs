@@ -44,15 +44,15 @@ impl From<ParseCreateChannelRequestError> for ApiError {
 #[derive(Serialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
 pub struct ChannelResponseData {
     #[schemars(example = "1")]
-    id: i64,
+    pub id: i64,
     #[schemars(example = "Demo".to_string())]
-    title: String,
+    pub title: String,
     #[schemars(example = true)]
-    disabled: bool,
+    pub disabled: bool,
     #[schemars(example = "1")]
-    user_id: i64,
+    pub user_id: i64,
     #[schemars(example = true)]
-    required_auth: bool,
+    pub required_auth: bool,
 }
 #[derive(Serialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
 pub struct ChannelsResponse {
