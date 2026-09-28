@@ -77,11 +77,11 @@ impl From<&Channel> for ChannelResponseData {
 #[derive(Deserialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
 pub struct CreateChannelRequestBody {
     #[schemars(example = "Demo".to_string())]
-    title: String,
+    pub title: String,
     #[schemars(example = false)]
-    disabled: bool,
+    pub disabled: bool,
     #[schemars(example = false)]
-    required_auth: Option<bool>,
+    pub required_auth: Option<bool>,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq, Eq, JsonSchema)]

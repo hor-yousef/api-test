@@ -29,10 +29,10 @@ mod tests {
             http::{
                 AppState, AuthUser,
                 handler::json::{
-                    channel::{ChannelResponseData, create_channel},
+                    channel::{ChannelResponseData, CreateChannelRequestBody, create_channel},
                     create_user::{CreateUserRequestBody, CreateUserResponseData, create_user},
                 },
-                response::{ApiSuccess, AppJson},
+                response::{ApiError, ApiSuccess, AppJson},
             },
             websocket_channel::InMemoryChannelBroker,
         },
@@ -280,48 +280,69 @@ mod tests {
             actual, expected,
             "expected ApiSuccess {:?}, but got {:?}",
             expected, actual
-        )
+        );
     }
-    // #[tokio::test(flavor = "multi_thread")]
-    // async fn test_create_channel_success() {
-    //     let (title, disabled, user_id, required_auth) = channel_data();
-    //     let service = service_instance();
-    //     let state = axum::extract::State(AppState {
-    //         user_service: Arc::new(service),
-    //         broker: Arc::new(InMemoryChannelBroker::new()),
-    //     });
-    //     let body = AppJson(CreateChannelRequest {
-    //         disabled: disabled.clone(),
-    //         required_auth: required_auth.clone(),
-    //         title: title.clone(),
-    //         user_id: user_id.clone(),
-    //     });
-    //     let expected = ApiSuccess::new(
-    //         StatusCode::CREATED,
-    //         ChannelResponseData {
-    //             id: 0,
-    //             title: title.to_string(),
-    //             disabled,
-    //             user_id,
-    //             required_auth,
-    //         },
-    //     );
-    //     let ex: Extension<AuthUser> = Extension::from(AuthUser {
-    //         session_id: 1,
-    //         user_id: 1,
-    //     });
-    //     let actual = create_channel(state, ex, body).await;
-    //     assert!(
-    //         actual.is_ok(),
-    //         "expected create_user to succeed, but got {:?}",
-    //         actual
-    //     );
+    #[tokio::test(flavor = "multi_thread")]
+    async fn test_create_channel_success() {
+        let (title, disabled, user_id, required_auth) = channel_data();
+        let service = service_instance();
+        let state = axum::extract::State(AppState {
+            user_service: Arc::new(service),
+            broker: Arc::new(InMemoryChannelBroker::new()),
+        });
+        let body = AppJson(CreateChannelRequestBody {
+            disabled: disabled.clone(),
+            required_auth: Some(required_auth.clone()),
+            title: title.clone().to_string(),
+        });
+        let ex: Extension<AuthUser> = Extension(AuthUser {
+            session_id: 1,
+            user_id: 1,
+        });
+        let actual = create_channel(state.clone(), ex.clone(), body).await;
+        let expected = ApiSuccess::new(
+            StatusCode::CREATED,
+            ChannelResponseData {
+                id: 0,
+                title: title.to_string(),
+                disabled,
+                user_id,
+                required_auth,
+            },
+        );
+        assert!(
+            actual.is_ok(),
+            "expected create_user to succeed, but got {:?}",
+            actual
+        );
 
-    //     let actual = actual.unwrap();
-    //     assert_eq!(
-    //         actual, expected,
-    //         "expected ApiSuccess {:?}, but got {:?}",
-    //         expected, actual
-    //     )
-    // }
+        let actual = actual.unwrap();
+
+        assert_eq!(
+            actual, expected,
+            "expected ApiSuccess {:?}, but got {:?}",
+            expected, actual
+        );
+        let body2 = AppJson(CreateChannelRequestBody {
+            disabled: disabled.clone(),
+            required_auth: None,
+            title: title.clone().to_string(),
+        });
+        let expected2 = Some(ApiError::InternalServerError(
+            "substitute error".to_string(),
+        ));
+        let actual = create_channel(state, ex, body2).await;
+        assert!(
+            actual.is_err(),
+            "expected create_channel to error, but got {:?}",
+            actual
+        );
+
+        let actual = actual.err();
+        assert_eq!(
+            actual, expected2,
+            "expected ApiError {:?}, but got {:?}",
+            expected2, actual
+        );
+    }
 }
