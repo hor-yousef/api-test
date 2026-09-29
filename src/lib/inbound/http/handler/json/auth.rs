@@ -32,9 +32,9 @@ pub struct SessionResponseData {
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, JsonSchema)]
 pub struct LoginUserRequestBody {
     #[schemars(example = "yousif0180@gmail.com".to_string())]
-    email: String,
+    pub email: String,
     #[schemars(example = "Tu89vv66mm".to_string())]
-    password: String,
+    pub password: String,
 }
 #[derive(Clone, Debug, Serialize, PartialEq, Eq, JsonSchema)]
 pub struct LoginUserResponseData {

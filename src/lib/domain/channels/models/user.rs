@@ -47,7 +47,7 @@ pub struct PasswordError;
 #[error("Password cannot be empty")]
 pub struct PasswordHashingError;
 
-#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, PartialEq, Clone, Eq, PartialOrd, Ord, Hash, Default)]
 pub struct Token(String);
 
 #[derive(Debug, Clone, Error)]
@@ -100,6 +100,7 @@ impl UpdateAPIKeyRequest {
         return &self.expires_at;
     }
 }
+#[derive(Default)]
 pub struct Session {
     id: i64,
     user_id: i64,

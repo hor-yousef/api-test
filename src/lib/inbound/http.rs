@@ -50,8 +50,9 @@ use crate::{
                     },
                     auth::{login_docs, login_user},
                     channel::{
-                        create_channel, create_channels_docs, get_channel, get_channel_docs,
-                        get_channels, get_channels_docs, update_channel, update_channel_docs,
+                        create_channel, create_channels_docs, delete_channel, get_channel,
+                        get_channel_docs, get_channels, get_channels_docs, get_delete_docs,
+                        update_channel, update_channel_docs,
                     },
                     create_user::{create_user, create_user_docs},
                     session::{get_sessions, get_sessions_docs, refresh_token, refresh_token_docs},
@@ -237,7 +238,8 @@ fn api_routes<UB: UserService>(user_ser: Arc<UB>) -> ApiRouter<AppState<UB>> {
         .api_route(
             "/channel/{id}",
             get_with(get_channel::<UB>, get_channel_docs::<UB>)
-                .patch_with(update_channel::<UB>, update_channel_docs::<UB>),
+                .patch_with(update_channel::<UB>, update_channel_docs::<UB>)
+                .delete_with(delete_channel::<UB>, get_delete_docs::<UB>),
         )
         .api_route(
             "/api-key",

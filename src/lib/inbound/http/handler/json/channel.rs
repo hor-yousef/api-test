@@ -87,11 +87,11 @@ pub struct CreateChannelRequestBody {
 #[derive(Deserialize, Clone, Debug, PartialEq, Eq, JsonSchema)]
 pub struct UpdateChannelRequestBody {
     #[schemars(example = "Demo".to_string())]
-    title: Option<String>,
+    pub title: Option<String>,
     #[schemars(example = false)]
-    disabled: Option<bool>,
+    pub disabled: Option<bool>,
     #[schemars(example = false)]
-    required_auth: Option<bool>,
+    pub required_auth: Option<bool>,
 }
 
 impl From<ChannelErrorRequest> for ApiError {
@@ -236,7 +236,7 @@ where
 
 #[derive(Deserialize, JsonSchema)]
 pub struct SelectChannel {
-    id: u32,
+    pub id: u32,
 }
 pub async fn get_channel<US>(
     State(state): State<AppState<US>>,
@@ -314,6 +314,45 @@ where
                 .example(ApiResponseBody::new_error(
                     StatusCode::UNPROCESSABLE_ENTITY,
                     "Channel title already use, Please choose anther one".to_string(),
+                ))
+        })
+}
+
+pub async fn delete_channel<US>(
+    State(state): State<AppState<US>>,
+    Path(path): Path<SelectChannel>,
+    Extension(user): Extension<AuthUser>,
+) -> Result<ApiSuccess<u32>, ApiError>
+where
+    US: UserService,
+{
+    let id = path.id;
+    state
+        .user_service
+        .delete_channel_by_id(path.id.try_into().unwrap(), user.user_id)
+        .await?;
+    Ok(ApiSuccess::new(StatusCode::OK, id))
+}
+
+pub fn get_delete_docs<UB>(op: TransformOperation) -> TransformOperation
+where
+    UB: UserService,
+{
+    op.description("Delete Channel.")
+        .security_requirement("Bearer")
+        .response::<200, Json<u32>>()
+        .response_with::<401, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Unauthorized - Invalid or missing token")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::UNAUTHORIZED,
+                    "Unauthorized access".to_string(),
+                ))
+        })
+        .response_with::<404, Json<ApiResponseBody<ApiErrorData>>, _>(|res| {
+            res.description("Channel Not found")
+                .example(ApiResponseBody::new_error(
+                    StatusCode::NOT_FOUND,
+                    "Channel Not found".to_string(),
                 ))
         })
 }

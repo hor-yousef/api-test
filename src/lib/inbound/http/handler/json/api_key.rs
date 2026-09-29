@@ -26,11 +26,11 @@ use thiserror;
 #[derive(Debug, Deserialize, Clone, PartialEq, Eq, JsonSchema)]
 pub struct APIKeyRequestBody {
     #[schemars(example = "My API Key")]
-    title: String,
+    pub title: String,
     #[schemars(example = false)]
-    disabled: bool,
+    pub disabled: bool,
     #[schemars(example = "2028-01-01T00:00:00Z")]
-    expires_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
 }
 
 impl APIKeyRequestBody {
@@ -152,7 +152,7 @@ where
 #[derive(JsonSchema, Deserialize)]
 pub struct GetAPIKeysParam {
     #[schemars(example = 1)]
-    page: Option<u32>,
+    pub page: Option<u32>,
 }
 pub async fn get_api_keys<UB: UserService>(
     State(state): State<AppState<UB>>,
