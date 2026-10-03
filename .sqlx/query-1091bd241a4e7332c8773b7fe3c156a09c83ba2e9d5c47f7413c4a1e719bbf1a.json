@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            delete from channel where id = $1 and user_id = $2\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "1091bd241a4e7332c8773b7fe3c156a09c83ba2e9d5c47f7413c4a1e719bbf1a"
+}

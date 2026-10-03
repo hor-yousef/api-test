@@ -6,7 +6,7 @@
       {
         "name": "id!: i64",
         "ordinal": 0,
-        "type_info": "Null"
+        "type_info": "Integer"
       },
       {
         "name": "title",
@@ -38,7 +38,7 @@
       "Right": 2
     },
     "nullable": [
-      true,
+      false,
       false,
       true,
       false,

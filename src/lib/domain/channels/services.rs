@@ -333,15 +333,8 @@ where
         id: u32,
         user_id: i64,
     ) -> Result<bool, ChannelErrorRequest> {
-        match self.repo.delete_channel_by_id(id.into()).await {
-            Err(err) => Err(err),
-            Ok(data) => {
-                self.catching
-                    .reset_catching_key(&format!("channels:{}:page:*", user_id))
-                    .await;
-                Ok(data)
-            }
-        }
+        tracing::debug!("In Service",);
+        self.repo.delete_channel_by_id(id.into(), user_id).await
     }
     async fn update_channel_by_id(
         &self,

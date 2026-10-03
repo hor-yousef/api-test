@@ -777,12 +777,17 @@ impl UserRepository for PostgreSQL {
             Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
         }
     }
-    async fn delete_channel_by_id(&self, id: i64) -> Result<bool, ChannelErrorRequest> {
+    async fn delete_channel_by_id(
+        &self,
+        id: i64,
+        user_id: i64,
+    ) -> Result<bool, ChannelErrorRequest> {
         let q = query_scalar!(
             "
-            delete from channel where id = $1
+            delete from channel where id = $1 and user_id = $2
             ",
             id,
+            user_id
         )
         .execute(&self.conn)
         .await;

@@ -31,7 +31,7 @@
       {
         "name": "id!: i64",
         "ordinal": 5,
-        "type_info": "Null"
+        "type_info": "Integer"
       }
     ],
     "parameters": {

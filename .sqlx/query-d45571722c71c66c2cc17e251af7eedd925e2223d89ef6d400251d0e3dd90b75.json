@@ -6,14 +6,14 @@
       {
         "name": "id!: i64",
         "ordinal": 0,
-        "type_info": "Null"
+        "type_info": "Integer"
       }
     ],
     "parameters": {
       "Right": 3
     },
     "nullable": [
-      true
+      false
     ]
   },
   "hash": "d45571722c71c66c2cc17e251af7eedd925e2223d89ef6d400251d0e3dd90b75"

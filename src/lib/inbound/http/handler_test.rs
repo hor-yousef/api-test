@@ -510,7 +510,7 @@ mod tests {
             user_id: 1,
         });
 
-        let actual = delete_channel(state, Path(SelectChannel { id: 999 }), auth_user).await;
+        let actual = delete_channel(state, Path(SelectChannel { id: 2 }), auth_user).await;
 
         assert!(
             actual.is_err(),

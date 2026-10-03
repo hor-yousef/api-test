@@ -215,6 +215,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     fn delete_channel_by_id(
         &self,
         id: i64,
+        user_id: i64,
     ) -> impl Future<Output = Result<bool, ChannelErrorRequest>> + Send;
     fn update_api_key_by_id(
         &self,
