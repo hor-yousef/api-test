@@ -357,8 +357,9 @@ pub async fn post_channel_html<US: UserService>(
             .update_channel_by_id(path.id.try_into().unwrap(), update_request.unwrap())
             .await
             .ok();
+
         if let Some(id) = id {
-            return Redirect::to(&format!("/channel/{}/view", id)).into_response();
+            return Redirect::to(&format!("/channel/{}/view", id.id())).into_response();
         }
         return Html(
             ChannelTemplate {

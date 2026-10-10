@@ -175,7 +175,7 @@ impl Sqlite {
                 created_at
             )
             VALUES ($1, $2, $3, $4)
-            RETURNING id as "id!: i64"
+            RETURNING id as "id!: String"
             "#,
             title,
             user_id,
