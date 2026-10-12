@@ -138,9 +138,9 @@ impl UpdateChannelRequestBody {
         user_id: i64,
     ) -> Result<UpdateChannelRequest, ParseCreateChannelRequestError> {
         let title = self.title.as_deref().unwrap_or("").to_string();
-        let title = ChannelTitle::new(title)?;
+        let title = ChannelTitle::new(title).ok();
         Ok(UpdateChannelRequest::new(
-            Some(title),
+            title,
             self.disabled,
             self.required_auth,
             user_id,

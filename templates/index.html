@@ -8,109 +8,135 @@
 {% endblock %}
 
 {% block content %}
-<div class="space-y-16 py-2">
+<div class="space-y-16 py-8">
     <!-- Hero Section -->
-    <section class="relative overflow-hidden rounded-3xl border border-teal-100 bg-gradient-to-b from-teal-50/70 via-white to-white p-8 sm:p-12 lg:p-16 shadow-sm">
-        <!-- Background Pattern -->
-        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(#0d9488_1px,transparent_1px)] [background-size:20px_20px] opacity-[0.12]"></div>
-        
+    <section class="relative overflow-hidden rounded-3xl border border-teal-100 bg-white p-8 sm:p-12 lg:p-16 shadow-sm">
+        <!-- Subtle Background Pattern -->
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(#0d9488_1px,transparent_1px)] [background-size:24px_24px] opacity-[0.05]"></div>
+
         <div class="relative grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             <!-- Left Copy -->
             <div class="text-center lg:col-span-7 lg:text-start">
-                <div class="auth-guest inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3.5 py-1 text-xs font-semibold text-teal-800 shadow-xs">
-                    <span class="h-2 w-2 rounded-full bg-teal-600 animate-pulse"></span>
-                    <span data-i18n="hero_badge">Real-time Channel Infrastructure</span>
-                </div>
-                <div class="auth-user hidden inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3.5 py-1 text-xs font-semibold text-teal-800 shadow-xs">
-                    <span class="h-2 w-2 rounded-full bg-teal-600 animate-pulse"></span>
-                    <span data-i18n="welcome_back_badge">Welcome back, you are signed in</span>
+
+                <!-- Authentication Status Badges -->
+                <div class="inline-flex items-center justify-center lg:justify-start gap-3 w-full lg:w-auto">
+                    <div class="auth-guest inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3.5 py-1 text-xs font-semibold text-teal-800 shadow-xs">
+                        <span class="relative flex h-2.5 w-2.5">
+                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500"></span>
+                        </span>
+                        <span data-i18n="hero_badge">Real-time Channel Infrastructure</span>
+                    </div>
+                    <div class="auth-user hidden inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3.5 py-1 text-xs font-semibold text-teal-800 shadow-xs">
+                         <span class="relative flex h-2.5 w-2.5">
+                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-teal-500"></span>
+                        </span>
+                        <span data-i18n="welcome_back_badge">Welcome back, you are signed in</span>
+                    </div>
                 </div>
 
-                <h1 class="mt-6 text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl lg:text-6xl">
+                <h1 class="mt-6 text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl lg:text-6xl leading-tight">
                     <span data-i18n="hero_title_1" class="block">Unlimited Realtime</span>
-                    <span data-i18n="hero_title_2" class="block text-teal-600">Channels</span>
+                    <span data-i18n="hero_title_2" class="block text-teal-600 mt-2">Channels</span>
                 </h1>
 
-                <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-gray-600 sm:text-lg lg:mx-0" data-i18n="hero_subtitle">
+                <p class="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-gray-600 sm:text-lg lg:mx-0" data-i18n="hero_subtitle">
                     A high-performance real-time channel platform built with Rust. Create unlimited channels and receive messages with sub-millisecond latency.
                 </p>
 
                 <!-- Actions: guest sees login/register, logged-in users see all app actions -->
-                <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
+                <div class="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row lg:justify-start">
 
                     <!-- Logged-in user actions -->
-                    <div class="user-cta hidden flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
-                        <a href="/channel" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 sm:w-auto">
+                    <div class="user-cta hidden flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start w-full sm:w-auto">
+                        <a href="/channel" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-teal-700 hover:shadow-md sm:w-auto focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">
                             <span data-i18n="get_started">Get Started</span>
                             <svg class="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                         </a>
-                        <a href="/docs" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700 shadow-xs transition hover:bg-gray-50 hover:text-teal-700 sm:w-auto">
+                        <a href="/docs" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700 shadow-xs transition hover:bg-gray-50 hover:text-teal-700 sm:w-auto focus:ring-2 focus:ring-gray-200">
                             <span data-i18n="view_docs">View Documentation</span>
                         </a>
-                        <a href="/api-key" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-transparent px-4 py-3.5 text-sm font-medium text-gray-600 transition hover:text-teal-600 sm:w-auto">
+                         <a href="/api-key" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-transparent px-4 py-3.5 text-sm font-medium text-gray-600 transition hover:text-teal-600 sm:w-auto">
                             <span data-i18n="api_keys">API Keys</span>
                         </a>
                     </div>
 
                     <!-- Guest actions -->
-                    <div class="guest-cta flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
-                        <a href="/login" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 sm:w-auto">
+                    <div class="guest-cta flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start w-full sm:w-auto">
+                        <a href="/login" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-teal-700 hover:shadow-md sm:w-auto focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">
                             <span data-i18n="login">Sign In</span>
                             <svg class="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                         </a>
-                        <a href="/register" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700 shadow-xs transition hover:bg-gray-50 hover:text-teal-700 sm:w-auto">
+                        <a href="/register" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-6 py-3.5 text-sm font-semibold text-gray-700 shadow-xs transition hover:bg-gray-50 hover:text-teal-700 sm:w-auto focus:ring-2 focus:ring-gray-200">
                             <span data-i18n="register">Create Account</span>
                         </a>
-                        <a href="/docs" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-transparent px-4 py-3.5 text-sm font-medium text-gray-600 transition hover:text-teal-600 sm:w-auto">
+                         <a href="/docs" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-transparent px-4 py-3.5 text-sm font-medium text-gray-600 transition hover:text-teal-600 sm:w-auto">
                             <span data-i18n="view_docs">View Documentation</span>
                         </a>
                     </div>
                 </div>
 
                 <!-- Fast Docker Run -->
-                <div class="mt-8 flex items-center justify-center gap-2 text-xs text-gray-500 lg:justify-start">
-                    <div class="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 font-mono shadow-xs">
-                        <span class="font-bold text-teal-600">$</span>
-                        <code class="text-gray-800">docker run -p 8080:8080 channel-api:latest</code>
-                        <button type="button" onclick="navigator.clipboard.writeText('docker run -p 8080:8080 channel-api:latest')" class="text-gray-400 transition hover:text-gray-700" title="Copy" data-i18n-title="copy">
+                <div class="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
+                     <span class="text-sm font-medium text-gray-500" data-i18n="quick_start_docker">Quick start with Docker:</span>
+                    <div class="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 font-mono shadow-xs text-sm text-left" dir="ltr">
+                        <span class="font-bold text-teal-600 select-none">$</span>
+                        <code class="text-gray-800 break-all">docker run -p 8080:8080 channel-api:latest</code>
+                        <button type="button" onclick="navigator.clipboard.writeText('docker run -p 8080:8080 channel-api:latest')" class="text-gray-400 transition hover:text-teal-600 focus:outline-none focus:text-teal-600" title="Copy command" data-i18n-title="copy">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Right Terminal Card (Clean Dark in Container Frame) -->
-            <div class="lg:col-span-5">
-                <div class="overflow-hidden rounded-2xl border border-gray-900 bg-gray-950 text-gray-200 shadow-xl">
-                    <div class="flex items-center justify-between border-b border-gray-800 bg-gray-900/80 px-4 py-3">
-                        <div class="flex items-center gap-1.5">
-                            <span class="h-3 w-3 rounded-full bg-red-500/80"></span>
-                            <span class="h-3 w-3 rounded-full bg-yellow-500/80"></span>
-                            <span class="h-3 w-3 rounded-full bg-green-500/80"></span>
+            <!-- Right Terminal Card -->
+            <div class="lg:col-span-5 relative mt-8 lg:mt-0" dir="ltr">
+                <!-- Decorative glow behind terminal -->
+                <div class="absolute -inset-1 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 opacity-20 blur-lg transition duration-1000 group-hover:opacity-40"></div>
+
+                <div class="relative overflow-hidden rounded-2xl border border-gray-800 bg-gray-950 text-gray-200 shadow-2xl text-left">
+                    <div class="flex items-center justify-between border-b border-gray-800 bg-gray-900 px-4 py-3">
+                        <div class="flex items-center gap-2">
+                            <div class="flex gap-1.5">
+                                <span class="h-3 w-3 rounded-full bg-red-500/90 border border-red-600/50"></span>
+                                <span class="h-3 w-3 rounded-full bg-amber-500/90 border border-amber-600/50"></span>
+                                <span class="h-3 w-3 rounded-full bg-green-500/90 border border-green-600/50"></span>
+                            </div>
                         </div>
-                        <span class="font-mono text-xs text-gray-400">REST API &amp; WebSocket</span>
-                        <span class="rounded bg-teal-950 px-2 py-0.5 font-mono text-[11px] text-teal-400 border border-teal-800">Axum + Rust</span>
+                        <div class="flex items-center gap-3">
+                            <span class="font-mono text-[10px] sm:text-xs text-gray-400">REST API &amp; WebSocket</span>
+                            <span class="rounded bg-teal-900/50 px-2 py-0.5 font-mono text-[10px] text-teal-300 border border-teal-800/50">Axum + Rust</span>
+                        </div>
                     </div>
 
-                    <div class="p-5 font-mono text-xs leading-relaxed space-y-3">
-                        <div class="text-gray-500"># 1. Authenticate with API Key or Bearer Token</div>
+                    <div class="p-5 font-mono text-xs sm:text-sm leading-relaxed space-y-4">
                         <div>
-                            <span class="font-bold text-teal-400">POST</span> <span class="text-gray-300">/api/v1/channel/broadcast</span><br>
-                            <span class="text-gray-400">Authorization:</span> <span class="text-amber-300">Bearer &lt;token&gt;</span><br>
-                            <span class="text-gray-400">X-API-Key:</span> <span class="text-amber-300">key_sec_91f4...</span>
+                            <div class="text-gray-500 mb-1"># 1. Authenticate with API Key</div>
+                            <div class="flex gap-2">
+                                <span class="font-bold text-purple-400 select-none">POST</span>
+                                <!-- Dynamic HTTP URL using JavaScript -->
+                                <span class="text-gray-300" id="http-url-display">/api/v1/channel/broadcast</span>
+                            </div>
+                            <div class="pl-4 border-l-2 border-gray-800 mt-1">
+                                <span class="text-gray-500">Authorization:</span> <span class="text-amber-300">Bearer &lt;token&gt;</span><br>
+                                <span class="text-gray-500">X-API-Key:</span> <span class="text-amber-300">key_sec_...</span>
+                            </div>
                         </div>
 
-                        <div class="rounded-lg bg-black/50 p-3 border border-gray-800 text-gray-300">
-                            {<br>
-                            &nbsp;&nbsp;<span class="text-teal-300">"channel_id"</span>: <span class="text-gray-100">"orders-feed"</span>,<br>
-                            &nbsp;&nbsp;<span class="text-teal-300">"event"</span>: <span class="text-gray-100">"order_created"</span>,<br>
-                            &nbsp;&nbsp;<span class="text-teal-300">"data"</span>: { <span class="text-teal-300">"status"</span>: <span class="text-emerald-400">"active"</span> }<br>
-                            }
-                        </div>
+                        <pre class="rounded-lg bg-black/40 p-3 border border-gray-800/50 text-gray-300 font-mono text-sm overflow-x-auto">
+{
+  <span class="text-blue-300">"channel_id"</span>: <span class="text-emerald-400">"orders-feed"</span>,
+  <span class="text-blue-300">"event"</span>: <span class="text-emerald-400">"order_created"</span>,
+  <span class="text-blue-300">"data"</span>: { <span class="text-blue-300">"status"</span>: <span class="text-emerald-400">"active"</span> }
+}</pre>
 
-                        <div class="text-gray-500"># 2. Real-time Client Streaming</div>
-                        <div class="text-emerald-400">
-                            ws://localhost:8080/ws/orders-feed
+                        <div>
+                            <div class="text-gray-500 mb-1"># 2. Real-time Client Streaming</div>
+                            <!-- Dynamic WebSocket URL using JavaScript -->
+                            <div class="text-teal-400 flex items-center gap-2 break-all" id="ws-url-display">
+                                ws://localhost:8080/ws/orders-feed
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -118,86 +144,142 @@
         </div>
     </section>
 
-    <!-- Interactive Documentation Pickers (Scalar, Swagger, Redoc) -->
-    <section class="rounded-3xl border border-gray-200 bg-white p-8 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-6">
-            <div>
-                <h2 class="text-2xl font-bold text-gray-900" data-i18n="documentation">Documentation</h2>
-                <p class="mt-1 text-sm text-gray-500" data-i18n="docs_desc">
-                    Choose the documentation format that suits you and explore all available endpoints.
-                </p>
-            </div>
-            <a href="/private/api.json" class="inline-flex items-center gap-2 self-start rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 font-mono text-xs font-semibold text-gray-700 transition hover:bg-gray-100 hover:text-teal-600 shadow-xs">
-                <svg class="h-4 w-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                <span data-i18n="openapi_json">OpenAPI JSON</span>
-            </a>
+    <!-- Getting Started Quick Steps -->
+    <section class="rounded-3xl border border-gray-200 bg-white p-8 sm:p-10 shadow-sm">
+      <div class="mb-8 text-center sm:text-start lg:text-center">
+        <h2 class="text-2xl font-bold text-gray-900" data-i18n="getting_started">Getting Started</h2>
+        <p class="mt-2 text-sm text-gray-600 max-w-2xl mx-auto" data-i18n="getting_started_desc">
+          Follow these quick steps to start sending and receiving real-time messages.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <!-- Step 1 -->
+        <div class="relative rounded-2xl border border-gray-100 bg-gray-50 p-6 transition hover:bg-white hover:border-teal-100 hover:shadow-md">
+           <div class="absolute -top-3 rtl:right-6 ltr:left-6 flex h-8 w-8 items-center justify-center rounded-full bg-teal-600 text-sm font-bold text-white shadow-sm ring-4 ring-white">1</div>
+           <h3 class="mt-2 text-base font-bold text-gray-900" data-i18n="step_1_title">Authenticate</h3>
+          <p class="mt-2 text-sm text-gray-600" data-i18n="api_key_auth_desc">
+            Authenticate using an API key in the request header to secure your connections.
+          </p>
         </div>
 
-        <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
-            <!-- Scalar Card -->
-            <a href="/" class="group flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-teal-400 hover:shadow-md">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-700 group-hover:bg-teal-600 group-hover:text-white transition">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
-                        </div>
-                        <span class="rounded-md bg-teal-50 border border-teal-200 px-2 py-0.5 font-mono text-[10px] font-semibold text-teal-700">Route: /</span>
-                    </div>
-                    <h3 class="mt-4 text-lg font-bold text-gray-900 group-hover:text-teal-600 transition" data-i18n="scalar_docs">Scalar Docs</h3>
-                    <p class="mt-2 text-sm leading-relaxed text-gray-600" data-i18n="scalar_docs_desc">
-                        A modern interactive documentation interface with the ability to test all endpoints directly.
-                    </p>
-                </div>
-                <div class="mt-6 flex items-center gap-1 text-sm font-semibold text-teal-600 group-hover:underline">
-                    <span data-i18n="view">View →</span>
-                </div>
-            </a>
+        <!-- Step 2 -->
+        <div class="relative rounded-2xl border border-gray-100 bg-gray-50 p-6 transition hover:bg-white hover:border-teal-100 hover:shadow-md">
+           <div class="absolute -top-3 rtl:right-6 ltr:left-6 flex h-8 w-8 items-center justify-center rounded-full bg-teal-600 text-sm font-bold text-white shadow-sm ring-4 ring-white">2</div>
+           <h3 class="mt-2 text-base font-bold text-gray-900" data-i18n="step_2_title">Publish</h3>
+          <p class="mt-2 text-sm text-gray-600" data-i18n="ws_publish_desc">
+            Publish a message to a specific channel over an ultra-fast WebSocket connection.
+          </p>
+        </div>
 
-            <!-- Swagger Card -->
-            <a href="/swagger" class="group flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-teal-400 hover:shadow-md">
+        <!-- Step 3 -->
+        <div class="relative rounded-2xl border border-gray-100 bg-gray-50 p-6 transition hover:bg-white hover:border-teal-100 hover:shadow-md">
+           <div class="absolute -top-3 rtl:right-6 ltr:left-6 flex h-8 w-8 items-center justify-center rounded-full bg-teal-600 text-sm font-bold text-white shadow-sm ring-4 ring-white">3</div>
+           <h3 class="mt-2 text-base font-bold text-gray-900" data-i18n="step_3_title">Subscribe</h3>
+          <p class="mt-2 text-sm text-gray-600" data-i18n="ws_subscribe_desc">
+            Subscribe to a channel on the client-side to receive real-time messages instantly.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Documentation Pickers -->
+    <section>
+        <div class="text-center mb-10">
+            <h2 class="text-3xl font-extrabold tracking-tight text-gray-900" data-i18n="choose_docs">API Documentation</h2>
+            <p class="mx-auto mt-3 max-w-2xl text-sm text-gray-600" data-i18n="docs_desc">
+                Choose the documentation format that suits you and explore all available endpoints.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <!-- Scalar Card -->
+            <a href="/docs/scalar" class="group flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 transition-all hover:border-teal-400 hover:shadow-lg hover:-translate-y-1">
                 <div>
-                    <div class="flex items-center justify-between">
-                        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600 group-hover:bg-teal-600 group-hover:text-white transition-colors duration-300">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
                         </div>
-                        <span class="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700">/swagger</span>
+                        <span class="rounded-full bg-gray-50 border border-gray-200 px-2.5 py-0.5 text-[10px] font-semibold text-gray-600">V1</span>
                     </div>
-                    <h3 class="mt-4 text-lg font-bold text-gray-900 group-hover:text-teal-600 transition" data-i18n="swagger_docs">Swagger Docs</h3>
-                    <p class="mt-2 text-sm leading-relaxed text-gray-600" data-i18n="swagger_docs_desc">
-                        The classic OpenAPI-compliant interface for testing and sharing your API.
+                    <h3 class="text-lg font-bold text-gray-900 group-hover:text-teal-600 transition-colors" data-i18n="scalar_docs">Scalar</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-gray-500" data-i18n="scalar_docs_desc">
+                        A modern interactive interface to test all endpoints directly.
                     </p>
                 </div>
-                <div class="mt-6 flex items-center gap-1 text-sm font-semibold text-teal-600 group-hover:underline">
-                    <span data-i18n="view">View →</span>
+                <div class="mt-6 flex items-center gap-2 text-sm font-semibold text-teal-600">
+                    <span data-i18n="view_docs">View Docs</span>
+                    <span class="rtl:rotate-180 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1">&rarr;</span>
                 </div>
             </a>
 
             <!-- Redoc Card -->
-            <a href="/redoc" class="group flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-teal-400 hover:shadow-md">
+            <a href="/docs/redoc" class="group flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 transition-all hover:border-blue-400 hover:shadow-lg hover:-translate-y-1">
                 <div>
-                    <div class="flex items-center justify-between">
-                        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700 group-hover:bg-sky-600 group-hover:text-white transition">
-                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
                         </div>
-                        <span class="rounded-md bg-sky-50 border border-sky-200 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-700">/redoc</span>
+                         <span class="rounded-full bg-gray-50 border border-gray-200 px-2.5 py-0.5 text-[10px] font-semibold text-gray-600">V1</span>
                     </div>
-                    <h3 class="mt-4 text-lg font-bold text-gray-900 group-hover:text-teal-600 transition" data-i18n="redoc_docs">Redoc Docs</h3>
-                    <p class="mt-2 text-sm leading-relaxed text-gray-600" data-i18n="redoc_docs_desc">
-                        Organized and clear documentation for all API endpoints with detailed explanations.
+                    <h3 class="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors" data-i18n="redoc_docs">Redoc</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-gray-500" data-i18n="redoc_docs_desc">
+                        Organized and clear documentation with detailed explanations.
                     </p>
                 </div>
-                <div class="mt-6 flex items-center gap-1 text-sm font-semibold text-teal-600 group-hover:underline">
-                    <span data-i18n="view">View →</span>
+                <div class="mt-6 flex items-center gap-2 text-sm font-semibold text-blue-600">
+                    <span data-i18n="view_docs">View Docs</span>
+                    <span class="rtl:rotate-180 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1">&rarr;</span>
+                </div>
+            </a>
+
+            <!-- Swagger Card -->
+            <a href="/docs/swagger" class="group flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-6 transition-all hover:border-purple-400 hover:shadow-lg hover:-translate-y-1">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-colors duration-300">
+                           <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                         <span class="rounded-full bg-gray-50 border border-gray-200 px-2.5 py-0.5 text-[10px] font-semibold text-gray-600">V1</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 group-hover:text-purple-600 transition-colors" data-i18n="swagger_docs">Swagger</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-gray-500" data-i18n="swagger_docs_desc">
+                        The classic OpenAPI-compliant interface for testing.
+                    </p>
+                </div>
+                <div class="mt-6 flex items-center gap-2 text-sm font-semibold text-purple-600">
+                    <span data-i18n="view_docs">View Docs</span>
+                    <span class="rtl:rotate-180 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1">&rarr;</span>
+                </div>
+            </a>
+
+            <!-- OpenAPI JSON Card -->
+            <a href="/docs/private/api.json" class="group flex flex-col justify-between rounded-2xl border border-gray-200 bg-gray-50 p-6 transition-all hover:border-gray-400 hover:shadow-lg hover:-translate-y-1">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-gray-700 shadow-sm group-hover:bg-gray-800 group-hover:text-white transition-colors duration-300 border border-gray-200 group-hover:border-transparent">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        </div>
+                        <span class="rounded-full bg-white border border-gray-200 px-2.5 py-0.5 text-[10px] font-semibold text-gray-600">JSON</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 group-hover:text-gray-800 transition-colors" data-i18n="openapi_json">Raw Specs</h3>
+                    <p class="mt-2 text-sm leading-relaxed text-gray-500" data-i18n="openapi_json_desc">
+                        Download the complete OpenAPI JSON configuration file.
+                    </p>
+                </div>
+                <div class="mt-6 flex items-center gap-2 text-sm font-semibold text-gray-700">
+                    <span data-i18n="api_reference">Open JSON</span>
+                    <span class="rtl:rotate-180 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1">&rarr;</span>
                 </div>
             </a>
         </div>
     </section>
 
-    <!-- Core Architecture Highlights (Three Pillars) -->
+    <!-- Core Architecture Highlights -->
     <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <!-- Performance -->
-        <div class="rounded-2xl border border-gray-200 bg-white p-8 shadow-xs">
-            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600 border border-teal-100">
+        <div class="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
             </div>
             <h3 class="mt-5 text-lg font-bold text-gray-900" data-i18n="realtime_performance">Exceptional Realtime Performance</h3>
@@ -207,8 +289,8 @@
         </div>
 
         <!-- Rust Engine -->
-        <div class="rounded-2xl border border-gray-200 bg-white p-8 shadow-xs">
-            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600 border border-teal-100">
+        <div class="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
             </div>
             <h3 class="mt-5 text-lg font-bold text-gray-900" data-i18n="built_with_rust">Built with Rust</h3>
@@ -218,8 +300,8 @@
         </div>
 
         <!-- Channels -->
-        <div class="rounded-2xl border border-gray-200 bg-white p-8 shadow-xs">
-            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600 border border-teal-100">
+        <div class="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
             </div>
             <h3 class="mt-5 text-lg font-bold text-gray-900" data-i18n="create_infinite_channels">Unlimited Channels</h3>
@@ -229,65 +311,25 @@
         </div>
     </section>
 
-    <!-- Features Grid -->
-    <section>
-        <div class="text-center">
-            <h2 class="text-3xl font-extrabold tracking-tight text-gray-900" data-i18n="features">Features</h2>
-        </div>
-
-        <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs">
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-700 mb-4">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-                </div>
-                <h3 class="text-base font-bold text-gray-900 mb-1" data-i18n="performance">Lightning Fast</h3>
-                <p class="text-sm leading-relaxed text-gray-600" data-i18n="performance_desc">Optimized performance with sub-millisecond latency across all endpoints.</p>
-            </div>
-
-            <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs">
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-700 mb-4">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                </div>
-                <h3 class="text-base font-bold text-gray-900 mb-1" data-i18n="security">Secure by Design</h3>
-                <p class="text-sm leading-relaxed text-gray-600" data-i18n="security_desc">Enterprise-grade security with JWT, API keys, and automatic SSL encryption.</p>
-            </div>
-
-            <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs">
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-700 mb-4">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
-                </div>
-                <h3 class="text-base font-bold text-gray-900 mb-1" data-i18n="developer_friendly">Developer Friendly</h3>
-                <p class="text-sm leading-relaxed text-gray-600" data-i18n="developer_friendly_desc">Comprehensive API documentation and SDKs available in multiple languages.</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- Bottom CTA Banner (Clean Teal Brand Color) -->
-    <section class="rounded-3xl bg-gradient-to-r from-teal-700 to-teal-600 p-8 sm:p-12 text-center text-white shadow-md">
-        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight" data-i18n="ready_to_start">Ready to get started?</h2>
-        <p class="mx-auto mt-2 max-w-xl text-sm sm:text-base text-teal-100" data-i18n="ready_to_start_desc">
-            Join hundreds of developers building amazing applications with the real-time channel platform.
-        </p>
-        <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <!-- Logged-in user CTA -->
-            <div class="user-cta hidden flex-col items-center justify-center gap-3 sm:flex-row">
-                <a href="/channel" class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-white px-8 py-3 text-sm font-bold text-teal-800 shadow-sm transition hover:bg-teal-50" data-i18n="create_channel">
-                    Create Channel
-                </a>
-                <a href="/docs" class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl border border-white/40 bg-teal-800/40 px-8 py-3 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-teal-800/60" data-i18n="view_docs">
-                    View Documentation
-                </a>
-            </div>
-            <!-- Guest CTA -->
-            <div class="guest-cta flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <a href="/login" class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl bg-white px-8 py-3 text-sm font-bold text-teal-800 shadow-sm transition hover:bg-teal-50" data-i18n="login">
-                    Sign In
-                </a>
-                <a href="/register" class="inline-flex w-full sm:w-auto items-center justify-center rounded-xl border border-white/40 bg-teal-800/40 px-8 py-3 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-teal-800/60" data-i18n="register">
-                    Create Account
-                </a>
-            </div>
-        </div>
-    </section>
 </div>
+
+<!-- Script to dynamically update API and WebSocket URLs based on the host -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const httpUrlDisplay = document.getElementById('http-url-display');
+        const wsUrlDisplay = document.getElementById('ws-url-display');
+
+        const host = window.location.host;
+        const protocol = window.location.protocol;
+
+        if (httpUrlDisplay) {
+            httpUrlDisplay.textContent = `${protocol}//${host}/api/v1/channel/broadcast`;
+        }
+
+        if (wsUrlDisplay) {
+            const wsProtocol = protocol === 'https:' ? 'wss:' : 'ws:';
+            wsUrlDisplay.textContent = `${wsProtocol}//${host}/ws/orders-feed`;
+        }
+    });
+</script>
 {% endblock %}
