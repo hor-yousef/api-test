@@ -348,6 +348,7 @@ where
                 self.catching
                     .reset_catching_key(&format!("channels:{}:page:*", user_id))
                     .await;
+                self.broker.update_broker_channel(&data).await;
                 Ok(data)
             }
         }

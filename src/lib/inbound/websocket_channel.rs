@@ -47,7 +47,7 @@ impl InMemoryChannelBroker {
             .clone()
     }
     pub fn get_channel_info(&self, channel: &str) -> Option<(bool, broadcast::Sender<String>)> {
-        // tracing::debug!("In Get {:?}", self.channels.read().unwrap());
+        tracing::debug!("In Get {:?}", self.channels.read().unwrap());
         self.channels.read().unwrap().get(channel).cloned()
     }
 
@@ -80,6 +80,10 @@ impl MemoryBrokerCatching for InMemoryChannelBroker {
         });
     }
     async fn update_broker_channel(&self, channel: &Channel) {
+        self.channels
+            .write()
+            .unwrap()
+            .remove(&channel.title().to_string());
         self.get_or_create(&channel.title().to_string(), channel.required_auth());
     }
 }
