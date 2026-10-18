@@ -1,6 +1,6 @@
 -- Add up migration script here
 CREATE TABLE IF NOT EXISTS api_key (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid,
+    id UUID PRIMARY KEY,
     user_id INT NOT NULL,
     title VARCHAR(255) NOT NULL,
     expires_at TIMESTAMP NOT NULL,

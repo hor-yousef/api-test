@@ -166,17 +166,20 @@ impl Sqlite {
     ) -> Result<String, Error> {
         let expired_at = expires_at.naive_utc();
         let created = created_at.naive_utc();
+        let i_uuid = Uuid::new_v4().to_string();
         let q = query_scalar!(
             r#"
             INSERT INTO api_key (
+                id,
                 title,
                 user_id,
                 expires_at,
                 created_at
             )
-            VALUES ($1, $2, $3, $4)
+            VALUES ($1, $2, $3, $4, $5)
             RETURNING id as "id!: String"
             "#,
+            i_uuid,
             title,
             user_id,
             expired_at,
