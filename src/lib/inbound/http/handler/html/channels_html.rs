@@ -4,7 +4,6 @@ use askama::Template;
 use axum::{
     Form,
     extract::{Path, Query, State},
-    http::Uri,
     response::{Html, IntoResponse, Redirect},
 };
 use axum_session::{Session, SessionAnyPool};
@@ -122,7 +121,6 @@ struct ChannelTemplate<'a> {
     success: String,
     mode: &'a str,
     user_id: i64,
-    api_base_url: &'a str,
 }
 #[derive(serde::Deserialize)]
 pub struct ChannelPath {
@@ -138,12 +136,8 @@ pub async fn channel_html<US: UserService>(
     Path(path): Path<ChannelPath>,
     session: Session<SessionAnyPool>,
     Query(params): Query<ChannelQuery>,
-    uri: Uri,
 ) -> Html<String> {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
-    let scheme = uri.scheme_str().unwrap_or("http");
-    let host = uri.host().unwrap_or("localhost:8080");
-    let api_base_url = &format!("{scheme}://{host}/api/v1");
     if user_id == 0 {
         return Html(
             ChannelTemplate {
@@ -154,7 +148,6 @@ pub async fn channel_html<US: UserService>(
                 success: "".to_string(),
                 mode: &path.mode,
                 user_id: user_id,
-                api_base_url: api_base_url,
             }
             .render()
             .unwrap(),
@@ -170,7 +163,6 @@ pub async fn channel_html<US: UserService>(
                 success: params.msg.as_deref().unwrap_or("").to_string(),
                 mode: &path.mode,
                 user_id: user_id,
-                api_base_url: api_base_url,
             }
             .render()
             .unwrap(),
@@ -190,7 +182,6 @@ pub async fn channel_html<US: UserService>(
                     success: "".to_string(),
                     mode: &path.mode,
                     user_id: user_id,
-                    api_base_url: api_base_url,
                 }
                 .render()
                 .unwrap(),
@@ -205,7 +196,6 @@ pub async fn channel_html<US: UserService>(
                 success: params.msg.as_deref().unwrap_or("").to_string(),
                 mode: &path.mode,
                 user_id: user_id,
-                api_base_url: api_base_url,
             }
             .render()
             .unwrap(),
@@ -220,7 +210,6 @@ pub async fn channel_html<US: UserService>(
         success: params.msg.as_deref().unwrap_or("").to_string(),
         mode: &path.mode,
         user_id: user_id,
-        api_base_url: api_base_url,
     }
     .render()
     .unwrap();
@@ -264,13 +253,9 @@ pub async fn post_channel_html<US: UserService>(
     State(state): State<AppState<US>>,
     Path(path): Path<ChannelPath>,
     session: Session<SessionAnyPool>,
-    uri: Uri,
     Form(form): Form<ChannelRequestForm>,
 ) -> impl IntoResponse {
     let user_id: i64 = session.get("user_id").unwrap_or(0).into();
-    let scheme = uri.scheme_str().unwrap_or("http");
-    let host = uri.host().unwrap_or("localhost:8080");
-    let api_base_url = &format!("{scheme}://{host}/api/v1");
     if user_id == 0 {
         return Html(
             ChannelTemplate {
@@ -281,7 +266,6 @@ pub async fn post_channel_html<US: UserService>(
                 success: "".to_string(),
                 mode: &path.mode,
                 user_id: user_id,
-                api_base_url: api_base_url,
             }
             .render()
             .unwrap(),
@@ -302,7 +286,6 @@ pub async fn post_channel_html<US: UserService>(
                         success: String::new(),
                         mode: &path.mode,
                         user_id: user_id,
-                        api_base_url: api_base_url,
                     }
                     .render()
                     .unwrap(),
@@ -323,7 +306,6 @@ pub async fn post_channel_html<US: UserService>(
                         success: String::new(),
                         mode: &path.mode,
                         user_id: user_id,
-                        api_base_url: api_base_url,
                     }
                     .render()
                     .unwrap(),
@@ -345,7 +327,6 @@ pub async fn post_channel_html<US: UserService>(
                     success: String::new(),
                     mode: &path.mode,
                     user_id: user_id,
-                    api_base_url: api_base_url,
                 }
                 .render()
                 .unwrap(),
@@ -370,7 +351,6 @@ pub async fn post_channel_html<US: UserService>(
                 success: "".to_string(),
                 mode: &path.mode,
                 user_id: user_id,
-                api_base_url: api_base_url,
             }
             .render()
             .unwrap(),
@@ -392,7 +372,6 @@ pub async fn post_channel_html<US: UserService>(
                     success: "".to_string(),
                     mode: &path.mode,
                     user_id: user_id,
-                    api_base_url: api_base_url,
                 }
                 .render()
                 .unwrap(),
@@ -414,7 +393,6 @@ pub async fn post_channel_html<US: UserService>(
                     success: "".to_string(),
                     mode: &path.mode,
                     user_id: user_id,
-                    api_base_url: api_base_url,
                 }
                 .render()
                 .unwrap(),
@@ -430,7 +408,6 @@ pub async fn post_channel_html<US: UserService>(
                 success: "".to_string(),
                 mode: &path.mode,
                 user_id: user_id,
-                api_base_url: api_base_url,
             }
             .render()
             .unwrap(),
@@ -446,7 +423,6 @@ pub async fn post_channel_html<US: UserService>(
         success: "".to_string(),
         mode: &path.mode,
         user_id: user_id,
-        api_base_url: api_base_url,
     }
     .render()
     .unwrap();

@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}{{ page_title }}{% endblock %}
@@ -8,141 +9,226 @@
 {% endblock %}
 
 {% block content %}
-<div class="mx-auto space-y-6">
+<div class="mx-auto max-w-7xl space-y-7 pb-8">
 
   {% include "partials/alerts.html" %}
 
   {% if error == "" %}
-  <!-- Top Action & Meta Bar -->
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div class="space-y-1">
-      <div class="flex items-center gap-2">
-        <a href="/channel" class="text-xs font-medium text-gray-500 hover:text-teal-600 transition" data-i18n="back_to_channels">
-          &larr; Channels
-        </a>
-        <span class="text-gray-300">/</span>
-        <span class="font-mono text-xs text-gray-400">#{{ channel.id() }}</span>
-      </div>
 
-      <div class="flex items-center gap-3">
-        <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
-          {% if mode == "create" %}
-            <span data-i18n="create_channel">New Channel</span>
-          {% elif mode == "edit" %}
-            <span data-i18n="edit_channel">Edit Channel</span>
-          {% else %}
-            {{ channel.title() }}
-          {% endif %}
-        </h1>
+  <!-- Page Header -->
+  <header class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+    <div class="space-y-3">
+      <a
+        href="/channel"
+        class="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-teal-700"
+      >
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 18-6-6 6-6"/>
+        </svg>
+        <span data-i18n="back_to_channels">Back to Channels</span>
+      </a>
 
-        {% if mode == "view" %}
-          {% if channel.disabled() %}
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20">
-              <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>
-              <span data-i18n="disabled">Disabled</span>
-            </span>
-          {% else %}
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
-              <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span data-i18n="active">Live</span>
-            </span>
-          {% endif %}
-        {% endif %}
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700 ring-1 ring-teal-100 dark:ring-teal-800">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M12 3v2m0 14v2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42M3 12h2m14 0h2M5.64 18.36l1.42-1.42m9.88-9.88 1.42-1.42M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z"/>
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+          <h1 class="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+            {% if mode == "create" %}
+              <span data-i18n="create_channel">Create channel</span>
+            {% elif mode == "edit" %}
+              <span data-i18n="edit_channel">Edit channel</span>
+            {% else %}
+              {{ channel.title() }}
+            {% endif %}
+          </h1>
+
+          <p class="mt-1 text-sm text-gray-500">
+            {% if mode == "create" %}
+              <span data-i18n="create_channel_desc">Create a channel and configure its access policy.</span>
+            {% elif mode == "edit" %}
+              <span data-i18n="edit_channel_desc">Update the channel configuration and security settings.</span>
+            {% else %}
+              <span data-i18n="channel_details_desc">Manage channel settings, security and integration.</span>
+            {% endif %}
+          </p>
+        </div>
       </div>
     </div>
 
-    <!-- Mode Actions -->
     {% if mode == "view" %}
-    <div class="flex items-center gap-2.5">
+    <div class="flex flex-wrap items-center gap-2">
+      {% if channel.disabled() %}
+      <span class="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 ring-1 ring-inset ring-red-200 dark:ring-red-800">
+        <span class="h-2 w-2 rounded-full bg-red-500"></span>
+        <span data-i18n="disabled">Disabled</span>
+      </span>
+      {% else %}
+      <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:ring-emerald-800">
+        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+        <span data-i18n="active">Active</span>
+      </span>
+      {% endif %}
+
       <a
         href="/channel/{{ channel.id() }}/edit"
-        class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 hover:text-teal-600"
+        class="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-teal-500/20"
       >
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m16.862 4.487 1.651-1.651a2.121 2.121 0 0 1 3 3l-1.651 1.651M16.862 4.487 7.5 13.849 6 18l4.151-1.5 9.362-9.362M16.862 4.487l3 3"/>
         </svg>
-        <span data-i18n="edit_channel">Edit</span>
+        <span data-i18n="edit_channel">Edit channel</span>
       </a>
 
       <button
         type="button"
         onclick="openDeleteModal()"
-        class="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+        class="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white dark:border-red-800 dark:bg-gray-900 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-500/10"
       >
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 01-1 1v3M4 7h16" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6"/>
         </svg>
         <span data-i18n="delete_channel">Delete</span>
       </button>
     </div>
     {% endif %}
-  </div>
+  </header>
 
-  <!-- Primary Configuration Panel -->
-  <div class="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+  <!-- Channel Metadata -->
+  {% if mode != "create" %}
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+    <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:border-gray-700 dark:bg-gray-900 p-5 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-gray-600">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5h16v14H4zM8 9h8m-8 4h5"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-gray-500" data-i18n="channel_id">Channel ID</p>
+          <p class="mt-1 font-mono text-sm font-semibold text-gray-900">{{ channel.id() }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:border-gray-700 dark:bg-gray-900 p-5 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3 5 6v5c0 4.5 3 7.5 7 10 4-2.5 7-5.5 7-10V6l-7-3Zm-3 9 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-gray-500" data-i18n="authentication">Authentication</p>
+          <p class="mt-1 text-sm font-semibold text-gray-900">
+            {% if channel.required_auth() %}
+              <span data-i18n="required">Required</span>
+            {% else %}
+              <span data-i18n="not_required">Not required</span>
+            {% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:border-gray-700 dark:bg-gray-900 p-5 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs font-medium text-gray-500" data-i18n="availability">Availability</p>
+          <p class="mt-1 text-sm font-semibold text-gray-900">
+            {% if channel.disabled() %}
+              <span data-i18n="disabled">Disabled</span>
+            {% else %}
+              <span data-i18n="enabled">Enabled</span>
+            {% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+
+  </section>
+  {% endif %}
+
+  <!-- Configuration Form -->
+  <section class="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:border-gray-700 dark:bg-gray-900 shadow-sm">
 
     <form
+      id="channelForm"
       method="post"
       action="{% if mode == "create" %}/channel/0/create{% else %}/channel/{{ channel.id() }}/edit{% endif %}"
     >
 
-      <div class="grid grid-cols-1 divide-y divide-gray-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:divide-x-reverse">
+      <div class="border-b border-gray-100 dark:border-gray-800 px-5 py-5 sm:px-7">
+        <h2 class="text-lg font-bold text-gray-900" data-i18n="channel_configuration">Channel configuration</h2>
+        <p class="mt-1 text-sm text-gray-500">
+          <span data-i18n="channel_configuration_desc">Configure the channel identity, security requirements and availability.</span>
+        </p>
+      </div>
 
-        <!-- Left: Core Settings -->
-        <div class="p-6 space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2">
 
-          <h3
-            class="text-xs font-bold uppercase tracking-wider text-gray-400"
-            data-i18n="channel_info"
-          >
-            General Settings
-          </h3>
+        <!-- General Settings -->
+        <div class="space-y-6 p-5 sm:p-7">
+
+          <div class="flex items-start gap-3">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-700">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h10"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-gray-900" data-i18n="general_settings">General settings</h3>
+              <p class="mt-1 text-sm text-gray-500" data-i18n="general_settings_desc">Basic channel identification.</p>
+            </div>
+          </div>
 
           {% if mode != "create" %}
-          <div>
-            <label
-              class="block text-xs font-medium text-gray-500 mb-1"
-              data-i18n="channel_id"
-            >
-              Channel ID
+          <div class="space-y-2">
+            <label for="channelIdVal" class="block text-sm font-semibold text-gray-700">
+              <span data-i18n="channel_id">Channel ID</span>
             </label>
 
-            <div class="flex items-center gap-2">
+            <div class="flex gap-2">
               <input
                 id="channelIdVal"
                 type="text"
                 value="{{ channel.id() }}"
                 readonly
-                class="w-full font-mono text-xs rounded-xl bg-gray-50 border border-gray-200 px-3.5 py-2.5 text-gray-600 outline-none select-all"
+                class="min-w-0 flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 px-4 py-3 font-mono text-sm text-gray-600 outline-none"
               />
 
               <button
                 type="button"
-                onclick="copyToClipboard('channelIdVal')"
-                class="rounded-xl border border-gray-200 bg-white p-2.5 text-gray-500 hover:bg-gray-50 hover:text-teal-600 transition shadow-sm"
-                data-i18n-title="copy_id"
-                title="Copy ID"
+                onclick="copyToClipboard('channelIdVal', this)"
+                class="inline-flex shrink-0 items-center justify-center rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:border-gray-700 dark:bg-gray-900 px-4 text-gray-600 transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
+                title="Copy channel ID"
+                aria-label="Copy channel ID"
+                data-i18n-title="copy_channel_id"
+                data-i18n-aria-label="copy_channel_id"
               >
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                  />
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M5 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/>
                 </svg>
               </button>
             </div>
           </div>
           {% endif %}
 
-          <div>
-            <label
-              for="channel_title"
-              class="block text-xs font-medium text-gray-700 mb-1"
-              data-i18n="title"
-            >
-              Title
+          <div class="space-y-2">
+            <label for="channel_title" class="block text-sm font-semibold text-gray-700">
+              <span data-i18n="title">Channel title</span>
+              {% if mode != "view" %}
+              <span class="text-red-500">*</span>
+              {% endif %}
             </label>
 
             <input
@@ -150,400 +236,635 @@
               name="title"
               type="text"
               value="{% if mode == "edit" || mode == "view" %}{{ channel.title() }}{% endif %}"
+              placeholder="e.g. telemetry-feed-v1"
+              data-i18n-placeholder="title_placeholder"
+              autocomplete="off"
+              maxlength="200"
               {% if mode == "view" %}
                 readonly
-                class="w-full text-sm font-semibold rounded-xl bg-gray-50 border border-transparent px-3.5 py-2.5 text-gray-900 outline-none"
+                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 px-4 py-3 text-sm text-gray-700 outline-none"
               {% else %}
                 required
-                class="w-full text-sm font-medium rounded-xl border border-gray-300 px-3.5 py-2.5 outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition"
+                class="w-full rounded-xl border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-900 px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 hover:border-gray-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-500/10"
               {% endif %}
-              placeholder="e.g. telemetry-feed-v1"
             />
+
+            <p class="text-xs leading-5 text-gray-500">
+              <span data-i18n="channel_title_help">Use a descriptive name that identifies the purpose of this channel.</span>
+            </p>
           </div>
 
         </div>
 
-        <!-- Right: Security & Network Access -->
-        <div class="p-6 space-y-5 bg-gray-50/50">
+        <!-- Security Settings -->
+        <div class="space-y-6 border-t border-gray-100 dark:border-gray-800 bg-gray-50/60 p-5 sm:p-7 dark:bg-gray-900/70 lg:border-l lg:border-t-0">
 
-          <h3
-            class="text-xs font-bold uppercase tracking-wider text-gray-400"
-            data-i18n="authentication"
+          <div class="flex items-start gap-3">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-teal-800">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3 5 6v5c0 4.5 3 7.5 7 10 4-2.5 7-5.5 7-10V6l-7-3Zm-3 9 2 2 4-4"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-gray-900" data-i18n="security_access">Security &amp; access</h3>
+              <p class="mt-1 text-sm text-gray-500" data-i18n="security_access_desc">Control access to this channel.</p>
+            </div>
+          </div>
+
+          <!-- Authentication -->
+          <label
+            for="required_auth_toggle"
+            class="group flex items-start gap-4 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:border-gray-700 dark:bg-gray-900 p-4 transition hover:border-teal-300 hover:shadow-sm sm:p-5 {% if mode != "view" %}cursor-pointer{% endif %}"
           >
-            Policy & Status
-          </h3>
-
-          <!-- Auth Box -->
-          <label class="relative flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm cursor-pointer hover:border-teal-300 transition">
-
             <input
+              type="hidden"
               id="required_auth"
               name="required_auth"
-              type="checkbox"
-              value="true"
-              onchange="this.toggleAttribute('checked', this.checked);"
-              {% if mode != "create" && channel.required_auth() %}checked{% endif %}
-              {% if mode == "view" %}
-                disabled
-                class="h-4 w-4 mt-0.5 rounded border-gray-300 text-teal-600 cursor-not-allowed"
-              {% else %}
-                class="h-4 w-4 mt-0.5 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
-              {% endif %}
+              value="{% if mode != "create" && channel.required_auth() %}true{% else %}false{% endif %}"
             />
-
-            <div class="text-xs">
-              <span
-                class="font-semibold text-gray-800"
-                data-i18n="req_auth_title"
-              >
-                Require Authentication
-              </span>
-
-              <p
-                class="text-gray-500 mt-0.5"
-                data-i18n="req_auth_desc"
-              >
-                Clients must send bearer JWT token to read or write.
-              </p>
-            </div>
-
-          </label>
-
-          <!-- Disabled Box -->
-          <label class="relative flex items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm cursor-pointer hover:border-red-300 transition">
 
             <input
-              id="disabled"
-              name="disabled"
+              id="required_auth_toggle"
               type="checkbox"
-              value="true"
-              {% if mode != "create" && channel.disabled() %}checked{% endif %}
-              {% if mode == "view" %}
-                disabled
-                class="h-4 w-4 mt-0.5 rounded border-gray-300 text-red-600 cursor-not-allowed"
-              {% else %}
-                class="h-4 w-4 mt-0.5 rounded border-gray-300 text-red-600 focus:ring-red-500"
-              {% endif %}
+              {% if mode != "create" && channel.required_auth() %}checked{% endif %}
+              {% if mode == "view" %}disabled{% endif %}
+              onchange="syncBooleanField('required_auth_toggle', 'required_auth')"
+              class="mt-1 h-5 w-5 shrink-0 rounded border-gray-300 text-teal-700 focus:ring-2 focus:ring-teal-500 focus:ring-offset-1 disabled:cursor-not-allowed"
             />
 
-            <div class="text-xs">
-              <span
-                class="font-semibold text-gray-800"
-                data-i18n="disable_channel"
-              >
-                Disable Channel
-              </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold text-gray-900" data-i18n="req_auth_title">
+                  Require authentication
+                </span>
 
-              <p
-                class="text-gray-500 mt-0.5"
-                data-i18n="disable_desc"
-              >
-                Block all incoming HTTP POST payloads and WebSocket connections.
+                <span class="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-700">
+                  JWT
+                </span>
+              </div>
+
+              <p class="mt-1.5 text-sm leading-6 text-gray-500" data-i18n="req_auth_desc">
+                Clients must provide a valid bearer token when accessing protected endpoints.
+              </p>
+
+              <p class="mt-3 flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 11v3m0-9a7 7 0 0 0-7 7v3h14v-3a7 7 0 0 0-7-7Zm-3 13h6"/>
+                </svg>
+                <span
+                  id="authStatus"
+                  data-i18n="{% if mode != "create" && channel.required_auth() %}authentication_enabled{% else %}authentication_not_required{% endif %}"
+                >{% if mode != "create" && channel.required_auth() %}Authentication enabled{% else %}Authentication not required{% endif %}</span>
               </p>
             </div>
+          </label>
 
+          <!-- Disabled -->
+          <label
+            for="disabled_toggle"
+            class="group flex items-start gap-4 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:border-gray-700 dark:bg-gray-900 p-4 transition hover:border-red-200 hover:shadow-sm sm:p-5 {% if mode != "view" %}cursor-pointer{% endif %}"
+          >
+            <input
+              type="hidden"
+              id="disabled"
+              name="disabled"
+              value="{% if mode != "create" && channel.disabled() %}true{% else %}false{% endif %}"
+            />
+
+            <input
+              id="disabled_toggle"
+              type="checkbox"
+              {% if mode != "create" && channel.disabled() %}checked{% endif %}
+              {% if mode == "view" %}disabled{% endif %}
+              onchange="syncBooleanField('disabled_toggle', 'disabled')"
+              class="mt-1 h-5 w-5 shrink-0 rounded border-gray-300 text-red-600 focus:ring-2 focus:ring-red-500 focus:ring-offset-1 disabled:cursor-not-allowed"
+            />
+
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold text-gray-900" data-i18n="disable_channel">
+                  Disable channel
+                </span>
+
+                <span class="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-300" data-i18n="availability">Availability</span>
+              </div>
+
+              <p class="mt-1.5 text-sm leading-6 text-gray-500" data-i18n="disable_desc">
+                Prevent clients from using this channel while it is disabled.
+              </p>
+
+              <p class="mt-3 flex items-center gap-1.5 text-xs font-medium text-gray-500">
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v3m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/>
+                </svg>
+                <span
+                  id="disabledStatus"
+                  data-i18n="{% if mode != "create" && channel.disabled() %}channel_is_disabled{% else %}channel_is_available{% endif %}"
+                >{% if mode != "create" && channel.disabled() %}Channel is disabled{% else %}Channel is available{% endif %}</span>
+              </p>
+            </div>
           </label>
 
         </div>
-
       </div>
 
-      <!-- Footer Buttons for Edit/Create -->
+      <!-- Form Actions -->
       {% if mode != "view" %}
-      <div class="flex items-center justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+      <div class="sticky bottom-0 z-10 flex flex-col-reverse gap-3 border-t border-gray-200 dark:border-gray-700 bg-white dark:border-gray-700 dark:bg-gray-900/95 px-5 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-7">
 
-        <a
-          href="{% if mode == "create" %}/channel{% else %}/channel/{{ channel.id() }}/view{% endif %}"
-          class="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition"
-          data-i18n="cancel"
-        >
-          Cancel
-        </a>
+        <p class="hidden text-xs text-gray-500 sm:block">
+          <span data-i18n="changes_take_effect">Changes take effect after saving.</span>
+        </p>
 
-        <button
-          type="submit"
-          class="rounded-xl bg-teal-600 px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-teal-700 transition focus:ring-4 focus:ring-teal-500/20"
-          data-i18n="save_config"
-        >
-          Save Configuration
-        </button>
+        <div class="flex items-center justify-end gap-3">
+          <a
+            href="{% if mode == "create" %}/channel{% else %}/channel/{{ channel.id() }}/view{% endif %}"
+            class="inline-flex items-center justify-center rounded-xl border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-900 px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-gray-200"
+            data-i18n="cancel"
+          >
+            Cancel
+          </a>
 
+          <button
+            id="saveButton"
+            type="submit"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-teal-500/20"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m5 12 4 4L19 6"/>
+            </svg>
+            <span data-i18n="{% if mode == "create" %}create_channel{% else %}save_changes{% endif %}">{% if mode == "create" %}Create channel{% else %}Save changes{% endif %}</span>
+          </button>
+        </div>
       </div>
       {% endif %}
 
     </form>
-  </div>
+  </section>
 
-  <!-- Developer Console & Integration Snippets (View Mode Only) -->
+  <!-- Developer Integration Console -->
   {% if mode == "view" %}
-  <div class="overflow-hidden rounded-2xl border border-gray-900 bg-gray-950 shadow-2xl">
+  <section class="overflow-hidden rounded-2xl border border-gray-800 bg-gray-950 shadow-lg">
 
-    <!-- Console Header & Tab Selector -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-gray-800 bg-gray-900/60 px-4 py-3 gap-3">
+    <!-- Console Header -->
+    <div class="border-b border-gray-800 bg-gray-900 px-5 py-5 sm:px-6">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
-      <div class="flex items-center gap-2">
-        <div class="flex gap-1.5">
-          <div class="h-3 w-3 rounded-full bg-red-500/80"></div>
-          <div class="h-3 w-3 rounded-full bg-yellow-500/80"></div>
-          <div class="h-3 w-3 rounded-full bg-green-500/80"></div>
+        <div class="flex items-start gap-3">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-500/10 text-teal-400 ring-1 ring-teal-400/20">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m8 17-5-5 5-5m8 10 5-5-5-5m-2-9-4 20"/>
+            </svg>
+          </div>
+
+          <div>
+            <h2 class="text-lg font-bold text-white">Integration examples</h2>
+            <p class="mt-1 text-sm text-gray-400">
+              <span data-i18n="integration_desc">Connect your application to this channel.</span>
+            </p>
+          </div>
         </div>
 
-        <span
-          class="ms-2 font-mono text-xs font-semibold text-gray-400"
-          data-i18n="tab_scripts"
-        >
-          client-sdk.js
+        <span class="inline-flex items-center gap-2 self-start rounded-full border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs font-medium text-gray-300">
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+          JavaScript
         </span>
-      </div>
-
-      <!-- Tab Buttons -->
-      <div class="flex items-center rounded-xl bg-gray-900 p-1 border border-gray-800">
-
-        <button
-          type="button"
-          onclick="switchTab('ws')"
-          id="tab-btn-ws"
-          class="rounded-lg px-3 py-1 text-xs font-medium text-white bg-teal-600 transition"
-          data-i18n="tab_ws"
-        >
-          WebSocket (Subscribe)
-        </button>
-
-        <button
-          type="button"
-          onclick="switchTab('http')"
-          id="tab-btn-http"
-          class="rounded-lg px-3 py-1 text-xs font-medium text-gray-400 hover:text-white transition"
-          data-i18n="tab_http"
-        >
-          HTTP POST (Publish)
-        </button>
-
       </div>
     </div>
 
-    <!-- Code Block with Copy Action -->
-    <div
-      class="relative p-5"
-      dir="ltr"
-      style="direction: ltr; text-align: left;"
-    >
+    <!-- Tabs -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 px-4 py-3 sm:px-6">
+      <div class="inline-flex rounded-xl border border-gray-800 bg-gray-900 p-1" role="tablist" aria-label="Integration examples" data-i18n-aria-label="integration_guide">
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="code-ws"
+          id="tab-btn-ws"
+          onclick="switchTab('ws')"
+          class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition"
+          data-i18n="tab_ws"
+        >
+          WebSocket
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="code-http"
+          id="tab-btn-http"
+          onclick="switchTab('http')"
+          class="rounded-lg px-4 py-2 text-sm font-medium text-gray-400 transition hover:text-white"
+          data-i18n="tab_http"
+        >
+          HTTP POST
+        </button>
+      </div>
 
       <button
         type="button"
+        id="copyCodeButton"
         onclick="copyActiveCode()"
-        class="absolute top-4 right-4 z-10 flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800/80 backdrop-blur px-2.5 py-1.5 font-mono text-xs text-gray-300 hover:border-gray-500 hover:text-white transition shadow-sm"
+        class="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3.5 py-2 text-sm font-medium text-gray-200 transition hover:border-gray-500 hover:bg-gray-700"
       >
-        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"
-          />
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M5 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/>
         </svg>
-
-        <span id="copyFeedback" data-i18n="copy">
-          Copy
-        </span>
+        <span id="copyFeedback" data-i18n="copy_code">Copy code</span>
       </button>
+    </div>
 
-      <!-- WebSocket Snippet -->
-      <pre id="code-ws" class="overflow-x-auto font-mono text-xs leading-relaxed text-sky-300"><code><span class="text-purple-400">const</span> apiBaseUrl = <span class="text-emerald-400">'{{ api_base_url }}'</span>;
-<span class="text-purple-400">const</span> wsProtocol = apiBaseUrl.startsWith(<span class="text-emerald-400">'https://'</span>) ? <span class="text-emerald-400">'wss://'</span> : <span class="text-emerald-400">'ws://'</span>;
-<span class="text-purple-400">const</span> wsBaseUrl = apiBaseUrl.replace(/^https?:\/\//, wsProtocol);
+    <!-- WebSocket Example -->
+    <div id="code-ws" role="tabpanel" aria-labelledby="tab-btn-ws" class="relative">
+      <div class="flex items-center justify-between border-b border-gray-800/80 px-5 py-3 sm:px-6">
+        <span class="font-mono text-xs text-gray-400">subscribe.js</span>
+        <span class="text-xs text-sky-400">WebSocket / Subscribe</span>
+      </div>
 
-<span class="text-purple-400">const</span> channel = <span class="text-emerald-400">'{{ channel.title() }}'</span>;
+      <pre class="overflow-x-auto p-5 text-sm leading-7 sm:p-6" dir="ltr" style="direction:ltr;text-align:left"><code id="wsSource" class="font-mono text-gray-200">const apiBaseUrl = window.location.origin;
+const wsBaseUrl = apiBaseUrl.replace(/^http/, 'ws');
+const channel = 'YOUR_CHANNEL_NAME';
 
-<span class="text-purple-400">const</span> socket = <span class="text-purple-400">new</span> <span class="text-yellow-300">WebSocket</span>(
+const socket = new WebSocket(
   `${wsBaseUrl}/ws/sub/${encodeURIComponent(channel)}`
 );
 
-socket.<span class="text-blue-300">onopen</span> = () => {
-  console.<span class="text-blue-300">log</span>(<span class="text-emerald-400">'✓ Channel connected'</span>);
-};
+socket.addEventListener('open', () => {
+  console.log('Channel connected');
+});
 
-socket.<span class="text-blue-300">onmessage</span> = (<span class="text-orange-300">event</span>) => {
-  <span class="text-purple-400">const</span> payload = <span class="text-yellow-300">JSON</span>.<span class="text-blue-300">parse</span>(event.data);
-  console.<span class="text-blue-300">log</span>(<span class="text-emerald-400">'→ Message received:'</span>, payload);
-};
+socket.addEventListener('message', (event) => {
+  try {
+    const payload = JSON.parse(event.data);
+    console.log('Message received:', payload);
+  } catch (error) {
+    console.error('Invalid message payload:', error);
+  }
+});
 
-socket.<span class="text-blue-300">onclose</span> = () => {
-  console.<span class="text-blue-300">log</span>(<span class="text-emerald-400">'Channel connection closed'</span>);
-};
+socket.addEventListener('close', () => {
+  console.log('Channel connection closed');
+});
 
-socket.<span class="text-blue-300">onerror</span> = (<span class="text-orange-300">error</span>) => {
-  console.<span class="text-blue-300">error</span>(<span class="text-emerald-400">'WebSocket error:'</span>, error);
-};</code></pre>
+socket.addEventListener('error', (error) => {
+  console.error('WebSocket error:', error);
+});</code></pre>
+    </div>
 
-      <!-- HTTP POST Snippet -->
-      <pre id="code-http" class="hidden overflow-x-auto font-mono text-xs leading-relaxed text-emerald-400"><code><span class="text-purple-400">async function</span> <span class="text-blue-300">publishToChannel</span>() {
-  <span class="text-purple-400">const</span> apiBaseUrl = <span class="text-emerald-400">'{{ api_base_url }}/ws'</span>;
-  <span class="text-purple-400">const</span> channel = <span class="text-emerald-400">'{{ channel.title() }}'</span>;
+    <!-- HTTP Example -->
+    <div id="code-http" role="tabpanel" aria-labelledby="tab-btn-http" class="hidden">
+      <div class="flex items-center justify-between border-b border-gray-800/80 px-5 py-3 sm:px-6">
+        <span class="font-mono text-xs text-gray-400">publish.js</span>
+        <span class="text-xs text-emerald-400">HTTP POST / Publish</span>
+      </div>
 
-  <span class="text-purple-400">const</span> response = <span class="text-purple-400">await</span> <span class="text-blue-300">fetch</span>(
+      <pre class="overflow-x-auto p-5 text-sm leading-7 sm:p-6" dir="ltr" style="direction:ltr;text-align:left"><code id="httpSource" class="font-mono text-gray-200">async function publishToChannel(message, accessToken) {
+  const apiBaseUrl = `${window.location.origin}/ws`;
+  const channel = 'YOUR_CHANNEL_NAME';
+
+  const headers = {
+    'Content-Type': 'application/json'
+  };
+
+  {% if channel.required_auth() %}
+  headers.Authorization = `Bearer ${accessToken}`;
+  {% endif %}
+
+  const response = await fetch(
     `${apiBaseUrl}/${encodeURIComponent(channel)}`,
     {
-      method: <span class="text-emerald-400">'POST'</span>,
-      headers: {
-        <span class="text-emerald-400">'Content-Type'</span>: <span class="text-emerald-400">'application/json'</span>{% if channel.required_auth() %},
-        <span class="text-emerald-400">'Authorization'</span>: <span class="text-emerald-400">'Bearer YOUR_ACCESS_TOKEN'</span>{% endif %}
-      },
-      body: <span class="text-yellow-300">JSON</span>.<span class="text-blue-300">stringify</span>({
-        message: <span class="text-emerald-400">'how are u?'</span>
-      })
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ message })
     }
   );
 
-  <span class="text-purple-400">return await</span> response.<span class="text-blue-300">json</span>();
-}</code></pre>
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`);
+  }
 
+  return response.json();
+}
+
+// Example:
+// await publishToChannel({ text: 'Hello' }, accessToken);</code></pre>
     </div>
-  </div>
+
+    <!-- Console Footer -->
+    <div class="flex flex-col gap-2 border-t border-gray-800 bg-gray-900/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <p class="text-xs leading-5 text-gray-400">
+        <span data-i18n="keep_tokens_secret">Keep access tokens secret. Do not expose private credentials in client-side code.</span>
+      </p>
+      <button
+        type="button"
+        onclick="copyChannelName()"
+        class="inline-flex items-center gap-2 self-start text-xs font-semibold text-teal-400 transition hover:text-teal-300"
+      >
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M5 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/>
+        </svg>
+        <span data-i18n="copy_channel_name">Copy channel name</span>
+      </button>
+    </div>
+
+  </section>
   {% endif %}
 
   {% endif %}
-
 </div>
 
-<!-- Native Confirmation Modal -->
+<!-- Delete Confirmation Modal -->
 <div
   id="deleteModal"
-  class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4"
+  class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto bg-gray-950/60 p-4 backdrop-blur-sm"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="deleteModalTitle"
+  onclick="if (event.target === this) closeDeleteModal()"
 >
-  <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-gray-100">
+  <div class="w-full max-w-md overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:border-gray-700 dark:bg-gray-900 shadow-2xl">
 
-    <div class="flex items-center gap-3 text-red-600 mb-3">
+    <div class="p-6 sm:p-7">
+      <div class="flex items-start gap-4">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v3m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z"/>
+          </svg>
+        </div>
 
-      <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100">
-        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-          />
-        </svg>
+        <div class="min-w-0 flex-1">
+          <h2 id="deleteModalTitle" class="text-lg font-bold text-gray-900" data-i18n="delete_channel">
+            Delete channel
+          </h2>
+          <p class="mt-2 text-sm leading-6 text-gray-500" data-i18n="confirm_delete">
+            Are you sure you want to permanently delete this channel? All active client connections may be terminated.
+          </p>
+        </div>
       </div>
-
-      <h3
-        class="text-lg font-bold text-gray-900"
-        data-i18n="delete_channel"
-      >
-        Delete Channel
-      </h3>
-
     </div>
 
-    <p
-      class="text-sm text-gray-500 mb-6"
-      data-i18n="confirm_delete"
-    >
-      Are you sure you want to permanently delete this channel? All active client connections will be terminated immediately.
-    </p>
-
-    <div class="flex items-center justify-end gap-3">
-
+    <div class="flex items-center justify-end gap-3 border-t border-gray-100 dark:border-gray-800 bg-gray-50 px-6 py-4">
       <button
         type="button"
         onclick="closeDeleteModal()"
-        class="rounded-xl border border-gray-200 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+        class="rounded-xl border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-900 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
         data-i18n="cancel"
       >
         Cancel
       </button>
 
-      <form
-        method="post"
-        action="/channel/{{ channel.id() }}/delete"
-      >
+      <form method="post" action="/channel/{{ channel.id() }}/delete">
         <button
           type="submit"
-          class="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-red-700 transition"
+          class="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-500/20"
           data-i18n="delete_channel"
         >
-          Confirm Delete
+          Confirm delete
         </button>
       </form>
-
     </div>
   </div>
 </div>
 
 <script>
+
+  // Add channel-page labels to the shared dictionaries without adding dependencies.
+  if (typeof i18n !== 'undefined') {
+    Object.assign(i18n.ar, {
+      create_channel_desc: "أنشئ قناة واضبط سياسة الوصول إليها.",
+      edit_channel_desc: "حدّث إعدادات القناة ومتطلبات الأمان.",
+      channel_details_desc: "إدارة إعدادات القناة وأمانها والتكامل معها.",
+      availability: "التوفر",
+      enabled: "مفعّلة",
+      channel_configuration: "إعدادات القناة",
+      channel_configuration_desc: "اضبط هوية القناة ومتطلبات الأمان والتوفر.",
+      general_settings: "الإعدادات العامة",
+      general_settings_desc: "المعلومات الأساسية لتعريف القناة.",
+      copy_channel_id: "نسخ معرف القناة",
+      channel_title_help: "استخدم اسماً وصفياً يوضح الغرض من هذه القناة.",
+      security_access: "الأمان والوصول",
+      security_access_desc: "تحكّم في الوصول إلى هذه القناة.",
+      authentication_enabled: "المصادقة مفعّلة",
+      authentication_not_required: "المصادقة غير مطلوبة",
+      channel_is_disabled: "القناة معطّلة",
+      channel_is_available: "القناة متاحة",
+      changes_take_effect: "تُطبّق التغييرات بعد الحفظ.",
+      integration_desc: "اربط تطبيقك بهذه القناة.",
+      copy_code: "نسخ الكود",
+      keep_tokens_secret: "حافظ على سرية رموز الوصول. لا تضع بيانات الاعتماد الخاصة في كود جهة العميل.",
+      copy_channel_name: "نسخ اسم القناة",
+      copy_failed: "تعذّر النسخ",
+      tab_ws: "WebSocket (اشتراك)",
+      tab_http: "HTTP POST (نشر)"
+    });
+    Object.assign(i18n.en, {
+      create_channel_desc: "Create a channel and configure its access policy.",
+      edit_channel_desc: "Update the channel configuration and security settings.",
+      channel_details_desc: "Manage channel settings, security and integration.",
+      availability: "Availability",
+      enabled: "Enabled",
+      channel_configuration: "Channel configuration",
+      channel_configuration_desc: "Configure the channel identity, security requirements and availability.",
+      general_settings: "General settings",
+      general_settings_desc: "Basic channel identification.",
+      copy_channel_id: "Copy channel ID",
+      channel_title_help: "Use a descriptive name that identifies the purpose of this channel.",
+      security_access: "Security & access",
+      security_access_desc: "Control access to this channel.",
+      authentication_enabled: "Authentication enabled",
+      authentication_not_required: "Authentication not required",
+      channel_is_disabled: "Channel is disabled",
+      channel_is_available: "Channel is available",
+      changes_take_effect: "Changes take effect after saving.",
+      integration_desc: "Connect your application to this channel.",
+      copy_code: "Copy code",
+      keep_tokens_secret: "Keep access tokens secret. Do not expose private credentials in client-side code.",
+      copy_channel_name: "Copy channel name",
+      copy_failed: "Copy failed",
+      tab_ws: "WebSocket (Subscribe)",
+      tab_http: "HTTP POST (Publish)"
+    });
+  }
+
+  const currentPageLang = localStorage.getItem('app_lang') || 'ar';
+  if (typeof applyLanguage === 'function') applyLanguage(currentPageLang);
+
   let activeTab = 'ws';
+
+  function syncBooleanField(checkboxId, hiddenId) {
+    const checkbox = document.getElementById(checkboxId);
+    const hidden = document.getElementById(hiddenId);
+
+    if (!checkbox || !hidden) return;
+
+    hidden.value = checkbox.checked ? 'true' : 'false';
+
+    if (checkboxId === 'required_auth_toggle') {
+      const status = document.getElementById('authStatus');
+
+      if (status) {
+        const lang = localStorage.getItem('app_lang') || 'ar';
+        const key = checkbox.checked ? 'authentication_enabled' : 'authentication_not_required';
+        status.textContent = (typeof i18n !== 'undefined' && i18n[lang] && i18n[lang][key])
+          || (checkbox.checked ? 'Authentication enabled' : 'Authentication not required');
+      }
+    }
+
+    if (checkboxId === 'disabled_toggle') {
+      const status = document.getElementById('disabledStatus');
+
+      if (status) {
+        const lang = localStorage.getItem('app_lang') || 'ar';
+        const key = checkbox.checked ? 'channel_is_disabled' : 'channel_is_available';
+        status.textContent = (typeof i18n !== 'undefined' && i18n[lang] && i18n[lang][key])
+          || (checkbox.checked ? 'Channel is disabled' : 'Channel is available');
+      }
+    }
+  }
+
+  document.getElementById('channelForm')?.addEventListener('submit', function () {
+    syncBooleanField('required_auth_toggle', 'required_auth');
+    syncBooleanField('disabled_toggle', 'disabled');
+  });
 
   function switchTab(tab) {
     activeTab = tab;
 
-    const wsCode = document.getElementById('code-ws');
-    const httpCode = document.getElementById('code-http');
-    const btnWs = document.getElementById('tab-btn-ws');
-    const btnHttp = document.getElementById('tab-btn-http');
+    const wsPanel = document.getElementById('code-ws');
+    const httpPanel = document.getElementById('code-http');
+    const wsButton = document.getElementById('tab-btn-ws');
+    const httpButton = document.getElementById('tab-btn-http');
 
-    if (tab === 'ws') {
-      wsCode.classList.remove('hidden');
-      httpCode.classList.add('hidden');
+    if (!wsPanel || !httpPanel || !wsButton || !httpButton) return;
 
-      btnWs.className =
-        'rounded-lg px-3 py-1 text-xs font-medium text-white bg-teal-600 transition';
+    const selectedClasses =
+      'rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition';
 
-      btnHttp.className =
-        'rounded-lg px-3 py-1 text-xs font-medium text-gray-400 hover:text-white transition';
-    } else {
-      wsCode.classList.add('hidden');
-      httpCode.classList.remove('hidden');
+    const unselectedClasses =
+      'rounded-lg px-4 py-2 text-sm font-medium text-gray-400 transition hover:text-white';
 
-      btnHttp.className =
-        'rounded-lg px-3 py-1 text-xs font-medium text-white bg-teal-600 transition';
+    const isWs = tab === 'ws';
 
-      btnWs.className =
-        'rounded-lg px-3 py-1 text-xs font-medium text-gray-400 hover:text-white transition';
+    wsPanel.classList.toggle('hidden', !isWs);
+    httpPanel.classList.toggle('hidden', isWs);
+
+    wsButton.className = isWs ? selectedClasses : unselectedClasses;
+    httpButton.className = isWs ? unselectedClasses : selectedClasses;
+
+    wsButton.setAttribute('aria-selected', String(isWs));
+    httpButton.setAttribute('aria-selected', String(!isWs));
+
+    const feedback = document.getElementById('copyFeedback');
+
+    if (feedback) {
+      feedback.textContent = i18n[localStorage.getItem('app_lang') || 'ar']?.copy_code || 'Copy code';
     }
   }
 
-  function copyActiveCode() {
-    const codeEl =
-      activeTab === 'ws'
-        ? document.getElementById('code-ws')
-        : document.getElementById('code-http');
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
 
-    navigator.clipboard.writeText(codeEl.innerText).then(() => {
-      const fb = document.getElementById('copyFeedback');
+    const textarea = document.createElement('textarea');
 
-      fb.textContent = 'Copied!';
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
 
-      setTimeout(() => {
-        const currentLang =
-          localStorage.getItem('app_lang') || 'ar';
+    document.body.appendChild(textarea);
+    textarea.select();
 
-        fb.textContent =
-          i18n[currentLang]?.copy || 'Copy';
-      }, 2000);
-    });
+    const copied = document.execCommand('copy');
+
+    textarea.remove();
+
+    if (!copied) {
+      throw new Error('Clipboard access is unavailable');
+    }
   }
 
-  function copyToClipboard(elementId) {
+  async function copyActiveCode() {
+    const sourceId = activeTab === 'ws' ? 'wsSource' : 'httpSource';
+    const source = document.getElementById(sourceId);
+    const feedback = document.getElementById('copyFeedback');
+
+    if (!source || !feedback) return;
+
+    try {
+      await copyText(source.textContent);
+      feedback.textContent = i18n[localStorage.getItem('app_lang') || 'ar']?.copied || 'Copied!';
+    } catch (error) {
+      feedback.textContent = i18n[localStorage.getItem('app_lang') || 'ar']?.copy_failed || 'Copy failed';
+      console.error('Unable to copy code:', error);
+    }
+
+    window.setTimeout(() => {
+      if (feedback) feedback.textContent = i18n[localStorage.getItem('app_lang') || 'ar']?.copy_code || 'Copy code';
+    }, 2000);
+  }
+
+  async function copyToClipboard(elementId, button) {
     const input = document.getElementById(elementId);
 
-    input.select();
+    if (!input) return;
 
-    navigator.clipboard.writeText(input.value);
+    try {
+      await copyText(input.value);
+
+      const originalTitle = button.title;
+      const lang = localStorage.getItem('app_lang') || 'ar';
+      button.title = (typeof i18n !== 'undefined' && i18n[lang] && i18n[lang].copied) || 'Copied!';
+
+      window.setTimeout(() => {
+        button.title = originalTitle;
+      }, 1500);
+    } catch (error) {
+      console.error('Unable to copy channel ID:', error);
+    }
+  }
+
+  async function copyChannelName() {
+    const channelName = document.getElementById('channel_title')?.value || '';
+
+    try {
+      await copyText(channelName);
+    } catch (error) {
+      console.error('Unable to copy channel name:', error);
+    }
   }
 
   function openDeleteModal() {
     const modal = document.getElementById('deleteModal');
 
+    if (!modal) return;
+
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    document.body.style.overflow = 'hidden';
+
+    modal.querySelector('button')?.focus();
   }
 
   function closeDeleteModal() {
     const modal = document.getElementById('deleteModal');
 
+    if (!modal) return;
+
     modal.classList.add('hidden');
     modal.classList.remove('flex');
+    document.body.style.overflow = '';
   }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      closeDeleteModal();
+    }
+  });
 </script>
 
 {% endblock %}
