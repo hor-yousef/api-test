@@ -172,7 +172,7 @@ mod tests {
             result
         }
 
-        async fn get_user_api_key_details(&self, _: Uuid, _: i64) -> Result<APIKey, APIKeyError> {
+        async fn get_user_api_key_details(&self, _: String, _: i64) -> Result<APIKey, APIKeyError> {
             Err(APIKeyError::NotFound)
         }
 
@@ -200,9 +200,9 @@ mod tests {
 
         async fn update_api_key_by_id(
             &self,
-            _: Uuid,
+            _: String,
             _: UpdateAPIKeyRequest,
-        ) -> Result<Uuid, APIKeyError> {
+        ) -> Result<String, APIKeyError> {
             Err(APIKeyError::NotFound)
         }
 

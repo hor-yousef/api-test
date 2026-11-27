@@ -735,7 +735,7 @@ impl UserRepository for Sqlite {
         let res = query!(
             r#"
             SELECT
-                id as "id!: i64",
+                id as "id!: String",
                 title,
                 user_id,
                 expires_at,
@@ -778,14 +778,21 @@ impl UserRepository for Sqlite {
 
                 return Ok((coll, total));
             }
-            Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
+            Err(err) => {
+                tracing::error!("{:?}", err);
+                Err(APIKeyError::Unknown(Box::new(err)))
+            }
         }
     }
-    async fn get_user_api_key_by_id(&self, id: Uuid, user_id: i32) -> Result<APIKey, APIKeyError> {
+    async fn get_user_api_key_by_id(
+        &self,
+        id: String,
+        user_id: i32,
+    ) -> Result<APIKey, APIKeyError> {
         let res = query!(
             r#"
             SELECT
-                id as "id!: i64",
+                id as "id!: String",
                 title,
                 user_id,
                 expires_at,
@@ -817,7 +824,10 @@ impl UserRepository for Sqlite {
                     d.id.to_string(),
                 ));
             }
-            Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
+            Err(err) => {
+                tracing::error!("{:?}", err);
+                Err(APIKeyError::Unknown(Box::new(err)))
+            }
         }
     }
     async fn get_valid_api_key_by_id(&self, id: Uuid) -> Result<APIKey, APIKeyError> {
@@ -855,7 +865,10 @@ impl UserRepository for Sqlite {
                     d.id.to_string(),
                 ));
             }
-            Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
+            Err(err) => {
+                tracing::error!("{:?}", err);
+                Err(APIKeyError::Unknown(Box::new(err)))
+            }
         }
     }
     async fn delete_channel_by_id(
@@ -928,9 +941,9 @@ impl UserRepository for Sqlite {
     }
     async fn update_api_key_by_id(
         &self,
-        id: Uuid,
+        id: String,
         request: UpdateAPIKeyRequest,
-    ) -> Result<Uuid, APIKeyError> {
+    ) -> Result<String, APIKeyError> {
         let title = match request.title() {
             Some(v) => Some(v.to_string()),
             None => None,
@@ -946,7 +959,7 @@ impl UserRepository for Sqlite {
                 disabled = $3,
                 expires_at = COALESCE($4, expires_at)
             where id = $1
-            RETURNING id as "id!: uuid::Uuid"
+            RETURNING id as "id!: String"
             "#,
             id,
             title,
@@ -958,7 +971,10 @@ impl UserRepository for Sqlite {
 
         match q {
             Ok(d) => Ok(d),
-            Err(err) => Err(APIKeyError::Unknown(Box::new(err))),
+            Err(err) => {
+                tracing::error!("{:?}", err);
+                Err(APIKeyError::Unknown(Box::new(err)))
+            }
         }
     }
     async fn delete_user_by_id(&self, id: i64) -> Result<bool, UserError> {

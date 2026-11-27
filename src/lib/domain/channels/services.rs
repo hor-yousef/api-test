@@ -303,7 +303,7 @@ where
     }
     async fn get_user_api_key_details(
         &self,
-        id: Uuid,
+        id: String,
         user_id: i64,
     ) -> Result<APIKey, APIKeyError> {
         let key = format!("api-key:{id}");
@@ -355,14 +355,15 @@ where
     }
     async fn update_api_key_by_id(
         &self,
-        id: Uuid,
+        id: String,
         request: UpdateAPIKeyRequest,
-    ) -> Result<Uuid, APIKeyError> {
-        match self.repo.update_api_key_by_id(id.into(), request).await {
+    ) -> Result<String, APIKeyError> {
+        match self.repo.update_api_key_by_id(id.clone(), request).await {
             Err(err) => Err(err),
             Ok(data) => {
-                let key = format!("api-key:{}", id.to_string());
+                let key = format!("api-key:{}", id);
                 self.catching.reset_single_catching_key(&key).await;
+                self.catching.reset_catching_key("api-keys").await;
                 Ok(data)
             }
         }

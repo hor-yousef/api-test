@@ -212,7 +212,7 @@ pub async fn get_api_key<UB: UserService>(
         Uuid::from_str(&param.id).map_err(|err| ApiError::UnprocessableEntity(err.to_string()))?;
     state
         .user_service
-        .get_user_api_key_details(req, auth_uer.user_id.into())
+        .get_user_api_key_details(req.to_string(), auth_uer.user_id.into())
         .await
         .map_err(ApiError::from)
         .map(|e| ApiSuccess::new(StatusCode::OK, (&e).into()))

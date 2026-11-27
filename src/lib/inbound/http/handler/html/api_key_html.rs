@@ -172,7 +172,7 @@ pub async fn api_key_html<US: UserService>(
     }
     let api_key = state
         .user_service
-        .get_user_api_key_details(path.id, user_id.try_into().unwrap())
+        .get_user_api_key_details(path.id.to_string(), user_id.try_into().unwrap())
         .await;
 
     if let Err(err) = api_key {
@@ -414,7 +414,7 @@ pub async fn post_api_key_html<US: UserService>(
         }
         let id = state
             .user_service
-            .update_api_key_by_id(path.id, update_request.unwrap())
+            .update_api_key_by_id(path.id.to_string(), update_request.unwrap())
             .await
             .ok();
         if let Some(id) = id {
@@ -437,7 +437,7 @@ pub async fn post_api_key_html<US: UserService>(
     } else if path.mode == "delete" {
         let result = state
             .user_service
-            .get_user_api_key_details(path.id, user_id.try_into().unwrap())
+            .get_user_api_key_details(path.id.to_string(), user_id.try_into().unwrap())
             .await;
         if let Err(err) = result {
             let error = err.to_string();
@@ -460,7 +460,7 @@ pub async fn post_api_key_html<US: UserService>(
     }
     let api_key = state
         .user_service
-        .get_user_api_key_details(path.id, user_id.try_into().unwrap())
+        .get_user_api_key_details(path.id.to_string(), user_id.try_into().unwrap())
         .await;
     if let Err(err) = api_key {
         let error = err.to_string();

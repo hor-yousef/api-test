@@ -85,7 +85,7 @@ pub trait UserService: Clone + Send + Sync + 'static {
 
     fn get_user_api_key_details(
         &self,
-        id: Uuid,
+        id: String,
         user_id: i64,
     ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
     fn get_valid_api_key_details(
@@ -106,9 +106,9 @@ pub trait UserService: Clone + Send + Sync + 'static {
 
     fn update_api_key_by_id(
         &self,
-        id: Uuid,
+        id: String,
         request: UpdateAPIKeyRequest,
-    ) -> impl Future<Output = Result<Uuid, APIKeyError>> + Send;
+    ) -> impl Future<Output = Result<String, APIKeyError>> + Send;
 
     fn update_user_by_id(
         &self,
@@ -202,7 +202,7 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
     fn get_user_api_key_by_id(
         &self,
-        id: Uuid,
+        id: String,
         user_id: i32,
     ) -> impl Future<Output = Result<APIKey, APIKeyError>> + Send;
 
@@ -219,9 +219,9 @@ pub trait UserRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<bool, ChannelErrorRequest>> + Send;
     fn update_api_key_by_id(
         &self,
-        id: Uuid,
+        id: String,
         request: UpdateAPIKeyRequest,
-    ) -> impl Future<Output = Result<Uuid, APIKeyError>> + Send;
+    ) -> impl Future<Output = Result<String, APIKeyError>> + Send;
     fn update_user_by_id(
         &self,
         id: i64,
