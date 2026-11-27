@@ -1,10 +1,10 @@
 {
   "db_name": "SQLite",
-  "query": "\n            SELECT\n                id as \"id!: i64\",\n                title,\n                user_id,\n                expires_at,\n                created_at,\n                disabled\n            FROM\n                api_key\n            WHERE\n                id = $1\n                and user_id = $2\n            ",
+  "query": "\n            SELECT\n                id as \"id!: String\",\n                title,\n                user_id,\n                expires_at,\n                created_at,\n                disabled,\n                COUNT(1) OVER () as \"total!: i64\"\n            FROM\n                api_key\n            where\n                user_id = $1\n            order by id asc\n            LIMIT 10 OFFSET $2\n            ",
   "describe": {
     "columns": [
       {
-        "name": "id!: i64",
+        "name": "id!: String",
         "ordinal": 0,
         "type_info": "Null"
       },
@@ -32,6 +32,11 @@
         "name": "disabled",
         "ordinal": 5,
         "type_info": "Bool"
+      },
+      {
+        "name": "total!: i64",
+        "ordinal": 6,
+        "type_info": "Integer"
       }
     ],
     "parameters": {
@@ -43,8 +48,9 @@
       false,
       false,
       true,
-      true
+      true,
+      false
     ]
   },
-  "hash": "084e4b1d187c8504486c28aec2557561f9785b5099f36a6bf2ad0ed87f5771d9"
+  "hash": "9587382c63857a93cf9052225fab32818dc3a7817ecec93cd94c99a9b8404fb5"
 }

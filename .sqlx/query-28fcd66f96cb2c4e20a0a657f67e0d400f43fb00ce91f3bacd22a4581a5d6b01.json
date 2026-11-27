@@ -1,0 +1,20 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            update api_key\n            set\n                title = COALESCE($2, title),\n                disabled = $3,\n                expires_at = COALESCE($4, expires_at)\n            where id = $1\n            RETURNING id as \"id!: String\"\n            ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!: String",
+        "ordinal": 0,
+        "type_info": "Null"
+      }
+    ],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "28fcd66f96cb2c4e20a0a657f67e0d400f43fb00ce91f3bacd22a4581a5d6b01"
+}
